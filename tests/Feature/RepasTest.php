@@ -141,6 +141,21 @@ class RepasTest extends TestCase
         $this->assertNull(MealForm::caloriesDeReference('Plat inconnu', 100, 'g'));
     }
 
+    public function test_un_aliment_connu_est_retrouve_par_une_requete_ciblee_malgre_casse_et_accents(): void
+    {
+        $lectures = [];
+        DB::listen(function (QueryExecuted $requete) use (&$lectures): void {
+            if (str_contains($requete->sql, 'from "reference_foods"')) {
+                $lectures[] = $requete->sql;
+            }
+        });
+
+        // Épinards (hachés, cuits) : 33 kcal/100 g
+        $this->assertSame(66, MealForm::caloriesDeReference('  ÉPINARDS (hachés,  cuits) ', 200, 'g'));
+        $this->assertCount(1, $lectures);
+        $this->assertStringContainsString('"normalized_label" = ?', $lectures[0]);
+    }
+
     public function test_le_budget_restant_du_jour_est_affiche_avant_l_enregistrement(): void
     {
         Meal::factory()->for($this->utilisateur)->create(['eaten_at' => '2026-12-03 08:00', 'estimated_kcal' => 500]);

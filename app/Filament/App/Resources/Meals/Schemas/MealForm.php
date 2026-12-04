@@ -170,8 +170,7 @@ class MealForm
      */
     public static function caloriesDeReference(string $libelle, float $quantite, string $unite): ?int
     {
-        $entree = ReferenceFood::query()->get()
-            ->first(fn (ReferenceFood $candidat): bool => ReferenceFood::normaliser($candidat->label) === ReferenceFood::normaliser($libelle));
+        $entree = ReferenceFood::query()->where('normalized_label', ReferenceFood::normaliser($libelle))->first();
 
         if ($entree === null || $quantite <= 0) {
             return null;
