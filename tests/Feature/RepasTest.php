@@ -16,6 +16,7 @@ use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\TextInput;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -131,6 +132,17 @@ class RepasTest extends TestCase
 
         $this->assertSame(450, Meal::sole()->estimated_kcal);
         $this->assertNull(ReferenceFood::query()->where('label', 'Gâteau maison')->first());
+    }
+
+    public function test_le_total_est_en_lecture_seule_quand_les_aliments_sont_detailles(): void
+    {
+        Repeater::fake();
+
+        Livewire::test(CreateMeal::class)
+            ->assertFormFieldExists('estimated_kcal', fn (TextInput $champ): bool => ! $champ->isReadOnly())
+            ->fillForm(['items' => [['label' => 'Pomme', 'quantity' => null, 'unit' => null, 'kcal' => 80]]])
+            ->assertFormFieldReadOnly('estimated_kcal')
+            ->assertSee('Somme des aliments détaillés');
     }
 
     public function test_les_calories_d_un_aliment_connu_sont_deduites_de_la_quantite(): void

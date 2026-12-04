@@ -145,7 +145,7 @@ couvre ; en ajouter un.
 - [x] 4. Clé interne pour les repas sans contexte dans `ContextImpact`
 - [x] 5. Un seul calcul du budget par rendu du formulaire, limité au jour concerné
 - [x] 6. Requête ciblée dans `caloriesDeReference()`
-- [ ] 7. Total en lecture seule quand des aliments sont détaillés
+- [x] 7. Total en lecture seule quand des aliments sont détaillés
 - [ ] 8. Effacer les photos d'un compte supprimé
 - [ ] 9. Budget de semaine : somme des budgets de chaque jour (à confirmer)
 - [ ] 10. Factory d'utilisateur sans amorçage pour les tests

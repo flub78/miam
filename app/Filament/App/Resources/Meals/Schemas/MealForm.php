@@ -124,7 +124,10 @@ class MealForm
                             ->maxValue(10000)
                             ->required()
                             ->live(onBlur: true)
-                            ->helperText('Somme des aliments quand ils sont détaillés ; sinon, votre estimation globale.')
+                            ->readOnly(fn (Get $get): bool => filled($get('items')))
+                            ->helperText(fn (Get $get): string => filled($get('items'))
+                                ? 'Somme des aliments détaillés : corrigez les calories des aliments pour la modifier.'
+                                : 'Votre estimation globale ; détaillez les aliments pour la calculer.')
                             ->validationMessages([
                                 'required' => 'Indiquez les calories du repas (ou détaillez les aliments) : elles alimentent le budget du jour.',
                             ]),

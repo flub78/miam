@@ -25,7 +25,8 @@ quantité, l'unité (g, ml, pièce, portion) et les calories.
 
 - Un aliment de votre [table de référence](table-reference.md) est proposé pendant la
   saisie : avec une quantité, ses calories sont calculées pour vous ;
-- le total du repas suit la somme des aliments ;
+- le total du repas suit la somme des aliments et ne se modifie plus à la main :
+  corrigez les calories des aliments pour le changer ;
 - un aliment saisi avec une quantité précise enrichit votre table de référence (voir
   [Comment la table s'enrichit](table-reference.md#comment-la-table-senrichit)).
 
