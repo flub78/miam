@@ -8,8 +8,10 @@ use App\Filament\App\Resources\Meals\Pages\ListMeals;
 use App\Filament\App\Resources\Meals\Schemas\MealForm;
 use App\Models\Goal;
 use App\Models\Meal;
+use App\Models\MealItem;
 use App\Models\ReferenceFood;
 use App\Models\User;
+use App\Services\MealRecorder;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Repeater;
@@ -79,6 +81,36 @@ class RepasTest extends TestCase
         $this->assertSame(2, $repas->items()->count());
         $this->assertSame('260.0', ReferenceFood::query()->where('label', 'Quiche aux poireaux')->value('kcal_per_100'));
         $this->assertNull(ReferenceFood::query()->where('label', 'Salade verte')->first());
+    }
+
+    /**
+     * FR-24 : une même mesure ne compte qu'une fois ; corriger la note d'un repas
+     * ne réapprend pas ses lignes, modifier une ligne l'apprend.
+     */
+    public function test_corriger_un_repas_n_apprend_que_des_lignes_ajoutees_ou_modifiees(): void
+    {
+        $repas = Meal::factory()->for($this->utilisateur)->create(['estimated_kcal' => 240]);
+        MealItem::factory()->for($repas)->create(['label' => 'Banane', 'quantity' => 120, 'unit' => 'g', 'kcal' => 240]);
+        // Banane : 89 kcal/100 g ; la ligne en donne 200 : moyenne 144,5
+        MealRecorder::finaliser($repas);
+        $banane = fn (): ?string => ReferenceFood::query()->where('label', 'Banane')->value('kcal_per_100');
+        $this->assertSame('144.5', $banane());
+
+        foreach (['une note', 'une autre note'] as $note) {
+            Livewire::test(EditMeal::class, ['record' => $repas->getRouteKey()])
+                ->fillForm(['note' => $note])
+                ->call('save')
+                ->assertHasNoFormErrors();
+        }
+
+        $this->assertSame('144.5', $banane(), 'la même ligne ne doit pas être réapprise');
+
+        $formulaire = Livewire::test(EditMeal::class, ['record' => $repas->getRouteKey()]);
+        $cle = array_key_first($formulaire->get('data.items'));
+        // 120 g pour 120 kcal = 100 kcal/100 g, écart de 30,8 % : moyenne 122,3
+        $formulaire->set("data.items.{$cle}.kcal", 120)->call('save')->assertHasNoFormErrors();
+
+        $this->assertSame('122.3', $banane());
     }
 
     public function test_les_calories_d_un_aliment_connu_sont_deduites_de_la_quantite(): void

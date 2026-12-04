@@ -142,6 +142,10 @@ Choix retenus au Lot 3 :
   dernière estimation (une estimation aberrante écraserait une valeur éprouvée) ;
   moyenne pondérée par le nombre d'observations (demande un compteur par entrée, sans
   bénéfice démontré à ce volume). Libellés comparés sans casse ni espaces superflus.
+  Une mesure ne compte qu'une fois : à la correction d'un repas, seules les lignes
+  ajoutées ou modifiées (comparées à leur état avant enregistrement) sont apprises.
+  Écarté : réapprendre toutes les lignes à chaque enregistrement (la valeur glisse vers
+  la même mesure à chaque correction).
 - **Quantité précise (FR-23)** : quantité positive en g ou ml (valeur pour 100) ou en
   pièce/portion (valeur unitaire). Une ligne sans quantité n'enrichit pas la table.
 - **Table initiale** : un aliment présent dans les deux tableaux de

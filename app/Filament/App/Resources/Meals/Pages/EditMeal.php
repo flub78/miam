@@ -24,11 +24,26 @@ class EditMeal extends EditRecord
         ];
     }
 
+    /**
+     * Lignes du repas avant correction : seules les lignes ajoutées ou modifiées
+     * enrichissent la table de référence.
+     *
+     * @var array<int, string>
+     */
+    private array $empreintesAvant = [];
+
+    protected function beforeSave(): void
+    {
+        /** @var Meal $repas */
+        $repas = $this->getRecord();
+        $this->empreintesAvant = MealRecorder::empreintes($repas);
+    }
+
     protected function afterSave(): void
     {
         /** @var Meal $repas */
         $repas = $this->getRecord();
-        MealRecorder::finaliser($repas);
+        MealRecorder::finaliser($repas, $this->empreintesAvant);
     }
 
     protected function getRedirectUrl(): string

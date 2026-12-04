@@ -18,7 +18,8 @@ use App\Models\ReferenceFood;
  *   moyenne de l'ancienne et de la nouvelle, jamais dupliquée (FR-24) ;
  * - écart inférieur : la table ne change pas.
  *
- * Toute ligne dont le libellé est connu est rattachée à son entrée.
+ * Toute ligne dont le libellé est connu est rattachée à son entrée, qu'elle
+ * soit apprise ou non.
  */
 final class ReferenceFoodLearning
 {
@@ -27,7 +28,11 @@ final class ReferenceFoodLearning
      */
     public const SEUIL_AJUSTEMENT = 0.15;
 
-    public static function apprendre(Meal $repas): void
+    /**
+     * @param  ?list<int>  $lignesAApprendre  identifiants des lignes dont on apprend
+     *                                        (lignes ajoutées ou modifiées) ; `null` : toutes
+     */
+    public static function apprendre(Meal $repas, ?array $lignesAApprendre = null): void
     {
         $table = ReferenceFood::withoutGlobalScopes()
             ->where('user_id', $repas->user_id)
@@ -38,7 +43,7 @@ final class ReferenceFoodLearning
             $cle = ReferenceFood::normaliser($ligne->label);
             $entree = $table->get($cle);
 
-            if ($ligne->aUneQuantitePrecise()) {
+            if ($ligne->aUneQuantitePrecise() && ($lignesAApprendre === null || in_array($ligne->id, $lignesAApprendre, true))) {
                 $entree = self::enregistrer($repas, $ligne, $entree);
                 $table->put($cle, $entree);
             }
