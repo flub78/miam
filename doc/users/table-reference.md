@@ -44,3 +44,11 @@ pièce ou portion) :
 
 Les noms sont reconnus sans tenir compte des majuscules ni des espaces en trop. Un
 aliment saisi sans quantité ne modifie pas la table.
+
+Quand vous corrigez un repas, seuls les aliments ajoutés ou modifiés comptent : corriger
+la note ou l'heure ne change pas la table.
+
+Une valeur invraisemblable n'est pas retenue : plus de 900 kcal pour 100 g ou 100 ml
+(c'est la densité de l'huile) ou plus de 9 000 kcal par pièce ou portion. C'est presque
+toujours une faute de frappe sur la quantité. Le repas est quand même enregistré, et un
+message liste les aliments concernés : corrigez le repas si besoin.

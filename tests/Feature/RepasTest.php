@@ -113,6 +113,23 @@ class RepasTest extends TestCase
         $this->assertSame('122.3', $banane());
     }
 
+    public function test_une_valeur_ecartee_de_la_table_est_signalee_et_le_repas_enregistre(): void
+    {
+        Repeater::fake();
+
+        Livewire::test(CreateMeal::class)
+            ->fillForm([
+                'estimated_kcal' => 1,
+                'items' => [['label' => 'Gâteau maison', 'quantity' => 0.5, 'unit' => 'g', 'kcal' => 450]],
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertNotified('Calories non retenues pour la table de référence');
+
+        $this->assertSame(450, Meal::sole()->estimated_kcal);
+        $this->assertNull(ReferenceFood::query()->where('label', 'Gâteau maison')->first());
+    }
+
     public function test_les_calories_d_un_aliment_connu_sont_deduites_de_la_quantite(): void
     {
         $this->assertSame(178, MealForm::caloriesDeReference('banane', 200, 'g'));

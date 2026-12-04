@@ -152,6 +152,26 @@ class TableReferenceTest extends TestCase
         $this->assertSame('1 pièce', $banane->unit_label);
     }
 
+    public function test_une_valeur_invraisemblable_n_est_pas_apprise_et_est_signalee(): void
+    {
+        $utilisateur = User::factory()->create();
+
+        // 900 kcal pour 0,1 g = 900 000 kcal/100 g ; 9 500 kcal la portion
+        $ecartees = ReferenceFoodLearning::apprendre($this->repasAvec($utilisateur, [
+            ['label' => 'Pâte à tartiner', 'quantity' => 0.1, 'unit' => 'g', 'kcal' => 900],
+            ['label' => 'Banane', 'quantity' => 1, 'unit' => 'portion', 'kcal' => 9500],
+            ['label' => 'Huile d\'olive', 'quantity' => 10, 'unit' => 'ml', 'kcal' => 90],
+        ]));
+
+        $this->assertSame([
+            'Pâte à tartiner : 900 000 kcal pour 100 g (maximum 900)',
+            'Banane : 9 500 kcal par portion (maximum 9 000)',
+        ], $ecartees);
+        $this->assertNull($this->entree($utilisateur, 'Pâte à tartiner'));
+        $this->assertNull($this->entree($utilisateur, 'Banane')?->kcal_per_unit);
+        $this->assertSame('900.0', $this->entree($utilisateur, 'Huile d\'olive')?->kcal_per_100, '900 kcal/100 ml reste plausible');
+    }
+
     public function test_l_apprentissage_n_ecrit_que_dans_la_table_du_proprietaire_du_repas(): void
     {
         $proprietaire = User::factory()->create();

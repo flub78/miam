@@ -23,7 +23,7 @@ class CreateMeal extends CreateRecord
     {
         /** @var Meal $repas */
         $repas = $this->getRecord();
-        MealRecorder::finaliser($repas);
+        MealResource::signalerLignesEcartees(MealRecorder::finaliser($repas));
     }
 
     protected function getRedirectUrl(): string

@@ -4,6 +4,7 @@ namespace App\Filament\App\Resources\ReferenceFoods;
 
 use App\Filament\App\Resources\ReferenceFoods\Pages\ManageReferenceFoods;
 use App\Models\ReferenceFood;
+use App\Services\ReferenceFoodLearning;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -66,7 +67,7 @@ class ReferenceFoodResource extends Resource
                     ->suffix('kcal')
                     ->numeric()
                     ->minValue(0)
-                    ->maxValue(9000)
+                    ->maxValue(ReferenceFoodLearning::MAXIMUM_POUR_100)
                     ->step(0.1)
                     ->required($auMoinsUneValeur)
                     ->validationMessages([
@@ -77,7 +78,7 @@ class ReferenceFoodResource extends Resource
                     ->suffix('kcal')
                     ->numeric()
                     ->minValue(0)
-                    ->maxValue(9000)
+                    ->maxValue(ReferenceFoodLearning::MAXIMUM_PAR_PORTION)
                     ->step(0.1)
                     ->live(onBlur: true),
                 TextInput::make('unit_label')

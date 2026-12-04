@@ -145,7 +145,9 @@ Choix retenus au Lot 3 :
   Une mesure ne compte qu'une fois : à la correction d'un repas, seules les lignes
   ajoutées ou modifiées (comparées à leur état avant enregistrement) sont apprises.
   Écarté : réapprendre toutes les lignes à chaque enregistrement (la valeur glisse vers
-  la même mesure à chaque correction).
+  la même mesure à chaque correction). Une valeur observée au-delà de 900 kcal/100 g
+  (graisses pures) ou de 9 000 kcal par portion n'est pas apprise et est signalée à
+  l'utilisateur ; les mêmes bornes limitent la saisie dans la table.
 - **Quantité précise (FR-23)** : quantité positive en g ou ml (valeur pour 100) ou en
   pièce/portion (valeur unitaire). Une ligne sans quantité n'enrichit pas la table.
 - **Table initiale** : un aliment présent dans les deux tableaux de

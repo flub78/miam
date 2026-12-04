@@ -32,8 +32,9 @@ final class MealRecorder
      * qu'une fois.
      *
      * @param  array<int, string>  $empreintesAvant  {@see self::empreintes()} ; vide à la création
+     * @return list<string> lignes non apprises car invraisemblables, à signaler
      */
-    public static function finaliser(Meal $repas, array $empreintesAvant = []): void
+    public static function finaliser(Meal $repas, array $empreintesAvant = []): array
     {
         $lignes = $repas->items()->get();
 
@@ -45,7 +46,7 @@ final class MealRecorder
             ->reject(fn (MealItem $ligne): bool => ($empreintesAvant[$ligne->id] ?? null) === self::empreinte($ligne))
             ->modelKeys();
 
-        ReferenceFoodLearning::apprendre($repas, $nouvelles);
+        return ReferenceFoodLearning::apprendre($repas, $nouvelles);
     }
 
     private static function empreinte(MealItem $ligne): string

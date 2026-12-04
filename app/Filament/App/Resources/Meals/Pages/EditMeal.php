@@ -43,7 +43,7 @@ class EditMeal extends EditRecord
     {
         /** @var Meal $repas */
         $repas = $this->getRecord();
-        MealRecorder::finaliser($repas, $this->empreintesAvant);
+        MealResource::signalerLignesEcartees(MealRecorder::finaliser($repas, $this->empreintesAvant));
     }
 
     protected function getRedirectUrl(): string
