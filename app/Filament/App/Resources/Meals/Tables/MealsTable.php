@@ -3,13 +3,13 @@
 namespace App\Filament\App\Resources\Meals\Tables;
 
 use App\Models\Meal;
+use App\Services\DailyBalance;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
-use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Grouping\Group;
@@ -19,8 +19,9 @@ use Laraskel\Charts\Widgets\Graphique;
 use Livewire\Component;
 
 /**
- * Liste des repas groupée par jour, avec le total de chaque jour. Toute
- * suppression rafraîchit les graphiques de la page (FR-32).
+ * Liste des repas groupée par jour, du plus récent au plus ancien, le total du
+ * jour dans le titre du groupe. Toute suppression rafraîchit les graphiques de
+ * la page (FR-32).
  */
 class MealsTable
 {
@@ -31,10 +32,11 @@ class MealsTable
             ->defaultGroup(
                 Group::make('eaten_at')
                     ->label('Jour')
+                    ->titlePrefixedWithLabel(false)
                     ->getKeyFromRecordUsing(fn (Meal $repas): string => $repas->eaten_at->toDateString())
-                    ->getTitleFromRecordUsing(fn (Meal $repas): string => ucfirst($repas->eaten_at->translatedFormat('l j F Y')))
-                    ->scopeQueryByKeyUsing(fn (Builder $requete, string $key): Builder => $requete->whereDate('eaten_at', $key))
-                    ->orderQueryUsing(fn (Builder $requete, string $direction): Builder => $requete->orderBy('eaten_at', $direction))
+                    ->getTitleFromRecordUsing(fn (Meal $repas): string => self::titreDuJour($repas))
+                    ->scopeQueryByKeyUsing(fn (Builder $query, string $key): Builder => $query->whereDate('eaten_at', $key))
+                    ->orderQueryUsing(fn (Builder $query): Builder => $query->orderByDesc('eaten_at'))
                     ->collapsible(),
             )
             ->groupingSettingsHidden()
@@ -50,8 +52,7 @@ class MealsTable
                     ->label('Calories')
                     ->suffix(' kcal')
                     ->numeric(0, ',', ' ')
-                    ->sortable()
-                    ->summarize(Sum::make()->label('Total')->numeric(0, ',', ' ')->suffix(' kcal')),
+                    ->sortable(),
                 TextColumn::make('description')->label('Description')->limit(60)->wrap()->visibleFrom('md'),
                 TextColumn::make('context_tag')->label('Contexte')->badge()->placeholder('—')->visibleFrom('md'),
                 ImageColumn::make('photo_path')
@@ -90,5 +91,19 @@ class MealsTable
                     ->labeledFrom('md')
                     ->after(fn (Component $livewire) => $livewire->dispatch(Graphique::EVENEMENT_RAFRAICHIR)),
             ]);
+    }
+
+    /**
+     * Titre d'un jour : date et total des calories du jour.
+     */
+    public static function titreDuJour(Meal $repas): string
+    {
+        $totaux = once(fn (): array => DailyBalance::utilisateurCourant()->caloriesParJour());
+
+        return sprintf(
+            '%s — %s kcal',
+            ucfirst($repas->eaten_at->translatedFormat('l j F Y')),
+            number_format($totaux[$repas->eaten_at->toDateString()] ?? 0, 0, ',', ' '),
+        );
     }
 }

@@ -15,6 +15,8 @@ class EditMeal extends EditRecord
 {
     protected static string $resource = MealResource::class;
 
+    protected static ?string $title = 'Corriger le repas';
+
     protected function getHeaderActions(): array
     {
         return [

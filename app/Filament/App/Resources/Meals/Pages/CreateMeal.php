@@ -17,6 +17,8 @@ class CreateMeal extends CreateRecord
 
     protected static bool $canCreateAnother = false;
 
+    protected static ?string $title = 'Nouveau repas';
+
     protected function afterCreate(): void
     {
         /** @var Meal $repas */

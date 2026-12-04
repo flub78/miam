@@ -237,9 +237,11 @@ class MealForm
     {
         $budget = self::budget($get, $record);
 
-        return $budget === null
-            ? 'Budget du jour : fixez d\'abord un objectif dans « Objectifs »'
-            : sprintf('Budget restant ce jour-là : %s kcal', self::nombre($budget['avant']));
+        return match (true) {
+            $budget === null => 'Budget du jour : fixez d\'abord un objectif dans « Objectifs »',
+            $budget['avant'] < 0 => sprintf('Budget de ce jour-là déjà dépassé de %s kcal', self::nombre(-$budget['avant'])),
+            default => sprintf('Budget restant ce jour-là : %s kcal', self::nombre($budget['avant'])),
+        };
     }
 
     private static function detailBudget(Get $get, ?Meal $record): ?string

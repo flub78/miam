@@ -51,8 +51,9 @@ class Contextes extends Page implements HasTable
                 return ContextImpact::parContexte(Meal::query()->get(), $periode->debut($aujourdhui), $aujourdhui);
             })
             ->paginated(false)
+            ->deferFilters(false)
             ->heading('Fréquence et impact calorique par contexte')
-            ->description('Comparez la moyenne par repas de chaque contexte à celle de vos repas sans contexte.')
+            ->description('Écart moyen : calories d\'un repas de ce contexte par rapport à la moyenne de vos repas sans contexte.')
             ->emptyStateHeading('Aucun repas sur la période')
             ->emptyStateDescription('Ajoutez un contexte (ex. « repas amis ») à vos repas pour comparer leur impact.')
             ->filters([
@@ -66,14 +67,13 @@ class Contextes extends Page implements HasTable
                 TextColumn::make('contexte')->label('Contexte')->weight('bold')->wrap(),
                 TextColumn::make('repas')->label('Repas')->numeric(),
                 TextColumn::make('par_semaine')->label('Par semaine')->numeric(1, ',', ' ')->visibleFrom('md'),
-                TextColumn::make('total_kcal')->label('Calories cumulées')->numeric(0, ',', ' ')->suffix(' kcal'),
+                TextColumn::make('total_kcal')->label('Cumul')->numeric(0, ',', ' ')->suffix(' kcal'),
                 TextColumn::make('moyenne_kcal')->label('Moyenne par repas')->numeric(0, ',', ' ')->suffix(' kcal')->visibleFrom('md'),
                 TextColumn::make('ecart_moyen')
-                    ->label('Écart / sans contexte')
+                    ->label('Écart moyen')
                     ->placeholder('—')
                     ->formatStateUsing(fn (int $state): string => ($state > 0 ? '+' : '').number_format($state, 0, ',', ' ').' kcal')
-                    ->color(fn (?int $state): string => $state !== null && $state > 0 ? 'danger' : 'success')
-                    ->visibleFrom('md'),
+                    ->color(fn (?int $state): string => $state !== null && $state > 0 ? 'danger' : 'success'),
             ]);
     }
 }

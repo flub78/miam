@@ -103,6 +103,23 @@ class RepasTest extends TestCase
             ->assertSee('Après ce repas : il restera 600 kcal.')
             ->fillForm(['eaten_at' => '2026-12-02 12:00'])
             ->assertSee('Budget restant ce jour-là : 900 kcal');
+
+        Meal::factory()->for($this->utilisateur)->create(['eaten_at' => '2026-12-03 12:00', 'estimated_kcal' => 1500]);
+
+        Livewire::test(CreateMeal::class)
+            ->fillForm(['estimated_kcal' => 100])
+            ->assertSee('Budget de ce jour-là déjà dépassé de 200 kcal')
+            ->assertSee('Après ce repas : dépassement de 300 kcal.');
+    }
+
+    public function test_la_liste_groupe_les_repas_par_jour_avec_le_total_du_jour(): void
+    {
+        Meal::factory()->for($this->utilisateur)->create(['eaten_at' => '2026-12-03 08:00', 'estimated_kcal' => 400]);
+        Meal::factory()->for($this->utilisateur)->create(['eaten_at' => '2026-12-03 12:30', 'estimated_kcal' => 750]);
+        Meal::factory()->for($this->utilisateur)->create(['eaten_at' => '2026-12-02 20:00', 'estimated_kcal' => 900]);
+
+        Livewire::test(ListMeals::class)
+            ->assertSeeInOrder(['Jeudi 3 décembre 2026 — 1 150 kcal', 'Mercredi 2 décembre 2026 — 900 kcal']);
     }
 
     public function test_sans_objectif_le_formulaire_invite_a_en_fixer_un(): void
