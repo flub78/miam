@@ -10,6 +10,7 @@ use App\Models\Profile;
 use App\Models\User;
 use App\Models\WeighIn;
 use Filament\Actions\Testing\TestAction;
+use Filament\Tables\Columns\Column;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -146,5 +147,22 @@ class ObjectifsTest extends TestCase
         $this->actingAs($autre);
         Livewire::test(Objectifs::class)->assertCanNotSeeTableRecords([$mien]);
         $this->assertNull(Goal::courant());
+    }
+
+    /**
+     * FR-33 : sur smartphone, l'historique se limite à la date, au poids cible et au budget.
+     */
+    public function test_les_colonnes_secondaires_de_l_historique_sont_masquees_sur_petit_ecran(): void
+    {
+        $this->actingAs($this->utilisateurAvecProfil());
+        $composant = Livewire::test(Objectifs::class);
+
+        foreach (['effective_from', 'target_weight_kg', 'daily_calorie_budget'] as $colonne) {
+            $composant->assertTableColumnExists($colonne, fn (Column $c): bool => $c->getVisibleFrom() === null);
+        }
+
+        foreach (['target_rate_kg_per_week', 'protein_target_g', 'indicative_target_date'] as $colonne) {
+            $composant->assertTableColumnExists($colonne, fn (Column $c): bool => $c->getVisibleFrom() === 'md');
+        }
     }
 }

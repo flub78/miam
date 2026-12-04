@@ -105,13 +105,13 @@ class WeighInResource extends Resource
                     ->sortable()
                     ->description(fn (WeighIn $pesee): ?string => self::pendantUneSuspension($pesee) ? 'Pendant une suspension : exclue de la tendance' : null),
                 TextColumn::make('weight_kg')->label('Poids')->suffix(' kg')->numeric(1, ',', ' ')->sortable(),
-                TextColumn::make('body_fat_pct')->label('Masse grasse')->suffix(' %')->numeric(1, ',', ' ')->toggleable(),
-                TextColumn::make('muscle_mass_pct')->label('Masse musculaire')->suffix(' %')->numeric(1, ',', ' ')->toggleable(),
-                TextColumn::make('note')->label('Note')->limit(60)->wrap()->toggleable(),
+                TextColumn::make('body_fat_pct')->label('Masse grasse')->suffix(' %')->numeric(1, ',', ' ')->toggleable()->visibleFrom('md'),
+                TextColumn::make('muscle_mass_pct')->label('Masse musculaire')->suffix(' %')->numeric(1, ',', ' ')->toggleable()->visibleFrom('md'),
+                TextColumn::make('note')->label('Note')->limit(60)->wrap()->toggleable()->visibleFrom('md'),
             ])
             ->recordActions([
-                EditAction::make()->after(fn (ManageWeighIns $livewire) => $livewire->dispatch(Graphique::EVENEMENT_RAFRAICHIR)),
-                DeleteAction::make()->after(fn (ManageWeighIns $livewire) => $livewire->dispatch(Graphique::EVENEMENT_RAFRAICHIR)),
+                EditAction::make()->button()->labeledFrom('md')->after(fn (ManageWeighIns $livewire) => $livewire->dispatch(Graphique::EVENEMENT_RAFRAICHIR)),
+                DeleteAction::make()->button()->labeledFrom('md')->after(fn (ManageWeighIns $livewire) => $livewire->dispatch(Graphique::EVENEMENT_RAFRAICHIR)),
             ]);
     }
 
