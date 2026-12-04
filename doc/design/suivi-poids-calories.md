@@ -136,7 +136,9 @@ Choix retenus au Lot 2 :
 Choix retenus au Lot 3 :
 
 - **Budget d'un jour** : celui de l'objectif en vigueur ce jour-là ; pas de budget avant
-  le premier objectif. **Semaine** du lundi au dimanche, budget × 7.
+  le premier objectif. **Semaine** du lundi au dimanche ; son budget est la somme des
+  budgets de ses jours (un objectif changé en cours de semaine compte jour par jour).
+  Écarté : budget du jour × 7 (faux dès que l'objectif change dans la semaine).
 - **Ajustement de la table de référence (FR-24)** : seuil de ± 15 % ; au-delà, la valeur
   devient la moyenne de l'ancienne et de la nouvelle. Écartés : remplacement par la
   dernière estimation (une estimation aberrante écraserait une valeur éprouvée) ;

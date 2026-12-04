@@ -305,7 +305,7 @@ assistant** : les calories sont saisies à la main. L'estimation LLM arrive au L
       - [x] seeder / écouteur exécuté **à la création d'un compte** (FR-27) ;
       - [x] commande d'amorçage rétroactif pour les comptes déjà créés.
 - [x] Service `App\Services\DailyBalance` : budget restant du jour (budget quotidien −
-      repas du jour) et budget hebdomadaire (budget × 7 − repas de la semaine)
+      repas du jour) et budget hebdomadaire (somme des budgets des jours − repas de la semaine)
       (FR-17, FR-31).
 - [x] Logique table de référence :
       - [x] à l'enregistrement d'un repas, un aliment avec quantité précise absent de la
@@ -323,7 +323,7 @@ assistant** : les calories sont saisies à la main. L'estimation LLM arrive au L
 - [x] Widget « Calories par jour » : barres de la somme quotidienne, couleur selon
       l'écart au budget (vert près du budget → rouge près de la maintenance), lignes de
       repère « budget » et « maintenance » (FR-30).
-- [x] Widget « Budget hebdomadaire » : cumul de la semaine face au budget × 7 (FR-31).
+- [x] Widget « Budget hebdomadaire » : cumul de la semaine face à la somme des budgets des jours (FR-31).
 - [x] Vue « Contexte » : sur une période choisie, fréquence et impact calorique cumulé
       des repas par `context_tag` (FR-50).
 - [x] Rafraîchissement automatique des widgets après écriture d'un repas (FR-32).

@@ -14,7 +14,8 @@ use Illuminate\Support\Collection;
  *
  * Le budget d'un jour est celui de l'objectif en vigueur ce jour-là (objectifs
  * historisés, FR-9) ; avant le premier objectif, il n'y a pas de budget. La
- * semaine va du lundi au dimanche ; son budget vaut le budget du jour × 7.
+ * semaine va du lundi au dimanche ; son budget est la somme des budgets de ses
+ * jours, pour suivre un objectif qui change en cours de semaine.
  */
 final class DailyBalance
 {
@@ -113,11 +114,34 @@ final class DailyBalance
         return CarbonImmutable::parse($jour->toDateString())->startOfWeek(CarbonInterface::MONDAY);
     }
 
+    /**
+     * Budget de la semaine du jour : somme des budgets du lundi au dimanche,
+     * `null` si aucun de ces jours n'a d'objectif.
+     */
     public function budgetHebdomadaire(CarbonInterface $jour): ?int
     {
-        $budget = $this->budgetDuJour($jour);
+        $debut = $this->debutDeSemaine($jour);
 
-        return $budget === null ? null : $budget * 7;
+        return $this->budgetCumule($debut, $debut->addDays(6));
+    }
+
+    /**
+     * Somme des budgets quotidiens du premier au dernier jour inclus ; un jour
+     * sans objectif compte pour zéro, `null` si aucun jour n'en a.
+     */
+    public function budgetCumule(CarbonInterface $premier, CarbonInterface $dernier): ?int
+    {
+        $total = null;
+
+        for ($jour = CarbonImmutable::parse($premier->toDateString()); $jour->toDateString() <= $dernier->toDateString(); $jour = $jour->addDay()) {
+            $budget = $this->budgetDuJour($jour);
+
+            if ($budget !== null) {
+                $total = ($total ?? 0) + $budget;
+            }
+        }
+
+        return $total;
     }
 
     /**

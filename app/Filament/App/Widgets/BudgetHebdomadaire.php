@@ -44,7 +44,7 @@ class BudgetHebdomadaire extends StatsOverviewWidget
         $joursEcoules = (int) $debut->diffInDays($aujourdhui) + 1;
         $semaine = $bilan->caloriesDeLaSemaine($aujourdhui);
         $budgetSemaine = (int) $bilan->budgetHebdomadaire($aujourdhui);
-        $budgetAuJour = (int) $bilan->budgetDuJour($aujourdhui) * $joursEcoules;
+        $budgetAuJour = (int) $bilan->budgetCumule($debut, $aujourdhui);
 
         return [
             $this->statRestant('Reste aujourd\'hui', (int) $bilan->restantDuJour($aujourdhui), sprintf(

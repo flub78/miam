@@ -85,6 +85,21 @@ class DailyBalanceTest extends TestCase
         $this->assertSame(9500, $bilan->restantDeLaSemaine($jeudi));
     }
 
+    public function test_un_changement_d_objectif_en_cours_de_semaine_compte_jour_par_jour(): void
+    {
+        // lundi 30/11 et mardi 01/12 à 2 000, puis 1 600 à partir du mercredi 02/12
+        $bilan = new DailyBalance(collect([$this->objectif('2026-11-01', 2000, 1), $this->objectif('2026-12-02', 1600, 2)]), collect());
+        $jeudi = $this->jour('2026-12-03');
+
+        $this->assertSame(2 * 2000 + 5 * 1600, $bilan->budgetHebdomadaire($jeudi));
+        $this->assertSame(2 * 2000 + 2 * 1600, $bilan->budgetCumule($bilan->debutDeSemaine($jeudi), $jeudi));
+
+        // premier objectif en milieu de semaine : les jours d'avant ne comptent pas
+        $nouveau = new DailyBalance(collect([$this->objectif('2026-12-02', 1600)]), collect());
+        $this->assertSame(5 * 1600, $nouveau->budgetHebdomadaire($jeudi));
+        $this->assertNull($nouveau->budgetCumule($this->jour('2026-11-23'), $this->jour('2026-11-29')));
+    }
+
     public function test_sans_objectif_ni_repas_aucun_budget_n_est_invente(): void
     {
         $bilan = new DailyBalance(new Collection, new Collection);

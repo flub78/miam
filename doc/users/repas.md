@@ -49,7 +49,7 @@ En haut de la page **Repas** et sur le **Tableau de bord** :
 
 - **Budget calorique** :
   - ce qu'il reste aujourd'hui ;
-  - ce qu'il reste sur la semaine en cours (du lundi au dimanche, budget × 7) ;
+  - ce qu'il reste sur la semaine en cours (du lundi au dimanche, somme des budgets de chaque jour) ;
   - l'écart au budget cumulé depuis lundi. Un écart ponctuel se lit ainsi dans la
     semaine plutôt que dans la seule journée ;
 - **Calories par jour** : une barre par jour, verte au budget ou en dessous, de plus
