@@ -167,11 +167,12 @@ class Objectifs extends Page implements HasTable
             ->columns([
                 TextColumn::make('effective_from')->label('Depuis le')->date('d/m/Y'),
                 TextColumn::make('target_weight_kg')->label('Poids cible')->suffix(' kg')->numeric(1, ',', ' '),
-                TextColumn::make('target_rate_kg_per_week')->label('Rythme')->suffix(' kg/sem.')->numeric(2, ',', ' '),
+                TextColumn::make('target_rate_kg_per_week')->label('Rythme')->suffix(' kg/sem.')->numeric(2, ',', ' ')->visibleFrom('md'),
                 TextColumn::make('daily_calorie_budget')->label('Budget')->suffix(' kcal')->numeric(0, ',', ' '),
-                TextColumn::make('protein_target_g')->label('Protéines')->suffix(' g')->placeholder('—'),
+                TextColumn::make('protein_target_g')->label('Protéines')->suffix(' g')->placeholder('—')->visibleFrom('md'),
                 TextColumn::make('indicative_target_date')
                     ->label('Date cible indicative')
+                    ->visibleFrom('md')
                     ->date('d/m/Y')
                     ->placeholder('—')
                     ->tooltip('Calculée à partir du rythme visé ; non contractuelle.'),

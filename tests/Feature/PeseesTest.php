@@ -8,6 +8,9 @@ use App\Models\User;
 use App\Models\WeighIn;
 use App\Services\WeightTrend;
 use Carbon\CarbonImmutable;
+use Filament\Actions\Action;
+use Filament\Actions\Testing\TestAction;
+use Filament\Tables\Columns\Column;
 use Laraskel\Charts\Widgets\Graphique;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -126,5 +129,36 @@ class PeseesTest extends TestCase
         $pente = WeightTrend::utilisateurCourant()->pente($aujourdhui->subDays(20), $aujourdhui);
         $this->assertNotNull($pente);
         $this->assertLessThan(0, $pente);
+    }
+
+    /**
+     * FR-33 : sur smartphone, la liste se limite à la date et au poids.
+     */
+    public function test_les_colonnes_secondaires_sont_masquees_sur_petit_ecran(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $composant = Livewire::test(ManageWeighIns::class);
+
+        foreach (['measured_on', 'weight_kg'] as $colonne) {
+            $composant->assertTableColumnExists($colonne, fn (Column $c): bool => $c->getVisibleFrom() === null);
+        }
+
+        foreach (['body_fat_pct', 'muscle_mass_pct', 'note'] as $colonne) {
+            $composant->assertTableColumnExists($colonne, fn (Column $c): bool => $c->getVisibleFrom() === 'md');
+        }
+    }
+
+    /**
+     * FR-33 : sur smartphone, les actions de ligne se réduisent à leur icône.
+     */
+    public function test_les_actions_de_ligne_sont_des_icones_sur_petit_ecran(): void
+    {
+        $utilisateur = User::factory()->create();
+        $pesee = WeighIn::factory()->for($utilisateur)->create();
+        $this->actingAs($utilisateur);
+
+        Livewire::test(ManageWeighIns::class)
+            ->assertActionExists(TestAction::make('edit')->table($pesee), fn (Action $a): bool => $a->getLabeledFromBreakpoint() === 'md')
+            ->assertActionExists(TestAction::make('delete')->table($pesee), fn (Action $a): bool => $a->getLabeledFromBreakpoint() === 'md');
     }
 }

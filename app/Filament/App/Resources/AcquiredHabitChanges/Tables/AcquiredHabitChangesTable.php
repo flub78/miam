@@ -20,8 +20,8 @@ class AcquiredHabitChangesTable
                 TextColumn::make('description')->label('Changement')->searchable()->wrap(),
             ])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()->button()->labeledFrom('md'),
+                DeleteAction::make()->button()->labeledFrom('md'),
             ]);
     }
 }

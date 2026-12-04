@@ -82,8 +82,8 @@ class SuspensionPeriodResource extends Resource
                 TextColumn::make('reason')->label('Motif')->wrap(),
             ])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()->button()->labeledFrom('md'),
+                DeleteAction::make()->button()->labeledFrom('md'),
             ]);
     }
 
