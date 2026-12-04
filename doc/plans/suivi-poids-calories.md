@@ -250,7 +250,7 @@ grisés, FR-36).
 - [x] Périodes de suspension distinguées visuellement, sans rupture trompeuse (FR-36) :
       points grisés, moyenne mobile continue (choix et alternatives : note de design §4).
 - [x] Rafraîchissement automatique après toute écriture de pesée (FR-32).
-- [ ] Rendu vérifié sur smartphone et PC (FR-33) — contrôle navigateur manuel : **PC fait** ; smartphone à faire.
+- [x] Rendu vérifié sur smartphone et PC (FR-33) — contrôle navigateur : PC fait ; smartphone (émulation 390×844) fait le 2026-12-04.
 
 **Tests.**
 - [x] Unitaire `CalorieBudget` : valeurs de référence (homme / femme, plusieurs
@@ -496,7 +496,7 @@ CU-6 (croisement bilan / contexte).
 |---|---|---|---|
 | 0 | Fondations miam (test, isolation, doc) | `laraskel-core` (fait) | Fait (reste un test « base persistante » ultérieur) |
 | 1 | Comptes et profil | Brique users/rôles + Filament + `TracksAuthor` | **Fait** (2026-11-19) |
-| 2 | Objectifs, budget, pesées, courbes | Brique visualisation graphique | **Fait** (2026-11-27) — reste le contrôle sur smartphone |
+| 2 | Objectifs, budget, pesées, courbes | Brique visualisation graphique | **Fait** (2026-11-27) |
 | 3 | Journal alimentaire + table de référence (manuel) | Stockage image (léger) | À faire (dépend Lot 1, 2) |
 | 4 | Assistant : estimation, coaching, menus | Brique `laraskel-llm` | À faire (brique disponible, Lot 1 ; dépend Lot 3) |
 | 5 | Bilan, journal, régularité, import | Signalement connexion (léger) | À faire (dépend Lot 2, 3) |
