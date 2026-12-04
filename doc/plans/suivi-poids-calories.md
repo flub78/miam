@@ -299,8 +299,9 @@ assistant** : les calories sont saisies à la main. L'estimation LLM arrive au L
       contre une liste extensible : petit-déjeuner, déjeuner, collation, dîner, apéro,
       goûter, dessert…).
 - [ ] Amorçage de `reference_foods` depuis `calories_reference.md` de `pdp` :
-      - [ ] importer le fichier `pdp` dans `database/data/` (jeu de données de
-            référence) ;
+      - [x] importer le fichier `pdp` dans `database/data/` (jeu de données de
+            référence) : `database/data/calories_reference.md`, 244 aliments par
+            100 g/ml et 51 par pièce ;
       - [ ] seeder / écouteur exécuté **à la création d'un compte** (FR-27) ;
       - [ ] commande d'amorçage rétroactif pour les comptes déjà créés.
 - [ ] Service `App\Services\DailyBalance` : budget restant du jour (budget quotidien −
