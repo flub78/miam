@@ -122,8 +122,8 @@ class ReferenceFoodResource extends Resource
                     ->trueLabel('Par portion')
                     ->falseLabel('Pour 100 g / 100 ml')
                     ->queries(
-                        true: fn (Builder $requete) => $requete->whereNotNull('kcal_per_unit'),
-                        false: fn (Builder $requete) => $requete->whereNotNull('kcal_per_100'),
+                        true: fn (Builder $query): Builder => $query->whereNotNull('kcal_per_unit'),
+                        false: fn (Builder $query): Builder => $query->whereNotNull('kcal_per_100'),
                     ),
             ])
             ->recordActions([

@@ -220,6 +220,23 @@ class TableReferenceTest extends TestCase
         $this->assertFalse($utilisateur->can('update', $this->entree($autre, 'Banane')));
     }
 
+    public function test_le_filtre_separe_les_valeurs_pour_100_g_et_par_portion(): void
+    {
+        $utilisateur = User::factory()->create();
+        $this->actingAs($utilisateur);
+        $pour100 = ReferenceFood::factory()->for($utilisateur)->create(['label' => 'Riz cuit', 'kcal_per_100' => 130]);
+        $parPortion = ReferenceFood::factory()->for($utilisateur)->parPiece(125, '1 pot')->create(['label' => 'Yaourt']);
+        $lesDeux = ReferenceFood::factory()->for($utilisateur)->create(['label' => 'Miel', 'kcal_per_100' => 300, 'kcal_per_unit' => 30, 'unit_label' => '1 cc']);
+
+        Livewire::test(ManageReferenceFoods::class)
+            ->filterTable('par_portion', true)
+            ->assertCanSeeTableRecords([$parPortion, $lesDeux])
+            ->assertCanNotSeeTableRecords([$pour100])
+            ->filterTable('par_portion', false)
+            ->assertCanSeeTableRecords([$pour100, $lesDeux])
+            ->assertCanNotSeeTableRecords([$parPortion]);
+    }
+
     public function test_une_entree_exige_une_valeur_et_un_libelle_unique_pour_l_utilisateur(): void
     {
         $this->actingAs(User::factory()->avecTableReference()->create());

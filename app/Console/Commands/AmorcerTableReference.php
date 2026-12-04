@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\User;
 use App\Services\InitialReferenceFoods;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Amorçage rétroactif de la table de référence calorique (FR-27) pour les
@@ -22,7 +23,7 @@ class AmorcerTableReference extends Command
     public function handle(): int
     {
         $email = $this->argument('email');
-        $utilisateurs = User::query()->when(is_string($email), fn ($requete) => $requete->where('email', $email))->get();
+        $utilisateurs = User::query()->when(is_string($email), fn (Builder $requete): Builder => $requete->where('email', $email))->get();
 
         if (is_string($email) && $utilisateurs->isEmpty()) {
             $this->error(sprintf('Aucun compte avec l\'adresse « %s ». Vérifiez l\'adresse ou lancez la commande sans argument pour amorcer tous les comptes.', $email));

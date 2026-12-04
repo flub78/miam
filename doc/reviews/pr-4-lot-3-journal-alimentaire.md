@@ -139,6 +139,12 @@ couvre ; en ajouter un.
 
 ## Suivi des corrections (par criticité décroissante)
 
+Tous les points sont corrigés, un commit par point (`20255b2`..), chacun avec ses tests
+(TDD pour les défauts) et `composer qa` vert. Choix notables : colonne
+`normalized_label` pour l'unicité et la recherche des aliments (points 3 et 6) ; budget
+de la semaine = somme des budgets de ses jours (point 9, PRD FR-31 mis à jour) ;
+utilisateurs de factory sans table de référence, état `avecTableReference()` (point 10).
+
 - [x] 1. N'apprendre que des lignes créées ou modifiées (test de non-régression : corrections répétées)
 - [x] 2. Bornes de plausibilité sur la valeur apprise, avec notification si elle est écartée
 - [x] 3. Unicité du libellé sur la forme normalisée dans le formulaire de la table
@@ -150,4 +156,4 @@ couvre ; en ajouter un.
 - [x] 9. Budget de semaine : somme des budgets de chaque jour
 - [x] 10. Factory d’utilisateur sans amorçage pour les tests (état `avecTableReference()` ; suite 5,3 s → 4,7 s)
 - [x] 11. Factoriser le formatage des nombres et la liste des contextes
-- [ ] 12. Noms de paramètres de closures alignés sur Filament, et test du filtre « Type de valeur »
+- [x] 12. Noms de paramètres de closures alignés sur Filament, et test du filtre « Type de valeur »
