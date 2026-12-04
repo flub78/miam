@@ -148,6 +148,6 @@ couvre ; en ajouter un.
 - [x] 7. Total en lecture seule quand des aliments sont détaillés
 - [x] 8. Effacer les photos d'un compte supprimé
 - [x] 9. Budget de semaine : somme des budgets de chaque jour
-- [ ] 10. Factory d'utilisateur sans amorçage pour les tests
+- [x] 10. Factory d’utilisateur sans amorçage pour les tests (état `avecTableReference()` ; suite 5,3 s → 4,7 s)
 - [ ] 11. Factoriser le formatage des nombres et la liste des contextes
 - [ ] 12. Noms de paramètres de closures alignés sur Filament, et test du filtre « Type de valeur »

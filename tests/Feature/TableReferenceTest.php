@@ -59,15 +59,28 @@ class TableReferenceTest extends TestCase
 
     public function test_un_nouveau_compte_recoit_la_table_initiale(): void
     {
-        $utilisateur = User::factory()->create();
+        $utilisateur = User::create(['name' => 'Nouveau', 'email' => 'nouveau@example.test', 'password' => 'un-mot-de-passe-solide']);
 
         $this->assertSame(293, ReferenceFood::withoutGlobalScopes()->where('user_id', $utilisateur->id)->count());
         $this->assertSame('125.0', $this->entree($utilisateur, 'Yaourt Oikos')?->kcal_per_unit);
     }
 
+    /**
+     * Les tests n'amorcent la table que s'ils en ont besoin : 293 lignes par
+     * utilisateur créé ralentissaient toute la suite.
+     */
+    public function test_la_factory_n_amorce_la_table_que_sur_demande(): void
+    {
+        $sans = User::factory()->create();
+        $avec = User::factory()->avecTableReference()->create();
+
+        $this->assertSame(0, ReferenceFood::withoutGlobalScopes()->where('user_id', $sans->id)->count());
+        $this->assertSame(293, ReferenceFood::withoutGlobalScopes()->where('user_id', $avec->id)->count());
+    }
+
     public function test_la_commande_retroactive_complete_sans_doubler_ni_ecraser_les_corrections(): void
     {
-        $utilisateur = User::factory()->create();
+        $utilisateur = User::factory()->avecTableReference()->create();
         $this->entree($utilisateur, 'Banane')?->update(['kcal_per_100' => 95]);
         $this->entree($utilisateur, 'Avocat')?->delete();
 
@@ -91,7 +104,7 @@ class TableReferenceTest extends TestCase
 
     public function test_un_aliment_pese_inconnu_est_ajoute_a_la_table_et_rattache_a_sa_ligne(): void
     {
-        $utilisateur = User::factory()->create();
+        $utilisateur = User::factory()->avecTableReference()->create();
         $repas = $this->repasAvec($utilisateur, [
             ['label' => 'Quiche aux poireaux', 'quantity' => 150, 'unit' => 'g', 'kcal' => 390],
             ['label' => 'Chouquette', 'quantity' => 3, 'unit' => 'pièce', 'kcal' => 105],
@@ -110,7 +123,7 @@ class TableReferenceTest extends TestCase
 
     public function test_un_aliment_sans_quantite_precise_n_est_pas_ajoute_mais_un_aliment_connu_est_rattache(): void
     {
-        $utilisateur = User::factory()->create();
+        $utilisateur = User::factory()->avecTableReference()->create();
         $repas = $this->repasAvec($utilisateur, [
             ['label' => 'Assiette de crudités', 'quantity' => null, 'unit' => null, 'kcal' => 150],
             ['label' => 'banane', 'quantity' => null, 'unit' => null, 'kcal' => 100],
@@ -125,7 +138,7 @@ class TableReferenceTest extends TestCase
 
     public function test_un_ecart_dans_le_seuil_ne_change_pas_la_valeur_connue(): void
     {
-        $utilisateur = User::factory()->create();
+        $utilisateur = User::factory()->avecTableReference()->create();
         // Banane : 89 kcal/100 g ; 102 kcal/100 g = +14,6 %, sous le seuil de 15 %
         ReferenceFoodLearning::apprendre($this->repasAvec($utilisateur, [['label' => 'Banane', 'quantity' => 100, 'unit' => 'g', 'kcal' => 102]]));
 
@@ -134,7 +147,7 @@ class TableReferenceTest extends TestCase
 
     public function test_un_ecart_au_dela_du_seuil_ajuste_la_valeur_sans_doublon(): void
     {
-        $utilisateur = User::factory()->create();
+        $utilisateur = User::factory()->avecTableReference()->create();
         // Banane : 89 kcal/100 g ; 120 g pour 132 kcal = 110 kcal/100 g (+23,6 %) : moyenne 99,5
         ReferenceFoodLearning::apprendre($this->repasAvec($utilisateur, [['label' => ' BANANE ', 'quantity' => 120, 'unit' => 'g', 'kcal' => 132]]));
 
@@ -144,7 +157,7 @@ class TableReferenceTest extends TestCase
 
     public function test_une_valeur_manquante_d_une_entree_connue_est_completee(): void
     {
-        $utilisateur = User::factory()->create();
+        $utilisateur = User::factory()->avecTableReference()->create();
         ReferenceFoodLearning::apprendre($this->repasAvec($utilisateur, [['label' => 'Banane', 'quantity' => 1, 'unit' => 'pièce', 'kcal' => 105]]));
 
         $banane = $this->entree($utilisateur, 'Banane');
@@ -155,7 +168,7 @@ class TableReferenceTest extends TestCase
 
     public function test_une_valeur_invraisemblable_n_est_pas_apprise_et_est_signalee(): void
     {
-        $utilisateur = User::factory()->create();
+        $utilisateur = User::factory()->avecTableReference()->create();
 
         // 900 kcal pour 0,1 g = 900 000 kcal/100 g ; 9 500 kcal la portion
         $ecartees = ReferenceFoodLearning::apprendre($this->repasAvec($utilisateur, [
@@ -175,8 +188,8 @@ class TableReferenceTest extends TestCase
 
     public function test_l_apprentissage_n_ecrit_que_dans_la_table_du_proprietaire_du_repas(): void
     {
-        $proprietaire = User::factory()->create();
-        $autre = User::factory()->create();
+        $proprietaire = User::factory()->avecTableReference()->create();
+        $autre = User::factory()->avecTableReference()->create();
 
         ReferenceFoodLearning::apprendre($this->repasAvec($proprietaire, [['label' => 'Banane', 'quantity' => 100, 'unit' => 'g', 'kcal' => 150]]));
 
@@ -186,8 +199,8 @@ class TableReferenceTest extends TestCase
 
     public function test_l_utilisateur_consulte_recherche_corrige_et_supprime_ses_entrees(): void
     {
-        $utilisateur = User::factory()->create();
-        $autre = User::factory()->create();
+        $utilisateur = User::factory()->avecTableReference()->create();
+        $autre = User::factory()->avecTableReference()->create();
         $this->actingAs($utilisateur);
         $banane = $this->entree($utilisateur, 'Banane');
         $avocat = $this->entree($utilisateur, 'Avocat');
@@ -209,7 +222,7 @@ class TableReferenceTest extends TestCase
 
     public function test_une_entree_exige_une_valeur_et_un_libelle_unique_pour_l_utilisateur(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->avecTableReference()->create());
 
         Livewire::test(ManageReferenceFoods::class)
             ->callAction('create', data: ['label' => 'Gâteau basque'])

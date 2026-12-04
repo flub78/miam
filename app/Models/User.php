@@ -33,6 +33,12 @@ class User extends BaseUser
      */
     public const PANEL_UTILISATEUR = 'app';
 
+    /**
+     * Amorcer la table de référence initiale à la création (FR-27). Toujours vrai
+     * dans l'application ; la factory l'éteint par défaut pour les tests.
+     */
+    public bool $amorcerTableReference = true;
+
     protected static function booted(): void
     {
         static::created(function (User $utilisateur): void {
@@ -40,7 +46,9 @@ class User extends BaseUser
                 $utilisateur->assignRole(Role::findOrCreate(self::ROLE_PAR_DEFAUT, (string) config('auth.defaults.guard', 'web')));
             }
 
-            InitialReferenceFoods::amorcer($utilisateur);
+            if ($utilisateur->amorcerTableReference) {
+                InitialReferenceFoods::amorcer($utilisateur);
+            }
         });
 
         // les repas partent par cascade SQL, sans leurs évènements : leurs photos

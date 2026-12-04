@@ -40,7 +40,7 @@ class RepasTest extends TestCase
         Carbon::setTestNow('2026-12-03 13:00');
         Storage::fake(Meal::DISQUE_PHOTOS);
 
-        $this->utilisateur = User::factory()->create();
+        $this->utilisateur = User::factory()->avecTableReference()->create();
         Goal::factory()->for($this->utilisateur)->create(['effective_from' => '2026-11-01', 'daily_calorie_budget' => 1800]);
         $this->actingAs($this->utilisateur);
     }
