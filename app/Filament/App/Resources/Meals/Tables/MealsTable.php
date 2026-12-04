@@ -4,6 +4,7 @@ namespace App\Filament\App\Resources\Meals\Tables;
 
 use App\Models\Meal;
 use App\Services\DailyBalance;
+use App\Services\Nombre;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -65,7 +66,7 @@ class MealsTable
             ->filters([
                 SelectFilter::make('context_tag')
                     ->label('Contexte')
-                    ->options(fn (): array => Meal::query()->whereNotNull('context_tag')->distinct()->orderBy('context_tag')->pluck('context_tag', 'context_tag')->all()),
+                    ->options(fn (): array => collect(Meal::contextesConnus())->mapWithKeys(fn (string $contexte): array => [$contexte => $contexte])->all()),
                 SelectFilter::make('moment')
                     ->label('Moment')
                     ->options(fn (): array => Meal::query()->distinct()->orderBy('moment')->pluck('moment', 'moment')->all()),
@@ -103,7 +104,7 @@ class MealsTable
         return sprintf(
             '%s — %s kcal',
             ucfirst($repas->eaten_at->translatedFormat('l j F Y')),
-            number_format($totaux[$repas->eaten_at->toDateString()] ?? 0, 0, ',', ' '),
+            Nombre::entier($totaux[$repas->eaten_at->toDateString()] ?? 0),
         );
     }
 }

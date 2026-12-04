@@ -4,6 +4,7 @@ namespace App\Filament\App\Pages;
 
 use App\Models\Meal;
 use App\Services\ContextImpact;
+use App\Services\Nombre;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Pages\Page;
@@ -72,7 +73,7 @@ class Contextes extends Page implements HasTable
                 TextColumn::make('ecart_moyen')
                     ->label('Écart moyen')
                     ->placeholder('—')
-                    ->formatStateUsing(fn (int $state): string => ($state > 0 ? '+' : '').number_format($state, 0, ',', ' ').' kcal')
+                    ->formatStateUsing(fn (int $state): string => Nombre::entier($state, signe: true).' kcal')
                     ->color(fn (?int $state): string => $state !== null && $state > 0 ? 'danger' : 'success'),
             ]);
     }

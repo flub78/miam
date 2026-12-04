@@ -94,9 +94,9 @@ final class ReferenceFoodLearning
         return sprintf(
             '%s : %s kcal %s (maximum %s)',
             trim($ligne->label),
-            number_format($valeur, 0, ',', ' '),
+            Nombre::entier($valeur),
             $pour100 ? 'pour 100 '.$ligne->unit : 'par '.$ligne->unit,
-            number_format($maximum, 0, ',', ' '),
+            Nombre::entier($maximum),
         );
     }
 

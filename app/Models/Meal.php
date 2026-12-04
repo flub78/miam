@@ -90,6 +90,16 @@ class Meal extends Model
     }
 
     /**
+     * Contextes déjà employés par l'utilisateur connecté (portée globale), triés.
+     *
+     * @return list<string>
+     */
+    public static function contextesConnus(): array
+    {
+        return self::query()->whereNotNull('context_tag')->distinct()->orderBy('context_tag')->pluck('context_tag')->all();
+    }
+
+    /**
      * @return HasMany<MealItem, $this>
      */
     public function items(): HasMany

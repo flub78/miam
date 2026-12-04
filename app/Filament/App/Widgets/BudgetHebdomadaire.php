@@ -3,6 +3,7 @@
 namespace App\Filament\App\Widgets;
 
 use App\Services\DailyBalance;
+use App\Services\Nombre;
 use Carbon\CarbonImmutable;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -49,30 +50,25 @@ class BudgetHebdomadaire extends StatsOverviewWidget
         return [
             $this->statRestant('Reste aujourd\'hui', (int) $bilan->restantDuJour($aujourdhui), sprintf(
                 '%s kcal consommées sur %s',
-                $this->nombre($bilan->caloriesDuJour($aujourdhui)),
-                $this->nombre((int) $bilan->budgetDuJour($aujourdhui)),
+                Nombre::entier($bilan->caloriesDuJour($aujourdhui)),
+                Nombre::entier((int) $bilan->budgetDuJour($aujourdhui)),
             )),
             $this->statRestant('Reste cette semaine', (int) $bilan->restantDeLaSemaine($aujourdhui), sprintf(
                 '%s kcal sur %s depuis lundi %s',
-                $this->nombre($semaine),
-                $this->nombre($budgetSemaine),
+                Nombre::entier($semaine),
+                Nombre::entier($budgetSemaine),
                 $debut->format('d/m'),
             )),
-            Stat::make('Écart au rythme de la semaine', ($semaine > $budgetAuJour ? '+' : '').$this->nombre($semaine - $budgetAuJour).' kcal')
-                ->description(sprintf('Budget cumulé sur %d jour(s) : %s kcal', $joursEcoules, $this->nombre($budgetAuJour)))
+            Stat::make('Écart au rythme de la semaine', Nombre::entier($semaine - $budgetAuJour, signe: true).' kcal')
+                ->description(sprintf('Budget cumulé sur %d jour(s) : %s kcal', $joursEcoules, Nombre::entier($budgetAuJour)))
                 ->color($semaine > $budgetAuJour ? 'warning' : 'success'),
         ];
     }
 
     private function statRestant(string $libelle, int $restant, string $detail): Stat
     {
-        return Stat::make($libelle, $restant >= 0 ? $this->nombre($restant).' kcal' : 'Dépassé de '.$this->nombre(-$restant).' kcal')
+        return Stat::make($libelle, $restant >= 0 ? Nombre::entier($restant).' kcal' : 'Dépassé de '.Nombre::entier(-$restant).' kcal')
             ->description($detail)
             ->color($restant >= 0 ? 'success' : 'danger');
-    }
-
-    private function nombre(int $valeur): string
-    {
-        return number_format($valeur, 0, ',', ' ');
     }
 }

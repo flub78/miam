@@ -6,6 +6,7 @@ use App\Models\Meal;
 use App\Models\MealItem;
 use App\Models\ReferenceFood;
 use App\Services\DailyBalance;
+use App\Services\Nombre;
 use Carbon\CarbonImmutable;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
@@ -57,7 +58,7 @@ class MealForm
                             ->maxLength(40),
                         TextInput::make('context_tag')
                             ->label('Contexte')
-                            ->datalist(fn (): array => self::contextesConnus())
+                            ->datalist(fn (): array => Meal::contextesConnus())
                             ->placeholder('Ex. : repas amis, aéroclub')
                             ->helperText('Facultatif : regroupe les repas d\'un même contexte social.')
                             ->maxLength(60),
@@ -261,8 +262,8 @@ class MealForm
     {
         return match (true) {
             $budget === null => 'Budget du jour : fixez d\'abord un objectif dans « Objectifs »',
-            $budget['avant'] < 0 => sprintf('Budget de ce jour-là déjà dépassé de %s kcal', self::nombre(-$budget['avant'])),
-            default => sprintf('Budget restant ce jour-là : %s kcal', self::nombre($budget['avant'])),
+            $budget['avant'] < 0 => sprintf('Budget de ce jour-là déjà dépassé de %s kcal', Nombre::entier(-$budget['avant'])),
+            default => sprintf('Budget restant ce jour-là : %s kcal', Nombre::entier($budget['avant'])),
         };
     }
 
@@ -276,8 +277,8 @@ class MealForm
         }
 
         return $budget['apres'] >= 0
-            ? sprintf('Après ce repas : il restera %s kcal.', self::nombre($budget['apres']))
-            : sprintf('Après ce repas : dépassement de %s kcal.', self::nombre(-$budget['apres']));
+            ? sprintf('Après ce repas : il restera %s kcal.', Nombre::entier($budget['apres']))
+            : sprintf('Après ce repas : dépassement de %s kcal.', Nombre::entier(-$budget['apres']));
     }
 
     /**
@@ -293,23 +294,10 @@ class MealForm
     }
 
     /**
-     * @return list<string>
-     */
-    private static function contextesConnus(): array
-    {
-        return Meal::query()->whereNotNull('context_tag')->distinct()->orderBy('context_tag')->pluck('context_tag')->all();
-    }
-
-    /**
      * @return Collection<int, string>
      */
     private static function libellesConnus(): Collection
     {
         return once(fn (): Collection => ReferenceFood::query()->orderBy('label')->pluck('label'));
-    }
-
-    private static function nombre(int $valeur): string
-    {
-        return number_format($valeur, 0, ',', ' ');
     }
 }

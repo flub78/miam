@@ -149,5 +149,5 @@ couvre ; en ajouter un.
 - [x] 8. Effacer les photos d'un compte supprimé
 - [x] 9. Budget de semaine : somme des budgets de chaque jour
 - [x] 10. Factory d’utilisateur sans amorçage pour les tests (état `avecTableReference()` ; suite 5,3 s → 4,7 s)
-- [ ] 11. Factoriser le formatage des nombres et la liste des contextes
+- [x] 11. Factoriser le formatage des nombres et la liste des contextes
 - [ ] 12. Noms de paramètres de closures alignés sur Filament, et test du filtre « Type de valeur »
