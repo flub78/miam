@@ -19,9 +19,19 @@ final class ContextImpact
     public const SANS_CONTEXTE = 'Sans contexte';
 
     /**
+     * Clé d'une ligne du résultat : distincte pour l'absence de contexte, pour
+     * qu'un tag libellé comme {@see self::SANS_CONTEXTE} garde sa propre ligne.
+     */
+    public static function cle(?string $contexte): string
+    {
+        return $contexte === null ? 'sans-contexte' : 'contexte:'.$contexte;
+    }
+
+    /**
      * Une ligne par contexte (la plus coûteuse d'abord), puis les repas sans
      * contexte. `ecart_moyen` compare la moyenne par repas à celle des repas sans
-     * contexte (`null` pour cette dernière ligne ou sans référence).
+     * contexte (`null` pour cette dernière ligne ou sans référence). Les lignes
+     * sont indexées par {@see self::cle()}.
      *
      * @param  Collection<int, Meal>  $repas  repas de l'utilisateur
      * @return array<string, array{contexte: string, repas: int, par_semaine: float, total_kcal: int, moyenne_kcal: int, ecart_moyen: ?int}>
@@ -38,8 +48,8 @@ final class ContextImpact
         $premier = $debut ?? CarbonImmutable::parse($dansLaPeriode->min('eaten_at'))->startOfDay();
         $semaines = max(1.0, ($premier->diffInDays($fin) + 1) / 7);
 
-        $groupes = $dansLaPeriode->groupBy(fn (Meal $unRepas): string => $unRepas->context_tag ?? '');
-        $sansContexte = $groupes->pull('');
+        $groupes = $dansLaPeriode->groupBy(fn (Meal $unRepas): string => self::cle($unRepas->context_tag));
+        $sansContexte = $groupes->pull(self::cle(null));
         $moyenneReference = $sansContexte === null ? null : (int) round((float) $sansContexte->avg('estimated_kcal'));
 
         $ligne = fn (string $contexte, Collection $duContexte, bool $estReference): array => [
@@ -52,12 +62,12 @@ final class ContextImpact
         ];
 
         $lignes = $groupes
-            ->map(fn (Collection $duContexte, string $contexte): array => $ligne($contexte, $duContexte, false))
+            ->map(fn (Collection $duContexte): array => $ligne((string) $duContexte->first()?->context_tag, $duContexte, false))
             ->sortByDesc('total_kcal')
             ->all();
 
         if ($sansContexte !== null) {
-            $lignes[self::SANS_CONTEXTE] = $ligne(self::SANS_CONTEXTE, $sansContexte, true);
+            $lignes[self::cle(null)] = $ligne(self::SANS_CONTEXTE, $sansContexte, true);
         }
 
         return $lignes;

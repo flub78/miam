@@ -142,7 +142,7 @@ couvre ; en ajouter un.
 - [x] 1. N'apprendre que des lignes créées ou modifiées (test de non-régression : corrections répétées)
 - [x] 2. Bornes de plausibilité sur la valeur apprise, avec notification si elle est écartée
 - [x] 3. Unicité du libellé sur la forme normalisée dans le formulaire de la table
-- [ ] 4. Clé interne pour les repas sans contexte dans `ContextImpact`
+- [x] 4. Clé interne pour les repas sans contexte dans `ContextImpact`
 - [ ] 5. Un seul calcul du budget par rendu du formulaire, limité au jour concerné
 - [ ] 6. Requête ciblée dans `caloriesDeReference()`
 - [ ] 7. Total en lecture seule quand des aliments sont détaillés
