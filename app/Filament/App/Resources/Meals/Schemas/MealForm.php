@@ -20,6 +20,8 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Component;
+use WeakMap;
 
 /**
  * Formulaire d'un repas : moment et contexte (FR-18), aliments saisis à la
@@ -126,9 +128,9 @@ class MealForm
                             ->validationMessages([
                                 'required' => 'Indiquez les calories du repas (ou détaillez les aliments) : elles alimentent le budget du jour.',
                             ]),
-                        Callout::make(fn (Get $get, ?Meal $record): string => self::titreBudget($get, $record))
-                            ->description(fn (Get $get, ?Meal $record): ?string => self::detailBudget($get, $record))
-                            ->color(fn (Get $get, ?Meal $record): string => self::couleurBudget($get, $record)),
+                        Callout::make(fn (Get $get, ?Meal $record, Component $livewire): string => self::titreBudget(self::budget($get, $record, $livewire)))
+                            ->description(fn (Get $get, ?Meal $record, Component $livewire): ?string => self::detailBudget(self::budget($get, $record, $livewire)))
+                            ->color(fn (Get $get, ?Meal $record, Component $livewire): string => self::couleurBudget(self::budget($get, $record, $livewire))),
                     ]),
                 Section::make('Photo et note')
                     ->collapsible()
@@ -213,14 +215,31 @@ class MealForm
     }
 
     /**
+     * Restant du jour par composant Livewire et par jour : le titre, le détail
+     * et la couleur de l'encart partagent un seul calcul par rendu (chaque
+     * requête Livewire réhydrate un nouveau composant, donc un cache vide).
+     *
+     * @var WeakMap<Component, array<string, ?int>>|null
+     */
+    private static ?WeakMap $restantsDuRendu = null;
+
+    /**
      * Restant du jour hors ce repas, et après lui ; `null` sans objectif.
      *
      * @return array{avant: int, apres: int}|null
      */
-    private static function budget(Get $get, ?Meal $record): ?array
+    private static function budget(Get $get, ?Meal $record, Component $livewire): ?array
     {
         $jour = CarbonImmutable::parse($get('eaten_at') ?? now());
-        $restant = DailyBalance::utilisateurCourant()->restantDuJour($jour);
+        self::$restantsDuRendu ??= new WeakMap;
+        $restants = self::$restantsDuRendu[$livewire] ?? [];
+
+        if (! array_key_exists($jour->toDateString(), $restants)) {
+            $restants[$jour->toDateString()] = DailyBalance::duJour($jour)->restantDuJour($jour);
+            self::$restantsDuRendu[$livewire] = $restants;
+        }
+
+        $restant = $restants[$jour->toDateString()];
 
         if ($restant === null) {
             return null;
@@ -233,10 +252,11 @@ class MealForm
         return ['avant' => $restant, 'apres' => $restant - (int) $get('estimated_kcal')];
     }
 
-    private static function titreBudget(Get $get, ?Meal $record): string
+    /**
+     * @param  array{avant: int, apres: int}|null  $budget
+     */
+    private static function titreBudget(?array $budget): string
     {
-        $budget = self::budget($get, $record);
-
         return match (true) {
             $budget === null => 'Budget du jour : fixez d\'abord un objectif dans « Objectifs »',
             $budget['avant'] < 0 => sprintf('Budget de ce jour-là déjà dépassé de %s kcal', self::nombre(-$budget['avant'])),
@@ -244,10 +264,11 @@ class MealForm
         };
     }
 
-    private static function detailBudget(Get $get, ?Meal $record): ?string
+    /**
+     * @param  array{avant: int, apres: int}|null  $budget
+     */
+    private static function detailBudget(?array $budget): ?string
     {
-        $budget = self::budget($get, $record);
-
         if ($budget === null) {
             return null;
         }
@@ -257,10 +278,11 @@ class MealForm
             : sprintf('Après ce repas : dépassement de %s kcal.', self::nombre(-$budget['apres']));
     }
 
-    private static function couleurBudget(Get $get, ?Meal $record): string
+    /**
+     * @param  array{avant: int, apres: int}|null  $budget
+     */
+    private static function couleurBudget(?array $budget): string
     {
-        $budget = self::budget($get, $record);
-
         return match (true) {
             $budget === null => 'gray',
             $budget['apres'] < 0 => 'danger',

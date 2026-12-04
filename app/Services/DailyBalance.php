@@ -51,6 +51,20 @@ final class DailyBalance
     }
 
     /**
+     * Bilan de l'utilisateur connecté réduit aux repas d'un jour : suffit pour
+     * le budget de ce jour-là, sans lire tout l'historique.
+     */
+    public static function duJour(CarbonInterface $jour): self
+    {
+        $debut = CarbonImmutable::parse($jour->toDateString());
+
+        return new self(
+            Goal::query()->get(),
+            Meal::query()->whereBetween('eaten_at', [$debut, $debut->endOfDay()])->get(['id', 'user_id', 'eaten_at', 'estimated_kcal']),
+        );
+    }
+
+    /**
      * @return array<string, int> date Y-m-d => calories du jour, jours sans repas exclus
      */
     public function caloriesParJour(): array

@@ -13,10 +13,13 @@ use App\Models\ReferenceFood;
 use App\Models\User;
 use App\Services\MealRecorder;
 use Carbon\CarbonImmutable;
+use DateTimeInterface;
 use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Repeater;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Laraskel\Charts\Widgets\Graphique;
 use Livewire\Livewire;
@@ -159,6 +162,29 @@ class RepasTest extends TestCase
             ->fillForm(['estimated_kcal' => 100])
             ->assertSee('Budget de ce jour-là déjà dépassé de 200 kcal')
             ->assertSee('Après ce repas : dépassement de 300 kcal.');
+    }
+
+    /**
+     * Le formulaire est « live » : chaque saisie recalcule le budget. Une seule
+     * lecture des repas, limitée au jour du repas.
+     */
+    public function test_le_budget_du_formulaire_ne_lit_qu_une_fois_les_repas_du_jour(): void
+    {
+        Meal::factory()->for($this->utilisateur)->create(['eaten_at' => '2026-12-03 08:00', 'estimated_kcal' => 500]);
+        Meal::factory()->for($this->utilisateur)->count(3)->create(['eaten_at' => '2026-11-15 12:00']);
+        $formulaire = Livewire::test(CreateMeal::class);
+
+        $lectures = [];
+        DB::listen(function (QueryExecuted $requete) use (&$lectures): void {
+            if (str_contains($requete->sql, '"estimated_kcal"') && str_contains($requete->sql, 'from "meals"')) {
+                $lectures[] = array_map(fn (mixed $valeur): mixed => $valeur instanceof DateTimeInterface ? $valeur->format('Y-m-d H:i:s') : $valeur, $requete->bindings);
+            }
+        });
+
+        $formulaire->fillForm(['estimated_kcal' => 700])->assertSee('Budget restant ce jour-là : 1 300 kcal');
+
+        $this->assertCount(1, $lectures);
+        $this->assertContains('2026-12-03 00:00:00', $lectures[0]);
     }
 
     public function test_la_liste_groupe_les_repas_par_jour_avec_le_total_du_jour(): void
