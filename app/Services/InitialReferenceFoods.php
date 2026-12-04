@@ -77,8 +77,8 @@ final class InitialReferenceFoods
         /** @var array<string, true> $existants libellés normalisés déjà présents */
         $existants = [];
 
-        foreach (ReferenceFood::withoutGlobalScopes()->where('user_id', $utilisateur->id)->pluck('label') as $libelle) {
-            $existants[ReferenceFood::normaliser($libelle)] = true;
+        foreach (ReferenceFood::withoutGlobalScopes()->where('user_id', $utilisateur->id)->pluck('normalized_label') as $libelle) {
+            $existants[$libelle] = true;
         }
 
         $maintenant = now();
@@ -92,7 +92,7 @@ final class InitialReferenceFoods
             }
 
             $existants[$cle] = true;
-            $lignes[] = $entree + ['user_id' => $utilisateur->id, 'created_at' => $maintenant, 'updated_at' => $maintenant];
+            $lignes[] = $entree + ['normalized_label' => $cle, 'user_id' => $utilisateur->id, 'created_at' => $maintenant, 'updated_at' => $maintenant];
         }
 
         DB::transaction(function () use ($lignes): void {

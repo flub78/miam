@@ -52,7 +52,7 @@ final class ReferenceFoodLearning
         $table = ReferenceFood::withoutGlobalScopes()
             ->where('user_id', $repas->user_id)
             ->get()
-            ->keyBy(fn (ReferenceFood $entree): string => ReferenceFood::normaliser($entree->label));
+            ->keyBy('normalized_label');
 
         foreach ($repas->items()->get() as $ligne) {
             $cle = ReferenceFood::normaliser($ligne->label);

@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\InitialReferenceFoods;
 use App\Services\ReferenceFoodLearning;
 use Filament\Actions\Testing\TestAction;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -214,9 +215,18 @@ class TableReferenceTest extends TestCase
             ->callAction('create', data: ['label' => 'Gâteau basque'])
             ->assertHasFormErrors(['kcal_per_100' => 'required']);
 
+        // même aliment malgré la casse, les accents en majuscule et les espaces
+        $epinards = ReferenceFood::factory()->for(Auth::user())->create(['label' => 'Épinards']);
+
+        foreach (['Banane', '  BANANE ', 'épinards'] as $libelle) {
+            Livewire::test(ManageReferenceFoods::class)
+                ->callAction('create', data: ['label' => $libelle, 'kcal_per_100' => 90])
+                ->assertHasFormErrors(['label']);
+        }
+
         Livewire::test(ManageReferenceFoods::class)
-            ->callAction('create', data: ['label' => 'Banane', 'kcal_per_100' => 90])
-            ->assertHasFormErrors(['label' => 'unique']);
+            ->callAction(TestAction::make('edit')->table($epinards), data: ['label' => 'ÉPINARDS'])
+            ->assertHasNoFormErrors();
 
         Livewire::test(ManageReferenceFoods::class)
             ->callAction('create', data: ['label' => 'Gâteau basque', 'kcal_per_unit' => 320])

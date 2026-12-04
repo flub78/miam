@@ -6,6 +6,7 @@ use App\Filament\App\Resources\ReferenceFoods\Pages\ManageReferenceFoods;
 use App\Models\ReferenceFood;
 use App\Services\ReferenceFoodLearning;
 use BackedEnum;
+use Closure;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
@@ -17,8 +18,6 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rules\Unique;
 use UnitEnum;
 
 /**
@@ -57,9 +56,17 @@ class ReferenceFoodResource extends Resource
                     ->label('Aliment')
                     ->required()
                     ->maxLength(150)
-                    ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule): Unique => $rule->where('user_id', Auth::id()))
-                    ->validationMessages([
-                        'unique' => 'Cet aliment est déjà dans votre table : corrigez l\'entrée existante plutôt que d\'en créer une seconde.',
+                    ->rules([
+                        fn (?ReferenceFood $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
+                            $doublon = ReferenceFood::query()
+                                ->where('normalized_label', ReferenceFood::normaliser((string) $value))
+                                ->when($record !== null, fn (Builder $query): Builder => $query->whereKeyNot($record?->getKey()))
+                                ->value('label');
+
+                            if ($doublon !== null) {
+                                $fail(sprintf('« %s » est déjà dans votre table (les majuscules et les espaces ne comptent pas) : corrigez l\'entrée existante plutôt que d\'en créer une seconde.', $doublon));
+                            }
+                        },
                     ])
                     ->columnSpanFull(),
                 TextInput::make('kcal_per_100')

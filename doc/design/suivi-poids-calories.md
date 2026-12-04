@@ -141,7 +141,10 @@ Choix retenus au Lot 3 :
   devient la moyenne de l'ancienne et de la nouvelle. Écartés : remplacement par la
   dernière estimation (une estimation aberrante écraserait une valeur éprouvée) ;
   moyenne pondérée par le nombre d'observations (demande un compteur par entrée, sans
-  bénéfice démontré à ce volume). Libellés comparés sans casse ni espaces superflus.
+  bénéfice démontré à ce volume). Libellés comparés sans casse ni espaces superflus,
+  par une colonne `normalized_label` tenue à jour par le modèle, unique par
+  utilisateur. Écarté : comparer `lower(label)` en SQL (sous SQLite, `lower()` ignore
+  les lettres accentuées : « Épinards » et « épinards » passeraient pour deux aliments).
   Une mesure ne compte qu'une fois : à la correction d'un repas, seules les lignes
   ajoutées ou modifiées (comparées à leur état avant enregistrement) sont apprises.
   Écarté : réapprendre toutes les lignes à chaque enregistrement (la valeur glisse vers
