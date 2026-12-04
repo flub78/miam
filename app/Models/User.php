@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\InitialReferenceFoods;
 use Database\Factories\UserFactory;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -15,8 +16,9 @@ use Spatie\Permission\Models\Role;
  *
  * Étend le modèle de la brique `flub78/laraskel-users` par composition :
  * attributs, rôles, contrat Filament et cycle de vie des comptes viennent du
- * parent. miam y ajoute ses relations de domaine, le rôle `user` par défaut et
- * l'accès au panel utilisateur.
+ * parent. miam y ajoute ses relations de domaine, le rôle `user` par défaut,
+ * l'amorçage de sa table de référence calorique (FR-27) et l'accès au panel
+ * utilisateur.
  */
 class User extends BaseUser
 {
@@ -36,6 +38,8 @@ class User extends BaseUser
             if ($utilisateur->roles()->doesntExist()) {
                 $utilisateur->assignRole(Role::findOrCreate(self::ROLE_PAR_DEFAUT, (string) config('auth.defaults.guard', 'web')));
             }
+
+            InitialReferenceFoods::amorcer($utilisateur);
         });
     }
 
@@ -98,6 +102,22 @@ class User extends BaseUser
     public function suspensionPeriods(): HasMany
     {
         return $this->hasMany(SuspensionPeriod::class);
+    }
+
+    /**
+     * @return HasMany<Meal, $this>
+     */
+    public function meals(): HasMany
+    {
+        return $this->hasMany(Meal::class);
+    }
+
+    /**
+     * @return HasMany<ReferenceFood, $this>
+     */
+    public function referenceFoods(): HasMany
+    {
+        return $this->hasMany(ReferenceFood::class);
     }
 
     protected static function newFactory(): Factory

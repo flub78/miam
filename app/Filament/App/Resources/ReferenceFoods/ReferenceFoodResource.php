@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Filament\App\Resources\ReferenceFoods;
+
+use App\Filament\App\Resources\ReferenceFoods\Pages\ManageReferenceFoods;
+use App\Models\ReferenceFood;
+use BackedEnum;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\TextInput;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\TernaryFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rules\Unique;
+use UnitEnum;
+
+/**
+ * Table de référence calorique de l'utilisateur connecté (FR-22, FR-26) :
+ * consultation, correction, suppression, tri et recherche par libellé.
+ * Amorcée à la création du compte (FR-27), enrichie par les repas (FR-23, FR-24).
+ */
+class ReferenceFoodResource extends Resource
+{
+    protected static ?string $model = ReferenceFood::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBookOpen;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Alimentation';
+
+    protected static ?string $navigationLabel = 'Table de référence';
+
+    protected static ?string $modelLabel = 'aliment';
+
+    protected static ?string $pluralModelLabel = 'Table de référence';
+
+    protected static ?string $slug = 'table-reference';
+
+    protected static bool $hasTitleCaseModelLabel = false;
+
+    protected static ?int $navigationSort = 2;
+
+    public static function form(Schema $schema): Schema
+    {
+        $auMoinsUneValeur = fn (Get $get): bool => blank($get('kcal_per_100')) && blank($get('kcal_per_unit'));
+
+        return $schema
+            ->columns(['default' => 1, 'md' => 2])
+            ->components([
+                TextInput::make('label')
+                    ->label('Aliment')
+                    ->required()
+                    ->maxLength(150)
+                    ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule): Unique => $rule->where('user_id', Auth::id()))
+                    ->validationMessages([
+                        'unique' => 'Cet aliment est déjà dans votre table : corrigez l\'entrée existante plutôt que d\'en créer une seconde.',
+                    ])
+                    ->columnSpanFull(),
+                TextInput::make('kcal_per_100')
+                    ->label('Pour 100 g ou 100 ml')
+                    ->suffix('kcal')
+                    ->numeric()
+                    ->minValue(0)
+                    ->maxValue(9000)
+                    ->step(0.1)
+                    ->required($auMoinsUneValeur)
+                    ->validationMessages([
+                        'required' => 'Indiquez au moins une valeur : pour 100 g / 100 ml, ou par pièce ou portion.',
+                    ]),
+                TextInput::make('kcal_per_unit')
+                    ->label('Par pièce ou portion')
+                    ->suffix('kcal')
+                    ->numeric()
+                    ->minValue(0)
+                    ->maxValue(9000)
+                    ->step(0.1)
+                    ->live(onBlur: true),
+                TextInput::make('unit_label')
+                    ->label('Portion de référence')
+                    ->placeholder('Ex. : 1 pot, 1 part (~75 g)')
+                    ->maxLength(60)
+                    ->requiredWith('kcal_per_unit')
+                    ->validationMessages([
+                        'required_with' => 'Précisez la portion à laquelle correspond la valeur par pièce (ex. : 1 pot).',
+                    ]),
+            ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->defaultSort('label')
+            ->emptyStateHeading('Table de référence vide')
+            ->emptyStateDescription('Ajoutez un aliment, ou enregistrez un repas avec des quantités : la table s\'enrichit d\'elle-même.')
+            ->columns([
+                TextColumn::make('label')->label('Aliment')->searchable()->sortable()->wrap(),
+                TextColumn::make('kcal_per_100')->label('kcal / 100 g')->numeric(0, ',', ' ')->placeholder('—')->sortable(),
+                TextColumn::make('kcal_per_unit')
+                    ->label('kcal / portion')
+                    ->numeric(0, ',', ' ')
+                    ->placeholder('—')
+                    ->description(fn (ReferenceFood $aliment): ?string => $aliment->unit_label)
+                    ->sortable(),
+            ])
+            ->filters([
+                TernaryFilter::make('par_portion')
+                    ->label('Type de valeur')
+                    ->placeholder('Toutes')
+                    ->trueLabel('Par portion')
+                    ->falseLabel('Pour 100 g / 100 ml')
+                    ->queries(
+                        true: fn (Builder $requete) => $requete->whereNotNull('kcal_per_unit'),
+                        false: fn (Builder $requete) => $requete->whereNotNull('kcal_per_100'),
+                    ),
+            ])
+            ->recordActions([
+                EditAction::make()->button()->labeledFrom('md'),
+                DeleteAction::make()->button()->labeledFrom('md'),
+            ]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ManageReferenceFoods::route('/'),
+        ];
+    }
+}

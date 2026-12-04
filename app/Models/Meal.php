@@ -1,0 +1,109 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\AppartientAUtilisateur;
+use Database\Factories\MealFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+use Laraskel\Users\Models\Concerns\TracksAuthor;
+
+/**
+ * Repas de l'utilisateur (FR-15 à FR-20) : estimation totale, moment, tag de
+ * contexte, note et photo ; le détail par aliment est porté par les lignes.
+ *
+ * La photo vit sur le disque privé {@see self::DISQUE_PHOTOS} : remplacée ou
+ * retirée, l'ancienne est effacée ; le repas supprimé, sa photo l'est aussi.
+ *
+ * @property int $id
+ * @property int $user_id
+ * @property Carbon $eaten_at
+ * @property string $moment
+ * @property ?string $description
+ * @property int $estimated_kcal
+ * @property ?string $context_tag
+ * @property ?string $note
+ * @property ?string $photo_path
+ */
+class Meal extends Model
+{
+    use AppartientAUtilisateur;
+
+    /** @use HasFactory<MealFactory> */
+    use HasFactory;
+
+    use TracksAuthor;
+
+    /**
+     * Moments proposés (FR-18) ; la liste reste ouverte, tout autre libellé est admis.
+     *
+     * @var list<string>
+     */
+    public const MOMENTS = ['Petit-déjeuner', 'Déjeuner', 'Goûter', 'Collation', 'Apéro', 'Dîner', 'Dessert'];
+
+    /**
+     * Disque privé des photos (hors `public/`), servi par URL signée temporaire.
+     */
+    public const DISQUE_PHOTOS = 'local';
+
+    protected $fillable = ['eaten_at', 'moment', 'description', 'estimated_kcal', 'context_tag', 'note', 'photo_path'];
+
+    protected static function booted(): void
+    {
+        static::updated(function (Meal $repas): void {
+            $anciennePhoto = $repas->getOriginal('photo_path');
+
+            if ($repas->wasChanged('photo_path') && is_string($anciennePhoto) && $anciennePhoto !== '') {
+                Storage::disk(self::DISQUE_PHOTOS)->delete($anciennePhoto);
+            }
+        });
+
+        static::deleted(function (Meal $repas): void {
+            if ($repas->photo_path !== null) {
+                Storage::disk(self::DISQUE_PHOTOS)->delete($repas->photo_path);
+            }
+        });
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'eaten_at' => 'datetime',
+            'estimated_kcal' => 'integer',
+        ];
+    }
+
+    /**
+     * @return HasMany<MealItem, $this>
+     */
+    public function items(): HasMany
+    {
+        return $this->hasMany(MealItem::class);
+    }
+
+    /**
+     * Adresse temporaire et signée de la photo, `null` sans photo (FR-19).
+     */
+    public function urlPhoto(): ?string
+    {
+        if ($this->photo_path === null) {
+            return null;
+        }
+
+        return Storage::disk(self::DISQUE_PHOTOS)->temporaryUrl($this->photo_path, now()->addMinutes(10));
+    }
+
+    /**
+     * Retire la photo sans supprimer le repas (FR-19) ; le fichier est effacé.
+     */
+    public function retirerPhoto(): void
+    {
+        $this->update(['photo_path' => null]);
+    }
+}

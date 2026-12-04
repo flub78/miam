@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Meal;
+use App\Models\MealItem;
+use App\Models\ReferenceFood;
+
+/**
+ * Apprentissage de la table de référence à l'enregistrement d'un repas.
+ *
+ * Pour chaque ligne à quantité précise (FR-23, {@see MealItem::aUneQuantitePrecise()}),
+ * la valeur unitaire observée (kcal pour 100 g / 100 ml, ou kcal par pièce ou
+ * portion) est comparée à la table de l'utilisateur :
+ * - aliment absent : il est ajouté, sans confirmation ;
+ * - aliment présent sans valeur de ce type : la valeur est complétée ;
+ * - écart supérieur à {@see self::SEUIL_AJUSTEMENT} : la valeur est ajustée à la
+ *   moyenne de l'ancienne et de la nouvelle, jamais dupliquée (FR-24) ;
+ * - écart inférieur : la table ne change pas.
+ *
+ * Toute ligne dont le libellé est connu est rattachée à son entrée.
+ */
+final class ReferenceFoodLearning
+{
+    /**
+     * Écart relatif au-delà duquel une valeur connue est ajustée (± 15 %).
+     */
+    public const SEUIL_AJUSTEMENT = 0.15;
+
+    public static function apprendre(Meal $repas): void
+    {
+        $table = ReferenceFood::withoutGlobalScopes()
+            ->where('user_id', $repas->user_id)
+            ->get()
+            ->keyBy(fn (ReferenceFood $entree): string => ReferenceFood::normaliser($entree->label));
+
+        foreach ($repas->items()->get() as $ligne) {
+            $cle = ReferenceFood::normaliser($ligne->label);
+            $entree = $table->get($cle);
+
+            if ($ligne->aUneQuantitePrecise()) {
+                $entree = self::enregistrer($repas, $ligne, $entree);
+                $table->put($cle, $entree);
+            }
+
+            if ($entree !== null && $ligne->reference_food_id !== $entree->id) {
+                $ligne->update(['reference_food_id' => $entree->id]);
+            }
+        }
+    }
+
+    private static function enregistrer(Meal $repas, MealItem $ligne, ?ReferenceFood $entree): ReferenceFood
+    {
+        $pour100 = in_array($ligne->unit, MealItem::UNITES_POUR_100, true);
+        $champ = $pour100 ? 'kcal_per_100' : 'kcal_per_unit';
+        $valeur = round($ligne->kcal / (float) $ligne->quantity * ($pour100 ? 100 : 1), 1);
+
+        if ($entree === null) {
+            $entree = new ReferenceFood([
+                'label' => trim($ligne->label),
+                $champ => $valeur,
+                'unit_label' => $pour100 ? null : '1 '.$ligne->unit,
+            ]);
+            $entree->user_id = $repas->user_id;
+            $entree->save();
+
+            return $entree;
+        }
+
+        $actuelle = $entree->getAttribute($champ);
+
+        if ($actuelle === null || (float) $actuelle <= 0) {
+            $entree->update([$champ => $valeur] + ($pour100 || $entree->unit_label !== null ? [] : ['unit_label' => '1 '.$ligne->unit]));
+        } elseif (abs($valeur - (float) $actuelle) / (float) $actuelle > self::SEUIL_AJUSTEMENT) {
+            $entree->update([$champ => round(((float) $actuelle + $valeur) / 2, 1)]);
+        }
+
+        return $entree;
+    }
+}

@@ -1,0 +1,211 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\App\Resources\ReferenceFoods\Pages\ManageReferenceFoods;
+use App\Models\Meal;
+use App\Models\MealItem;
+use App\Models\ReferenceFood;
+use App\Models\User;
+use App\Services\InitialReferenceFoods;
+use App\Services\ReferenceFoodLearning;
+use Filament\Actions\Testing\TestAction;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/**
+ * Table de référence calorique : amorçage (FR-27), apprentissage à
+ * l'enregistrement d'un repas (FR-23, FR-24), écran de gestion (FR-26),
+ * isolation (FR-5).
+ */
+class TableReferenceTest extends TestCase
+{
+    private function entree(User $utilisateur, string $libelle): ?ReferenceFood
+    {
+        return ReferenceFood::withoutGlobalScopes()->where('user_id', $utilisateur->id)->where('label', $libelle)->first();
+    }
+
+    /**
+     * @param  list<array{label: string, quantity: ?float, unit: ?string, kcal: int}>  $lignes
+     */
+    private function repasAvec(User $utilisateur, array $lignes): Meal
+    {
+        $repas = Meal::factory()->for($utilisateur)->create();
+
+        foreach ($lignes as $ligne) {
+            MealItem::factory()->for($repas)->create($ligne);
+        }
+
+        return $repas;
+    }
+
+    public function test_la_table_initiale_est_lue_et_fusionne_les_aliments_presents_dans_les_deux_tableaux(): void
+    {
+        $entrees = collect(InitialReferenceFoods::entrees())->keyBy('label');
+
+        $this->assertCount(293, $entrees);
+        $this->assertSame(['label' => 'Baguette tradition', 'kcal_per_100' => 270.0, 'kcal_per_unit' => null, 'unit_label' => null], $entrees['Baguette tradition']);
+        $this->assertSame(['label' => 'Yaourt Oikos', 'kcal_per_100' => null, 'kcal_per_unit' => 125.0, 'unit_label' => '1 pot'], $entrees['Yaourt Oikos']);
+        $this->assertSame(['label' => 'Miel', 'kcal_per_100' => 300.0, 'kcal_per_unit' => 30.0, 'unit_label' => '1 cc (~10g)'], $entrees['Miel']);
+    }
+
+    public function test_un_fichier_absent_est_signale_avec_son_chemin(): void
+    {
+        $this->expectExceptionMessage('Table de référence initiale introuvable ou illisible : /inexistant/calories.md.');
+
+        InitialReferenceFoods::entrees('/inexistant/calories.md');
+    }
+
+    public function test_un_nouveau_compte_recoit_la_table_initiale(): void
+    {
+        $utilisateur = User::factory()->create();
+
+        $this->assertSame(293, ReferenceFood::withoutGlobalScopes()->where('user_id', $utilisateur->id)->count());
+        $this->assertSame('125.0', $this->entree($utilisateur, 'Yaourt Oikos')?->kcal_per_unit);
+    }
+
+    public function test_la_commande_retroactive_complete_sans_doubler_ni_ecraser_les_corrections(): void
+    {
+        $utilisateur = User::factory()->create();
+        $this->entree($utilisateur, 'Banane')?->update(['kcal_per_100' => 95]);
+        $this->entree($utilisateur, 'Avocat')?->delete();
+
+        $this->artisan('miam:amorcer-table-reference', ['email' => $utilisateur->email])
+            ->expectsOutputToContain($utilisateur->email.' : 1 aliment(s) ajouté(s).')
+            ->assertSuccessful();
+        $this->artisan('miam:amorcer-table-reference', ['email' => $utilisateur->email])
+            ->expectsOutputToContain('0 aliment(s) ajouté(s) au total.')
+            ->assertSuccessful();
+
+        $this->assertSame(293, ReferenceFood::withoutGlobalScopes()->where('user_id', $utilisateur->id)->count());
+        $this->assertSame('95.0', $this->entree($utilisateur, 'Banane')?->kcal_per_100);
+    }
+
+    public function test_la_commande_signale_une_adresse_inconnue(): void
+    {
+        $this->artisan('miam:amorcer-table-reference', ['email' => 'personne@example.test'])
+            ->expectsOutputToContain('Aucun compte avec l\'adresse « personne@example.test »')
+            ->assertFailed();
+    }
+
+    public function test_un_aliment_pese_inconnu_est_ajoute_a_la_table_et_rattache_a_sa_ligne(): void
+    {
+        $utilisateur = User::factory()->create();
+        $repas = $this->repasAvec($utilisateur, [
+            ['label' => 'Quiche aux poireaux', 'quantity' => 150, 'unit' => 'g', 'kcal' => 390],
+            ['label' => 'Chouquette', 'quantity' => 3, 'unit' => 'pièce', 'kcal' => 105],
+        ]);
+
+        ReferenceFoodLearning::apprendre($repas);
+
+        $quiche = $this->entree($utilisateur, 'Quiche aux poireaux');
+        $this->assertSame('260.0', $quiche?->kcal_per_100);
+        $this->assertNull($quiche->kcal_per_unit);
+        $chouquette = $this->entree($utilisateur, 'Chouquette');
+        $this->assertSame('35.0', $chouquette?->kcal_per_unit);
+        $this->assertSame('1 pièce', $chouquette->unit_label);
+        $this->assertSame([$quiche->id, $chouquette->id], $repas->items()->orderBy('id')->pluck('reference_food_id')->all());
+    }
+
+    public function test_un_aliment_sans_quantite_precise_n_est_pas_ajoute_mais_un_aliment_connu_est_rattache(): void
+    {
+        $utilisateur = User::factory()->create();
+        $repas = $this->repasAvec($utilisateur, [
+            ['label' => 'Assiette de crudités', 'quantity' => null, 'unit' => null, 'kcal' => 150],
+            ['label' => 'banane', 'quantity' => null, 'unit' => null, 'kcal' => 100],
+        ]);
+
+        ReferenceFoodLearning::apprendre($repas);
+
+        $this->assertNull($this->entree($utilisateur, 'Assiette de crudités'));
+        $this->assertSame($this->entree($utilisateur, 'Banane')?->id, $repas->items()->where('label', 'banane')->value('reference_food_id'));
+        $this->assertSame('89.0', $this->entree($utilisateur, 'Banane')?->kcal_per_100);
+    }
+
+    public function test_un_ecart_dans_le_seuil_ne_change_pas_la_valeur_connue(): void
+    {
+        $utilisateur = User::factory()->create();
+        // Banane : 89 kcal/100 g ; 102 kcal/100 g = +14,6 %, sous le seuil de 15 %
+        ReferenceFoodLearning::apprendre($this->repasAvec($utilisateur, [['label' => 'Banane', 'quantity' => 100, 'unit' => 'g', 'kcal' => 102]]));
+
+        $this->assertSame('89.0', $this->entree($utilisateur, 'Banane')?->kcal_per_100);
+    }
+
+    public function test_un_ecart_au_dela_du_seuil_ajuste_la_valeur_sans_doublon(): void
+    {
+        $utilisateur = User::factory()->create();
+        // Banane : 89 kcal/100 g ; 120 g pour 132 kcal = 110 kcal/100 g (+23,6 %) : moyenne 99,5
+        ReferenceFoodLearning::apprendre($this->repasAvec($utilisateur, [['label' => ' BANANE ', 'quantity' => 120, 'unit' => 'g', 'kcal' => 132]]));
+
+        $this->assertSame(1, ReferenceFood::withoutGlobalScopes()->where('user_id', $utilisateur->id)->whereRaw('lower(label) like ?', ['%banane%'])->count());
+        $this->assertSame('99.5', $this->entree($utilisateur, 'Banane')?->kcal_per_100);
+    }
+
+    public function test_une_valeur_manquante_d_une_entree_connue_est_completee(): void
+    {
+        $utilisateur = User::factory()->create();
+        ReferenceFoodLearning::apprendre($this->repasAvec($utilisateur, [['label' => 'Banane', 'quantity' => 1, 'unit' => 'pièce', 'kcal' => 105]]));
+
+        $banane = $this->entree($utilisateur, 'Banane');
+        $this->assertSame('89.0', $banane?->kcal_per_100);
+        $this->assertSame('105.0', $banane->kcal_per_unit);
+        $this->assertSame('1 pièce', $banane->unit_label);
+    }
+
+    public function test_l_apprentissage_n_ecrit_que_dans_la_table_du_proprietaire_du_repas(): void
+    {
+        $proprietaire = User::factory()->create();
+        $autre = User::factory()->create();
+
+        ReferenceFoodLearning::apprendre($this->repasAvec($proprietaire, [['label' => 'Banane', 'quantity' => 100, 'unit' => 'g', 'kcal' => 150]]));
+
+        $this->assertSame('119.5', $this->entree($proprietaire, 'Banane')?->kcal_per_100);
+        $this->assertSame('89.0', $this->entree($autre, 'Banane')?->kcal_per_100);
+    }
+
+    public function test_l_utilisateur_consulte_recherche_corrige_et_supprime_ses_entrees(): void
+    {
+        $utilisateur = User::factory()->create();
+        $autre = User::factory()->create();
+        $this->actingAs($utilisateur);
+        $banane = $this->entree($utilisateur, 'Banane');
+        $avocat = $this->entree($utilisateur, 'Avocat');
+
+        $this->get('/app/table-reference')->assertOk()->assertSee('Table de référence');
+
+        Livewire::test(ManageReferenceFoods::class)
+            ->searchTable('banane')
+            ->assertCanSeeTableRecords([$banane])
+            ->assertCanNotSeeTableRecords([$avocat, $this->entree($autre, 'Banane')])
+            ->callAction(TestAction::make('edit')->table($banane), data: ['kcal_per_100' => 92])
+            ->assertHasNoFormErrors()
+            ->callAction(TestAction::make('delete')->table($avocat));
+
+        $this->assertSame('92.0', $banane?->refresh()->kcal_per_100);
+        $this->assertModelMissing($avocat);
+        $this->assertFalse($utilisateur->can('update', $this->entree($autre, 'Banane')));
+    }
+
+    public function test_une_entree_exige_une_valeur_et_un_libelle_unique_pour_l_utilisateur(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(ManageReferenceFoods::class)
+            ->callAction('create', data: ['label' => 'Gâteau basque'])
+            ->assertHasFormErrors(['kcal_per_100' => 'required']);
+
+        Livewire::test(ManageReferenceFoods::class)
+            ->callAction('create', data: ['label' => 'Banane', 'kcal_per_100' => 90])
+            ->assertHasFormErrors(['label' => 'unique']);
+
+        Livewire::test(ManageReferenceFoods::class)
+            ->callAction('create', data: ['label' => 'Gâteau basque', 'kcal_per_unit' => 320])
+            ->assertHasFormErrors(['unit_label' => 'required_with']);
+
+        Livewire::test(ManageReferenceFoods::class)
+            ->callAction('create', data: ['label' => 'Gâteau basque', 'kcal_per_unit' => 320, 'unit_label' => '1 part'])
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('320.0', ReferenceFood::query()->where('label', 'Gâteau basque')->value('kcal_per_unit'));
+    }
+}
