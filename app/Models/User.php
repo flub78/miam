@@ -8,6 +8,7 @@ use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Storage;
 use Laraskel\Users\Models\User as BaseUser;
 use Spatie\Permission\Models\Role;
 
@@ -17,8 +18,8 @@ use Spatie\Permission\Models\Role;
  * Étend le modèle de la brique `flub78/laraskel-users` par composition :
  * attributs, rôles, contrat Filament et cycle de vie des comptes viennent du
  * parent. miam y ajoute ses relations de domaine, le rôle `user` par défaut,
- * l'amorçage de sa table de référence calorique (FR-27) et l'accès au panel
- * utilisateur.
+ * l'amorçage de sa table de référence calorique (FR-27), l'effacement des
+ * photos de repas du compte supprimé et l'accès au panel utilisateur.
  */
 class User extends BaseUser
 {
@@ -40,6 +41,12 @@ class User extends BaseUser
             }
 
             InitialReferenceFoods::amorcer($utilisateur);
+        });
+
+        // les repas partent par cascade SQL, sans leurs évènements : leurs photos
+        // sont effacées ici, avec le dossier du compte
+        static::deleted(function (User $utilisateur): void {
+            Storage::disk(Meal::DISQUE_PHOTOS)->deleteDirectory(Meal::dossierPhotos($utilisateur->id));
         });
     }
 

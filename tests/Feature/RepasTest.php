@@ -302,6 +302,20 @@ class RepasTest extends TestCase
         Storage::disk(Meal::DISQUE_PHOTOS)->assertMissing('repas/photo.jpg');
     }
 
+    public function test_supprimer_un_compte_efface_les_photos_de_ses_repas(): void
+    {
+        $disque = Storage::disk(Meal::DISQUE_PHOTOS);
+        $autre = User::factory()->create();
+        $disque->put('repas/'.$this->utilisateur->id.'/assiette.jpg', 'image');
+        $disque->put('repas/'.$autre->id.'/assiette.jpg', 'image');
+        Meal::factory()->for($this->utilisateur)->create(['photo_path' => 'repas/'.$this->utilisateur->id.'/assiette.jpg']);
+
+        $this->utilisateur->delete();
+
+        $disque->assertMissing('repas/'.$this->utilisateur->id);
+        $disque->assertExists('repas/'.$autre->id.'/assiette.jpg');
+    }
+
     public function test_les_repas_sont_isoles_entre_utilisateurs(): void
     {
         $miens = Meal::factory()->for($this->utilisateur)->count(2)->create(['eaten_at' => '2026-12-01 12:00']);

@@ -16,7 +16,9 @@ use Laraskel\Users\Models\Concerns\TracksAuthor;
  * contexte, note et photo ; le détail par aliment est porté par les lignes.
  *
  * La photo vit sur le disque privé {@see self::DISQUE_PHOTOS} : remplacée ou
- * retirée, l'ancienne est effacée ; le repas supprimé, sa photo l'est aussi.
+ * retirée, l'ancienne est effacée ; le repas supprimé, sa photo l'est aussi ;
+ * le compte supprimé, tout son dossier {@see self::dossierPhotos()} l'est
+ * (la cascade SQL ne déclenche pas les évènements des repas).
  *
  * @property int $id
  * @property int $user_id
@@ -48,6 +50,14 @@ class Meal extends Model
      * Disque privé des photos (hors `public/`), servi par URL signée temporaire.
      */
     public const DISQUE_PHOTOS = 'local';
+
+    /**
+     * Dossier des photos d'un utilisateur sur {@see self::DISQUE_PHOTOS}.
+     */
+    public static function dossierPhotos(int $idUtilisateur): string
+    {
+        return 'repas/'.$idUtilisateur;
+    }
 
     protected $fillable = ['eaten_at', 'moment', 'description', 'estimated_kcal', 'context_tag', 'note', 'photo_path'];
 

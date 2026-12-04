@@ -158,7 +158,8 @@ Choix retenus au Lot 3 :
   idempotent : une entrée déjà présente n'est ni dupliquée ni écrasée.
 - **Photos** : disque `local` (privé) servi par URL temporaire signée de Laravel
   (`temporaryUrl`, disque `serve`), sans route dédiée ; le fichier est effacé quand la
-  photo est remplacée ou retirée, et avec le repas.
+  photo est remplacée ou retirée, et avec le repas ; à la suppression d'un compte, son
+  dossier `repas/{id}` est effacé (la cascade SQL ne déclenche pas les évènements des repas).
 - **Moment** : chaîne libre avec liste de suggestions (pas d'énumération fermée).
 
 Le **facteur d'activité** (PRD §9, à définir) est une échelle fermée de niveaux

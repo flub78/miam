@@ -142,7 +142,7 @@ class MealForm
                             ->label('Photo')
                             ->image()
                             ->disk(Meal::DISQUE_PHOTOS)
-                            ->directory(fn (): string => 'repas/'.Auth::id())
+                            ->directory(fn (): string => Meal::dossierPhotos((int) Auth::id()))
                             ->visibility('private')
                             ->maxSize(10240)
                             ->helperText('Visible de vous seul ; vous pouvez la retirer sans supprimer le repas.'),
