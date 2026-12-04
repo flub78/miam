@@ -20,11 +20,11 @@ ci-dessous s'étoffe lot par lot.
 - [Pesées](pesees.md) — saisir une pesée, lire les courbes et la tendance
 - [Suspension](suspension.md) — déclarer une période de suspension
 
-### Journal alimentaire — _Lot 3, à venir_
+### Journal alimentaire
 
-- `repas.md` — enregistrer un repas, budget restant, photo, tags
-- `table-reference.md` — consulter et corriger la table de référence
-- `contexte.md` — lire la vue par tag de contexte
+- [Repas](repas.md) — enregistrer un repas, budget restant, photo, contextes
+- [Table de référence](table-reference.md) — consulter et corriger la table de référence
+- [Contextes](contexte.md) — lire la vue par contexte
 
 ### Assistant — _Lot 4, à venir_
 

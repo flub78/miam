@@ -133,6 +133,37 @@ Choix retenus au Lot 2 :
   continue. Écartés : zone verticale grisée (demande une extension de la brique
   graphiques, réévaluable) ; courbe coupée pendant la suspension (rupture trompeuse).
 
+Choix retenus au Lot 3 :
+
+- **Budget d'un jour** : celui de l'objectif en vigueur ce jour-là ; pas de budget avant
+  le premier objectif. **Semaine** du lundi au dimanche ; son budget est la somme des
+  budgets de ses jours (un objectif changé en cours de semaine compte jour par jour).
+  Écarté : budget du jour × 7 (faux dès que l'objectif change dans la semaine).
+- **Ajustement de la table de référence (FR-24)** : seuil de ± 15 % ; au-delà, la valeur
+  devient la moyenne de l'ancienne et de la nouvelle. Écartés : remplacement par la
+  dernière estimation (une estimation aberrante écraserait une valeur éprouvée) ;
+  moyenne pondérée par le nombre d'observations (demande un compteur par entrée, sans
+  bénéfice démontré à ce volume). Libellés comparés sans casse ni espaces superflus,
+  par une colonne `normalized_label` tenue à jour par le modèle, unique par
+  utilisateur. Écarté : comparer `lower(label)` en SQL (sous SQLite, `lower()` ignore
+  les lettres accentuées : « Épinards » et « épinards » passeraient pour deux aliments).
+  Une mesure ne compte qu'une fois : à la correction d'un repas, seules les lignes
+  ajoutées ou modifiées (comparées à leur état avant enregistrement) sont apprises.
+  Écarté : réapprendre toutes les lignes à chaque enregistrement (la valeur glisse vers
+  la même mesure à chaque correction). Une valeur observée au-delà de 900 kcal/100 g
+  (graisses pures) ou de 9 000 kcal par portion n'est pas apprise et est signalée à
+  l'utilisateur ; les mêmes bornes limitent la saisie dans la table.
+- **Quantité précise (FR-23)** : quantité positive en g ou ml (valeur pour 100) ou en
+  pièce/portion (valeur unitaire). Une ligne sans quantité n'enrichit pas la table.
+- **Table initiale** : un aliment présent dans les deux tableaux de
+  `calories_reference.md` donne une seule entrée portant les deux valeurs. Amorçage
+  idempotent : une entrée déjà présente n'est ni dupliquée ni écrasée.
+- **Photos** : disque `local` (privé) servi par URL temporaire signée de Laravel
+  (`temporaryUrl`, disque `serve`), sans route dédiée ; le fichier est effacé quand la
+  photo est remplacée ou retirée, et avec le repas ; à la suppression d'un compte, son
+  dossier `repas/{id}` est effacé (la cascade SQL ne déclenche pas les évènements des repas).
+- **Moment** : chaîne libre avec liste de suggestions (pas d'énumération fermée).
+
 Le **facteur d'activité** (PRD §9, à définir) est une échelle fermée de niveaux
 (p. ex. sédentaire 1,2 · léger 1,375 · modéré 1,55 · soutenu 1,725 · intense 1,9),
 portée par une énumération `ActivityLevel` ; le profil stocke le niveau, pas le facteur.

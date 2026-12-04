@@ -1,0 +1,61 @@
+# Repas
+
+## Enregistrer un repas
+
+Menu **Alimentation → Repas → Nouveau repas** :
+
+- **Date et heure** : maintenant par défaut ; un repas passé est accepté (repas oublié),
+  pas un repas futur ;
+- **Moment** : proposé selon l'heure (petit-déjeuner, déjeuner, goûter, dîner).
+  Choisissez dans la liste (collation, apéro, dessert…) ou tapez un autre moment ;
+- **Contexte** (facultatif) : un mot-clé libre qui regroupe des repas d'un même
+  contexte social, par exemple `repas amis`, `aéroclub`, `club marche`. Les contextes
+  déjà utilisés sont proposés. Voir [Contextes](contexte.md) ;
+- **Calories du repas** : votre estimation globale, ou la somme des aliments si vous
+  les détaillez.
+
+Le formulaire affiche le **budget restant ce jour-là** et ce qu'il restera après ce
+repas (ou le dépassement) : de quoi décider de retirer ou d'ajouter un aliment avant
+d'enregistrer. Il faut avoir fixé un [objectif](objectifs.md).
+
+## Détailler les aliments
+
+Facultatif. Dans **Aliments → Ajouter un aliment**, pour chaque aliment : son nom, la
+quantité, l'unité (g, ml, pièce, portion) et les calories.
+
+- Un aliment de votre [table de référence](table-reference.md) est proposé pendant la
+  saisie : avec une quantité, ses calories sont calculées pour vous ;
+- le total du repas suit la somme des aliments et ne se modifie plus à la main :
+  corrigez les calories des aliments pour le changer ;
+- un aliment saisi avec une quantité précise enrichit votre table de référence (voir
+  [Comment la table s'enrichit](table-reference.md#comment-la-table-senrichit)).
+
+## Ajouter ou retirer une photo
+
+Dans **Photo et note**, déposez une photo (10 Mo au plus). Elle n'est visible que de
+vous.
+
+Pour la retirer sans supprimer le repas : **Retirer la photo** sur la ligne du repas
+(icône d'image sur smartphone), ou supprimez-la dans le formulaire du repas.
+
+## Corriger ou supprimer un repas
+
+Dans la liste, **Modifier** ou **Supprimer** sur la ligne du repas (icônes sur
+smartphone). Supprimer un repas efface aussi sa photo.
+
+## Lire son budget
+
+En haut de la page **Repas** et sur le **Tableau de bord** :
+
+- **Budget calorique** :
+  - ce qu'il reste aujourd'hui ;
+  - ce qu'il reste sur la semaine en cours (du lundi au dimanche, somme des budgets de chaque jour) ;
+  - l'écart au budget cumulé depuis lundi. Un écart ponctuel se lit ainsi dans la
+    semaine plutôt que dans la seule journée ;
+- **Calories par jour** : une barre par jour, verte au budget ou en dessous, de plus
+  en plus rouge en approchant de votre dépense de maintenance. Deux lignes en
+  pointillés marquent le budget et la maintenance. Celle-ci est estimée d'après votre
+  profil et votre poids actuel.
+
+La liste des repas est groupée par jour, le plus récent en premier, avec le total du
+jour. Elle se filtre par contexte et par moment.

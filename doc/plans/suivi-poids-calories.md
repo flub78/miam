@@ -285,63 +285,65 @@ assistant** : les calories sont saisies à la main. L'estimation LLM arrive au L
 | Besoin | Options |
 |---|---|
 | Photo attachée à un repas, servie de façon privée (FR-19) | **Option A (retenue)** : disque Laravel privé (`storage/app/private` ou disque `s3` privé selon l'environnement), chemin stocké sur `meals.photo_path`, accès par route à **URL signée** temporaire. Aucun package. **Option B** : brique « stockage d'image » Laraskel si elle est extraite d'ici là (sous-ensemble de `mediatheque.md`). **Option C** : `spatie/medialibrary` — **écartée** (note de design §7, PRD §5.2). |
-| Widgets calories/jour et budget hebdomadaire (FR-30, FR-31) | Brique visualisation (déjà requise au Lot 2). |
+| Widgets calories/jour et budget hebdomadaire (FR-30, FR-31) | Brique visualisation (déjà requise au Lot 2) + **ligne de repère sur un graphique en barres** (série en pointillés tracée en ligne), ajoutée à `laraskel-charts` pour les repères budget et maintenance. |
 
 **Étapes.**
-- [ ] Migration `reference_foods` : `user_id`, `label`, `kcal_per_100`, `kcal_per_unit`,
+- [x] Migration `reference_foods` : `user_id`, `label`, `kcal_per_100`, `kcal_per_unit`,
       `unit_label` + `auditColumns()` (une des deux valeurs kcal renseignée).
-- [ ] Migration `meals` : `user_id`, `eaten_at`, `moment`, `description`,
+- [x] Migration `meals` : `user_id`, `eaten_at`, `moment`, `description`,
       `estimated_kcal`, `context_tag`, `note`, `photo_path` + `auditColumns()`.
-- [ ] Migration `meal_items` : `meal_id`, `reference_food_id` nullable, `label`,
+- [x] Migration `meal_items` : `meal_id`, `reference_food_id` nullable, `label`,
       `quantity`, `unit`, `kcal` + `auditColumns()`.
-- [ ] Modèles `ReferenceFood`, `Meal`, `MealItem` (+ trait sur les modèles portant
+- [x] Modèles `ReferenceFood`, `Meal`, `MealItem` (+ trait sur les modèles portant
       `user_id`, factories). `moment` = liste ouverte (enum souple ou chaîne validée
       contre une liste extensible : petit-déjeuner, déjeuner, collation, dîner, apéro,
       goûter, dessert…).
-- [ ] Amorçage de `reference_foods` depuis `calories_reference.md` de `pdp` :
-      - [ ] importer le fichier `pdp` dans `database/data/` (jeu de données de
-            référence) ;
-      - [ ] seeder / écouteur exécuté **à la création d'un compte** (FR-27) ;
-      - [ ] commande d'amorçage rétroactif pour les comptes déjà créés.
-- [ ] Service `App\Services\DailyBalance` : budget restant du jour (budget quotidien −
-      repas du jour) et budget hebdomadaire (budget × 7 − repas de la semaine)
+- [x] Amorçage de `reference_foods` depuis `calories_reference.md` de `pdp` :
+      - [x] importer le fichier `pdp` dans `database/data/` (jeu de données de
+            référence) : `database/data/calories_reference.md`, 244 aliments par
+            100 g/ml et 51 par pièce ;
+      - [x] seeder / écouteur exécuté **à la création d'un compte** (FR-27) ;
+      - [x] commande d'amorçage rétroactif pour les comptes déjà créés.
+- [x] Service `App\Services\DailyBalance` : budget restant du jour (budget quotidien −
+      repas du jour) et budget hebdomadaire (somme des budgets des jours − repas de la semaine)
       (FR-17, FR-31).
-- [ ] Logique table de référence :
-      - [ ] à l'enregistrement d'un repas, un aliment avec quantité précise absent de la
+- [x] Logique table de référence :
+      - [x] à l'enregistrement d'un repas, un aliment avec quantité précise absent de la
             table y est ajouté sans confirmation (FR-23) ;
-      - [ ] un aliment déjà présent recevant une valeur nettement différente est
-            **ajusté**, jamais dupliqué (FR-24) — définir le seuil d'écart déclenchant
-            l'ajustement (option : ± 15 % ; à confirmer).
-- [ ] *Resource* Filament « Repas » : CRUD (correction, suppression, date antérieure —
+      - [x] un aliment déjà présent recevant une valeur nettement différente est
+            **ajusté**, jamais dupliqué (FR-24) — seuil retenu : ± 15 %, ajustement à
+            la moyenne de l'ancienne et de la nouvelle valeur (note de design §4).
+- [x] *Resource* Filament « Repas » : CRUD (correction, suppression, date antérieure —
       FR-20) ; `moment` et `context_tag` (FR-18) ; lignes de repas (aliment / quantité /
       unité / kcal) saisies à la main ; **budget restant du jour affiché avant
       enregistrement** (FR-17) ; upload photo → disque privé, URL signée, suppression de
       la photo sans supprimer le repas (FR-19).
-- [ ] *Resource* Filament « Table de référence » : consultation, correction,
+- [x] *Resource* Filament « Table de référence » : consultation, correction,
       suppression, tri et filtre par libellé (FR-26).
-- [ ] Widget « Calories par jour » : barres de la somme quotidienne, couleur selon
+- [x] Widget « Calories par jour » : barres de la somme quotidienne, couleur selon
       l'écart au budget (vert près du budget → rouge près de la maintenance), lignes de
       repère « budget » et « maintenance » (FR-30).
-- [ ] Widget « Budget hebdomadaire » : cumul de la semaine face au budget × 7 (FR-31).
-- [ ] Vue « Contexte » : sur une période choisie, fréquence et impact calorique cumulé
+- [x] Widget « Budget hebdomadaire » : cumul de la semaine face à la somme des budgets des jours (FR-31).
+- [x] Vue « Contexte » : sur une période choisie, fréquence et impact calorique cumulé
       des repas par `context_tag` (FR-50).
-- [ ] Rafraîchissement automatique des widgets après écriture d'un repas (FR-32).
+- [x] Rafraîchissement automatique des widgets après écriture d'un repas (FR-32).
+- [x] Rendu vérifié sur smartphone et PC (FR-33) — émulation 390×844 et 1 280 px.
 
 **Tests.**
-- [ ] Unitaire `DailyBalance` : budget restant jour et semaine, avec et sans repas.
-- [ ] Feature : CRUD repas, photo (upload + URL signée + suppression photo seule),
+- [x] Unitaire `DailyBalance` : budget restant jour et semaine, avec et sans repas.
+- [x] Feature : CRUD repas, photo (upload + URL signée + suppression photo seule),
       isolation entre utilisateurs.
-- [ ] Feature : FR-23 (ajout auto d'un aliment pesé inconnu) et FR-24 (ajustement sans
+- [x] Feature : FR-23 (ajout auto d'un aliment pesé inconnu) et FR-24 (ajustement sans
       doublon) — cas nominal et cas limite du seuil.
-- [ ] Feature : amorçage de la table de référence à la création d'un compte ; commande
+- [x] Feature : amorçage de la table de référence à la création d'un compte ; commande
       rétroactive idempotente.
-- [ ] Feature/rendu : widgets calories/jour et hebdomadaire alimentés des seules
+- [x] Feature/rendu : widgets calories/jour et hebdomadaire alimentés des seules
       données de l'utilisateur.
 
 **Documentation utilisateur.**
-- [ ] `doc/users/repas.md` — enregistrer un repas, budget restant, photo, tags.
-- [ ] `doc/users/table-reference.md` — consulter et corriger la table de référence.
-- [ ] `doc/users/contexte.md` — lire la vue par tag de contexte.
+- [x] `doc/users/repas.md` — enregistrer un repas, budget restant, photo, tags.
+- [x] `doc/users/table-reference.md` — consulter et corriger la table de référence.
+- [x] `doc/users/contexte.md` — lire la vue par tag de contexte.
 
 ---
 
@@ -497,6 +499,6 @@ CU-6 (croisement bilan / contexte).
 | 0 | Fondations miam (test, isolation, doc) | `laraskel-core` (fait) | Fait (reste un test « base persistante » ultérieur) |
 | 1 | Comptes et profil | Brique users/rôles + Filament + `TracksAuthor` | **Fait** (2026-11-19) |
 | 2 | Objectifs, budget, pesées, courbes | Brique visualisation graphique | **Fait** (2026-11-27) |
-| 3 | Journal alimentaire + table de référence (manuel) | Stockage image (léger) | À faire (dépend Lot 1, 2) |
+| 3 | Journal alimentaire + table de référence (manuel) | Stockage image (léger) ; ligne de repère sur barres (`laraskel-charts`) | **Fait** (2026-12-04) |
 | 4 | Assistant : estimation, coaching, menus | Brique `laraskel-llm` | À faire (brique disponible, Lot 1 ; dépend Lot 3) |
 | 5 | Bilan, journal, régularité, import | Signalement connexion (léger) | À faire (dépend Lot 2, 3) |

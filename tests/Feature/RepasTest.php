@@ -1,0 +1,339 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\App\Resources\Meals\Pages\CreateMeal;
+use App\Filament\App\Resources\Meals\Pages\EditMeal;
+use App\Filament\App\Resources\Meals\Pages\ListMeals;
+use App\Filament\App\Resources\Meals\Schemas\MealForm;
+use App\Models\Goal;
+use App\Models\Meal;
+use App\Models\MealItem;
+use App\Models\ReferenceFood;
+use App\Models\User;
+use App\Services\MealRecorder;
+use Carbon\CarbonImmutable;
+use DateTimeInterface;
+use Filament\Actions\Testing\TestAction;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\TextInput;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Laraskel\Charts\Widgets\Graphique;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/**
+ * Journal alimentaire (FR-17 à FR-20), apprentissage de la table de référence
+ * à l'enregistrement (FR-23), rafraîchissement (FR-32), isolation (FR-5).
+ */
+class RepasTest extends TestCase
+{
+    private User $utilisateur;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Carbon::setTestNow('2026-12-03 13:00');
+        Storage::fake(Meal::DISQUE_PHOTOS);
+
+        $this->utilisateur = User::factory()->avecTableReference()->create();
+        Goal::factory()->for($this->utilisateur)->create(['effective_from' => '2026-11-01', 'daily_calorie_budget' => 1800]);
+        $this->actingAs($this->utilisateur);
+    }
+
+    public function test_un_repas_saisi_en_global_est_enregistre_pour_l_utilisateur(): void
+    {
+        $this->get('/app/repas')->assertOk()->assertSee('Repas');
+
+        Livewire::test(CreateMeal::class)
+            ->assertSchemaStateSet(['moment' => 'Déjeuner'])
+            ->fillForm(['estimated_kcal' => 650, 'context_tag' => 'repas amis', 'description' => 'Pizza'])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $repas = Meal::sole();
+        $this->assertSame($this->utilisateur->id, $repas->user_id);
+        $this->assertSame('Déjeuner', $repas->moment);
+        $this->assertSame(650, $repas->estimated_kcal);
+        $this->assertSame('repas amis', $repas->context_tag);
+        $this->assertSame('2026-12-03 13:00', $repas->eaten_at->format('Y-m-d H:i'));
+    }
+
+    public function test_le_total_suit_les_aliments_et_la_table_apprend_les_quantites_precises(): void
+    {
+        $repeteur = Repeater::fake();
+
+        Livewire::test(CreateMeal::class)
+            ->fillForm([
+                'moment' => 'Dîner',
+                'estimated_kcal' => 1,
+                'items' => [
+                    ['label' => 'Quiche aux poireaux', 'quantity' => 150, 'unit' => 'g', 'kcal' => 390],
+                    ['label' => 'Salade verte', 'quantity' => null, 'unit' => null, 'kcal' => 40],
+                ],
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $repeteur();
+        $repas = Meal::sole();
+        $this->assertSame(430, $repas->estimated_kcal);
+        $this->assertSame(2, $repas->items()->count());
+        $this->assertSame('260.0', ReferenceFood::query()->where('label', 'Quiche aux poireaux')->value('kcal_per_100'));
+        $this->assertNull(ReferenceFood::query()->where('label', 'Salade verte')->first());
+    }
+
+    /**
+     * FR-24 : une même mesure ne compte qu'une fois ; corriger la note d'un repas
+     * ne réapprend pas ses lignes, modifier une ligne l'apprend.
+     */
+    public function test_corriger_un_repas_n_apprend_que_des_lignes_ajoutees_ou_modifiees(): void
+    {
+        $repas = Meal::factory()->for($this->utilisateur)->create(['estimated_kcal' => 240]);
+        MealItem::factory()->for($repas)->create(['label' => 'Banane', 'quantity' => 120, 'unit' => 'g', 'kcal' => 240]);
+        // Banane : 89 kcal/100 g ; la ligne en donne 200 : moyenne 144,5
+        MealRecorder::finaliser($repas);
+        $banane = fn (): ?string => ReferenceFood::query()->where('label', 'Banane')->value('kcal_per_100');
+        $this->assertSame('144.5', $banane());
+
+        foreach (['une note', 'une autre note'] as $note) {
+            Livewire::test(EditMeal::class, ['record' => $repas->getRouteKey()])
+                ->fillForm(['note' => $note])
+                ->call('save')
+                ->assertHasNoFormErrors();
+        }
+
+        $this->assertSame('144.5', $banane(), 'la même ligne ne doit pas être réapprise');
+
+        $formulaire = Livewire::test(EditMeal::class, ['record' => $repas->getRouteKey()]);
+        $cle = array_key_first($formulaire->get('data.items'));
+        // 120 g pour 120 kcal = 100 kcal/100 g, écart de 30,8 % : moyenne 122,3
+        $formulaire->set("data.items.{$cle}.kcal", 120)->call('save')->assertHasNoFormErrors();
+
+        $this->assertSame('122.3', $banane());
+    }
+
+    public function test_une_valeur_ecartee_de_la_table_est_signalee_et_le_repas_enregistre(): void
+    {
+        Repeater::fake();
+
+        Livewire::test(CreateMeal::class)
+            ->fillForm([
+                'estimated_kcal' => 1,
+                'items' => [['label' => 'Gâteau maison', 'quantity' => 0.5, 'unit' => 'g', 'kcal' => 450]],
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertNotified('Calories non retenues pour la table de référence');
+
+        $this->assertSame(450, Meal::sole()->estimated_kcal);
+        $this->assertNull(ReferenceFood::query()->where('label', 'Gâteau maison')->first());
+    }
+
+    public function test_le_total_est_en_lecture_seule_quand_les_aliments_sont_detailles(): void
+    {
+        Repeater::fake();
+
+        Livewire::test(CreateMeal::class)
+            ->assertFormFieldExists('estimated_kcal', fn (TextInput $champ): bool => ! $champ->isReadOnly())
+            ->fillForm(['items' => [['label' => 'Pomme', 'quantity' => null, 'unit' => null, 'kcal' => 80]]])
+            ->assertFormFieldReadOnly('estimated_kcal')
+            ->assertSee('Somme des aliments détaillés');
+    }
+
+    public function test_les_calories_d_un_aliment_connu_sont_deduites_de_la_quantite(): void
+    {
+        $this->assertSame(178, MealForm::caloriesDeReference('banane', 200, 'g'));
+        $this->assertSame(250, MealForm::caloriesDeReference('Yaourt Oikos', 2, 'pièce'));
+        $this->assertNull(MealForm::caloriesDeReference('Yaourt Oikos', 150, 'g'), 'pas de valeur pour 100 g');
+        $this->assertNull(MealForm::caloriesDeReference('Plat inconnu', 100, 'g'));
+    }
+
+    public function test_un_aliment_connu_est_retrouve_par_une_requete_ciblee_malgre_casse_et_accents(): void
+    {
+        $lectures = [];
+        DB::listen(function (QueryExecuted $requete) use (&$lectures): void {
+            if (str_contains($requete->sql, 'from "reference_foods"')) {
+                $lectures[] = $requete->sql;
+            }
+        });
+
+        // Épinards (hachés, cuits) : 33 kcal/100 g
+        $this->assertSame(66, MealForm::caloriesDeReference('  ÉPINARDS (hachés,  cuits) ', 200, 'g'));
+        $this->assertCount(1, $lectures);
+        $this->assertStringContainsString('"normalized_label" = ?', $lectures[0]);
+    }
+
+    public function test_le_budget_restant_du_jour_est_affiche_avant_l_enregistrement(): void
+    {
+        Meal::factory()->for($this->utilisateur)->create(['eaten_at' => '2026-12-03 08:00', 'estimated_kcal' => 500]);
+        Meal::factory()->for($this->utilisateur)->create(['eaten_at' => '2026-12-02 20:00', 'estimated_kcal' => 900]);
+        Meal::factory()->for(User::factory()->create())->create(['eaten_at' => '2026-12-03 09:00', 'estimated_kcal' => 1000]);
+
+        Livewire::test(CreateMeal::class)
+            ->fillForm(['estimated_kcal' => 1500])
+            ->assertSee('Budget restant ce jour-là : 1 300 kcal')
+            ->assertSee('Après ce repas : dépassement de 200 kcal.')
+            ->fillForm(['estimated_kcal' => 700])
+            ->assertSee('Après ce repas : il restera 600 kcal.')
+            ->fillForm(['eaten_at' => '2026-12-02 12:00'])
+            ->assertSee('Budget restant ce jour-là : 900 kcal');
+
+        Meal::factory()->for($this->utilisateur)->create(['eaten_at' => '2026-12-03 12:00', 'estimated_kcal' => 1500]);
+
+        Livewire::test(CreateMeal::class)
+            ->fillForm(['estimated_kcal' => 100])
+            ->assertSee('Budget de ce jour-là déjà dépassé de 200 kcal')
+            ->assertSee('Après ce repas : dépassement de 300 kcal.');
+    }
+
+    /**
+     * Le formulaire est « live » : chaque saisie recalcule le budget. Une seule
+     * lecture des repas, limitée au jour du repas.
+     */
+    public function test_le_budget_du_formulaire_ne_lit_qu_une_fois_les_repas_du_jour(): void
+    {
+        Meal::factory()->for($this->utilisateur)->create(['eaten_at' => '2026-12-03 08:00', 'estimated_kcal' => 500]);
+        Meal::factory()->for($this->utilisateur)->count(3)->create(['eaten_at' => '2026-11-15 12:00']);
+        $formulaire = Livewire::test(CreateMeal::class);
+
+        $lectures = [];
+        DB::listen(function (QueryExecuted $requete) use (&$lectures): void {
+            if (str_contains($requete->sql, '"estimated_kcal"') && str_contains($requete->sql, 'from "meals"')) {
+                $lectures[] = array_map(fn (mixed $valeur): mixed => $valeur instanceof DateTimeInterface ? $valeur->format('Y-m-d H:i:s') : $valeur, $requete->bindings);
+            }
+        });
+
+        $formulaire->fillForm(['estimated_kcal' => 700])->assertSee('Budget restant ce jour-là : 1 300 kcal');
+
+        $this->assertCount(1, $lectures);
+        $this->assertContains('2026-12-03 00:00:00', $lectures[0]);
+    }
+
+    public function test_la_liste_groupe_les_repas_par_jour_avec_le_total_du_jour(): void
+    {
+        Meal::factory()->for($this->utilisateur)->create(['eaten_at' => '2026-12-03 08:00', 'estimated_kcal' => 400]);
+        Meal::factory()->for($this->utilisateur)->create(['eaten_at' => '2026-12-03 12:30', 'estimated_kcal' => 750]);
+        Meal::factory()->for($this->utilisateur)->create(['eaten_at' => '2026-12-02 20:00', 'estimated_kcal' => 900]);
+
+        Livewire::test(ListMeals::class)
+            ->assertSeeInOrder(['Jeudi 3 décembre 2026 — 1 150 kcal', 'Mercredi 2 décembre 2026 — 900 kcal']);
+    }
+
+    public function test_sans_objectif_le_formulaire_invite_a_en_fixer_un(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(CreateMeal::class)->assertSee('fixez d\'abord un objectif dans « Objectifs »');
+    }
+
+    public function test_un_repas_anterieur_est_accepte_mais_pas_un_repas_futur_ni_sans_calories(): void
+    {
+        Livewire::test(CreateMeal::class)
+            ->fillForm(['eaten_at' => '2026-11-20 20:00', 'moment' => 'Dîner', 'estimated_kcal' => 800])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        Livewire::test(CreateMeal::class)
+            ->fillForm(['eaten_at' => '2026-12-05 12:00', 'estimated_kcal' => 800])
+            ->call('create')
+            ->assertHasFormErrors(['eaten_at']);
+
+        Livewire::test(CreateMeal::class)
+            ->fillForm(['estimated_kcal' => null])
+            ->call('create')
+            ->assertHasFormErrors(['estimated_kcal' => 'required']);
+
+        $this->assertSame(['2026-11-20'], Meal::pluck('eaten_at')->map->toDateString()->all());
+    }
+
+    public function test_un_repas_est_corrige_puis_supprime_et_les_graphiques_se_rafraichissent(): void
+    {
+        $repas = Meal::factory()->for($this->utilisateur)->create(['estimated_kcal' => 600, 'moment' => 'Déjeuner']);
+
+        Livewire::test(EditMeal::class, ['record' => $repas->getRouteKey()])
+            ->fillForm(['estimated_kcal' => 750, 'moment' => 'Brunch'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(750, $repas->refresh()->estimated_kcal);
+        $this->assertSame('Brunch', $repas->moment);
+
+        Livewire::test(ListMeals::class)
+            ->callAction(TestAction::make('delete')->table($repas))
+            ->assertDispatched(Graphique::EVENEMENT_RAFRAICHIR);
+
+        $this->assertModelMissing($repas);
+    }
+
+    public function test_la_photo_est_privee_servie_par_url_signee_et_retirable_sans_supprimer_le_repas(): void
+    {
+        Livewire::test(CreateMeal::class)
+            ->fillForm(['estimated_kcal' => 600, 'photo_path' => UploadedFile::fake()->image('assiette.jpg')])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $repas = Meal::sole();
+        $chemin = (string) $repas->photo_path;
+        $this->assertStringStartsWith('repas/'.$this->utilisateur->id.'/', $chemin);
+        Storage::disk(Meal::DISQUE_PHOTOS)->assertExists($chemin);
+        $this->assertStringContainsString('expiration=', (string) $repas->urlPhoto());
+
+        Livewire::test(ListMeals::class)
+            ->callAction(TestAction::make('retirerPhoto')->table($repas))
+            ->assertNotified('Photo retirée');
+
+        $this->assertNull($repas->refresh()->photo_path);
+        Storage::disk(Meal::DISQUE_PHOTOS)->assertMissing($chemin);
+        $this->assertModelExists($repas);
+    }
+
+    public function test_supprimer_un_repas_efface_sa_photo(): void
+    {
+        Storage::disk(Meal::DISQUE_PHOTOS)->put('repas/photo.jpg', 'image');
+        $repas = Meal::factory()->for($this->utilisateur)->create(['photo_path' => 'repas/photo.jpg']);
+
+        $repas->delete();
+
+        Storage::disk(Meal::DISQUE_PHOTOS)->assertMissing('repas/photo.jpg');
+    }
+
+    public function test_supprimer_un_compte_efface_les_photos_de_ses_repas(): void
+    {
+        $disque = Storage::disk(Meal::DISQUE_PHOTOS);
+        $autre = User::factory()->create();
+        $disque->put('repas/'.$this->utilisateur->id.'/assiette.jpg', 'image');
+        $disque->put('repas/'.$autre->id.'/assiette.jpg', 'image');
+        Meal::factory()->for($this->utilisateur)->create(['photo_path' => 'repas/'.$this->utilisateur->id.'/assiette.jpg']);
+
+        $this->utilisateur->delete();
+
+        $disque->assertMissing('repas/'.$this->utilisateur->id);
+        $disque->assertExists('repas/'.$autre->id.'/assiette.jpg');
+    }
+
+    public function test_les_repas_sont_isoles_entre_utilisateurs(): void
+    {
+        $miens = Meal::factory()->for($this->utilisateur)->count(2)->create(['eaten_at' => '2026-12-01 12:00']);
+        $sien = Meal::factory()->for(User::factory()->create())->create(['eaten_at' => '2026-12-01 12:00']);
+
+        Livewire::test(ListMeals::class)
+            ->assertCanSeeTableRecords($miens)
+            ->assertCanNotSeeTableRecords([$sien]);
+
+        $this->get('/app/repas/'.$sien->id.'/edit')->assertNotFound();
+        $this->assertFalse($this->utilisateur->can('update', $sien));
+    }
+
+    public function test_le_moment_propose_suit_l_heure(): void
+    {
+        $this->assertSame('Petit-déjeuner', MealForm::momentProbable(CarbonImmutable::parse('2026-12-03 07:30')));
+        $this->assertSame('Déjeuner', MealForm::momentProbable(CarbonImmutable::parse('2026-12-03 12:30')));
+        $this->assertSame('Goûter', MealForm::momentProbable(CarbonImmutable::parse('2026-12-03 16:30')));
+        $this->assertSame('Dîner', MealForm::momentProbable(CarbonImmutable::parse('2026-12-03 20:00')));
+    }
+}
