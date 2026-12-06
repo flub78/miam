@@ -194,6 +194,21 @@ Miam apporte :
    - *proposer un menu de semaine* (FR-54) ;
    - *dialogue de coaching* texte + image (FR-46).
 
+Mise en œuvre (`app/Assistant`) : `AssistantContext` (volumes dans `config/miam.php`),
+prompts Blade versionnés `resources/views/prompts/` (`dieteticien`, `estimation-repas`),
+`EstimationRepas` (schéma de sortie, traduction en lignes de repas). L'estimation est
+une action du formulaire **Nouveau repas** du Lot 3 : elle remplit les aliments et le
+total, que l'utilisateur corrige ; l'enregistrement reste celui du Lot 3 (total
+recalculé, apprentissage de la table). Pour un aliment connu de la table, Miam
+recalcule ses calories à partir d'elle après la réponse (FR-25), en plus de la
+transmettre au modèle. Sans modèle branché (fournisseur « simulation » de la brique),
+l'estimation est refusée comme en mode dégradé plutôt que de proposer des aliments
+fictifs.
+
+*Écartés* : une page « Nouveau repas assisté » distincte (dupliquerait le formulaire,
+le budget et l'apprentissage du Lot 3) ; laisser au seul modèle l'usage de la table de
+référence (rien ne garantit qu'il la respecte).
+
 **Mode dégradé.** Si le pont est indisponible, Miam l'affiche explicitement et laisse
 l'utilisateur saisir manuellement les calories d'un repas (jamais d'échec silencieux,
 `.ai/rules/app.md`). L'estimation par photo n'est pas rejouée en différé (§1).

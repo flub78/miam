@@ -393,26 +393,29 @@ configuration : `laraskel/doc/users/assistant-llm.md`).
 > Le Lot 3 garantit un chemin manuel complet : Miam reste utilisable sans assistant.
 
 **Étapes.**
-- [ ] `composer require flub78/laraskel-llm:@dev` ; configuration du provider et des clés en
-      `.env` ; vérifier un appel texte et un appel image de bout en bout.
-- [ ] `App\Assistant\AssistantContext` : sérialise profil, objectif courant + historique,
-      N dernières pesées, N derniers repas, table de référence, analyse des habitudes,
-      dernières entrées de journal (FR-45). Paramétrer N.
-- [ ] Prompt système « diététicien / nutritionniste » repris des consignes de `pdp`
-      (`CLAUDE.md` de `pdp`) : analyses fondées sur des données établies, aveu
-      d'incertitude plutôt qu'extrapolation (FR-44). Stocké en ressource versionnée.
-- [ ] Cas d'usage typé **estimer un repas** (texte ou photo) → réponse **structurée**
-      `{ aliments: [{ libellé, quantité, unité, kcal }], kcal_total }` ; mapping en
-      `MealItem` ; réutilisation prioritaire de la table de référence pour un aliment
-      connu (FR-25).
-- [ ] **Page Filament dédiée « Nouveau repas » (CU-1)** : photo ou description →
-      estimation → liste d'aliments ajustable (retrait d'un aliment, correction de
-      quantité) avec **recalcul du total et du budget restant** → choix du moment, tag,
-      note → enregistrement **en une seule opération** ; à l'enregistrement, application
-      de la logique table de référence du Lot 3 (FR-15, FR-16, FR-23, FR-24).
-- [ ] **Mode dégradé** : pont indisponible → message explicite, bascule sur la saisie
-      manuelle du Lot 3, aucun échec silencieux (`.ai/rules/app.md`, note de design §5) ;
-      pas de rejeu différé de l'estimation photo (PRD §9, note de design §1).
+- [x] `composer require flub78/laraskel-llm:@dev` (table `llm_echanges`) ; variables du
+      fournisseur dans `.env.example`.
+- [ ] Vérifier un appel texte et un appel image de bout en bout avec un vrai fournisseur
+      (clé d'API à fournir) ; jusqu'ici vérifié avec `Prism::fake()` et la simulation.
+- [x] `App\Assistant\AssistantContext` : sérialise profil, objectifs (en vigueur en tête,
+      puis historique), N dernières pesées, N derniers repas avec leurs aliments, table de
+      référence, suspensions, changements d'habitudes acquis (FR-45) ; N dans
+      `config/miam.php` (`MIAM_ASSISTANT_*`). Analyse des habitudes et journal : à
+      ajouter avec leurs tables (ci-dessous, Lot 5).
+- [x] Prompt système « diététicien / nutritionniste » repris des consignes de `pdp`
+      (FR-44) : vue Blade versionnée `resources/views/prompts/dieteticien.blade.php`.
+- [x] Cas d'usage typé **estimer un repas** (texte ou photo) : `App\Assistant\EstimationRepas`,
+      réponse **structurée** `{ aliments: [{ libelle, quantite, unite, kcal }], kcal_total,
+      remarque }` traduite en lignes de repas ; table de référence transmise au modèle et
+      calories d'un aliment connu recalculées à partir d'elle (FR-25).
+- [x] **« Nouveau repas » assisté (CU-1)** : action **Estimer avec l'assistant** dans le
+      formulaire du Lot 3 (section « Description et photo », en tête) → aliments et total
+      remplis, ajustables (retrait, correction) avec **recalcul du total et du budget
+      restant** → moment, contexte, note → enregistrement **en une seule opération**,
+      avec la logique table de référence du Lot 3 (design §5, alternative écartée).
+- [x] **Mode dégradé** : assistant en erreur, non configuré (simulation) ou réponse vide →
+      notification « Estimation impossible » avec la raison, formulaire manuel intact ;
+      pas de rejeu différé.
 - [ ] Cas d'usage **dialogue de coaching** texte + image (FR-46) : *resource* / page de
       conversation, contexte injecté via `AssistantContext`.
 - [ ] Migration `habit_analyses` : `user_id` unique, `body` + `auditColumns()` ; écran
@@ -425,19 +428,21 @@ configuration : `laraskel/doc/users/assistant-llm.md`).
       du menu comme repas réel en un geste (FR-55).
 
 **Tests.**
-- [ ] Unitaire : mapping d'une réponse structurée de l'assistant → `MealItem`
-      (pont **mocké**, aucun appel réseau réel).
-- [ ] Unitaire : `AssistantContext` sérialise les bonnes données, bornées à N.
-- [ ] Feature : mode dégradé — pont en erreur → message + formulaire manuel
-      fonctionnel.
-- [ ] Feature : parcours CU-1 complet (pont mocké) — retrait d'un aliment recalcule le
+- [x] Mapping d'une réponse structurée → lignes de repas (unité inconnue, quantité
+      nulle, ligne vide, table de référence prioritaire, total) — `EstimationRepasTest`,
+      pont **mocké** (`Prism::fake()`), aucun appel réseau.
+- [x] `AssistantContext` : bonnes données, bornées à N, utilisateur visé seul —
+      `AssistantContextTest`.
+- [x] Feature : mode dégradé — modèle non configuré, simulation, rien à estimer →
+      message + formulaire manuel fonctionnel.
+- [x] Feature : parcours CU-1 complet (pont mocké) — retrait d'un aliment recalcule le
       total et le budget ; enregistrement crée `Meal` + `MealItem` + met à jour la
-      table de référence.
+      table de référence ; photo transmise au modèle. Rendu vérifié dans le navigateur.
 - [ ] Feature : proposition puis édition d'un menu ; reprise d'un repas du menu.
 - [ ] Feature : isolation de l'analyse des habitudes et des menus.
 
 **Documentation utilisateur.**
-- [ ] `doc/users/repas-photo.md` — enregistrer un repas par photo depuis le smartphone.
+- [x] `doc/users/repas-photo.md` — enregistrer un repas par photo depuis le smartphone.
 - [ ] `doc/users/assistant.md` — dialoguer avec l'assistant, ce qu'il sait, ses limites.
 - [ ] `doc/users/menus.md` — planifier une semaine, repas libre, proposition assistée.
 - [ ] `doc/users/habitudes.md` — tenir l'analyse des habitudes.
@@ -527,5 +532,5 @@ CU-6 (croisement bilan / contexte).
 | 1 | Comptes et profil | Brique users/rôles + Filament + `TracksAuthor` | **Fait** (2026-11-19) |
 | 2 | Objectifs, budget, pesées, courbes | Brique visualisation graphique | **Fait** (2026-11-27) |
 | 3 | Journal alimentaire + table de référence (manuel) | Stockage image (léger) ; ligne de repère sur barres (`laraskel-charts`) | **Fait** (2026-12-04) |
-| 4 | Assistant : estimation, coaching, menus | Brique `laraskel-llm` | À faire (brique disponible, Lot 1 ; dépend Lot 3) |
+| 4 | Assistant : estimation, coaching, menus | Brique `laraskel-llm` | **En cours** : estimation des repas (CU-1) faite |
 | 5 | Bilan, journal, régularité, import | Signalement connexion (léger) | À faire (dépend Lot 2, 3) |

@@ -26,9 +26,9 @@ ci-dessous s'étoffe lot par lot.
 - [Table de référence](table-reference.md) — consulter et corriger la table de référence
 - [Contextes](contexte.md) — lire la vue par contexte
 
-### Assistant — _Lot 4, à venir_
+### Assistant — _Lot 4, en cours_
 
-- `repas-photo.md` — enregistrer un repas par photo depuis le smartphone
+- [Repas par photo](repas-photo.md) — faire estimer un repas par l'assistant, photo ou description
 - `assistant.md` — dialoguer avec l'assistant, ce qu'il sait, ses limites
 - `menus.md` — planifier une semaine, repas libre, proposition assistée
 - `habitudes.md` — tenir l'analyse des habitudes

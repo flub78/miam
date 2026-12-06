@@ -13,6 +13,7 @@
         "php": "^8.3",
         "flub78/laraskel-charts": "@dev",
         "flub78/laraskel-core": "@dev",
+        "flub78/laraskel-llm": "@dev",
         "flub78/laraskel-users": "@dev",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0"
