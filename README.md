@@ -42,8 +42,27 @@ php artisan laraskel-users:creer-admin vous@example.com --name="Vous"
 Un lien de définition du mot de passe est envoyé par e-mail ; en local
 (`MAIL_MAILER=log`), il se trouve dans `storage/logs/laravel.log`.
 
-Pour disposer de comptes et de données d'exemple, lancer plutôt
-`php artisan laraskel:demo`, qui liste ensuite les pages à visiter.
+### Ou charger les comptes de démonstration
+
+Pour disposer de comptes et de données d'exemple, activer le mode démo puis charger
+les données :
+
+```bash
+# dans .env : LARASKEL_DEMO=true
+php artisan config:clear
+php artisan laraskel:demo
+```
+
+La commande liste ensuite les pages à visiter. Comptes créés :
+
+| E-mail | Rôle | Mot de passe |
+| --- | --- | --- |
+| `admin@demo.laraskel.test` | admin (accès à `/admin`) | `demo-laraskel` |
+| `utilisateur@demo.laraskel.test` | user | `demo-laraskel` |
+
+Le mot de passe se change avec `LARASKEL_DEMO_PASSWORD`. En mode démo, il est affiché en
+clair sur la page d'accueil : ne jamais activer ce mode sur une base contenant des
+données réelles.
 
 ### Démarrer
 
