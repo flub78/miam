@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\ReferenceFood;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -8,6 +7,16 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /**
+     * Normalisation figée à la date de la migration (copie de
+     * `ReferenceFood::normaliser()` d'alors) : la rejouer donne toujours le même
+     * résultat, même si le modèle change ensuite.
+     */
+    private function normaliser(string $libelle): string
+    {
+        return mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $libelle)));
+    }
+
     /**
      * Libellé normalisé (minuscules, espaces réduits) : un aliment est unique
      * par utilisateur quelle que soit la casse ou les espaces saisis, et se
@@ -20,7 +29,7 @@ return new class extends Migration
         });
 
         DB::table('reference_foods')->orderBy('id')->select(['id', 'label'])->each(function (object $entree): void {
-            DB::table('reference_foods')->where('id', $entree->id)->update(['normalized_label' => ReferenceFood::normaliser($entree->label)]);
+            DB::table('reference_foods')->where('id', $entree->id)->update(['normalized_label' => $this->normaliser($entree->label)]);
         });
 
         $doublons = DB::table('reference_foods')

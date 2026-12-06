@@ -10,7 +10,8 @@ Menu **Alimentation → Repas → Nouveau repas** :
   Choisissez dans la liste (collation, apéro, dessert…) ou tapez un autre moment ;
 - **Contexte** (facultatif) : un mot-clé libre qui regroupe des repas d'un même
   contexte social, par exemple `repas amis`, `aéroclub`, `club marche`. Les contextes
-  déjà utilisés sont proposés. Voir [Contextes](contexte.md) ;
+  déjà utilisés sont proposés ; saisi avec d'autres majuscules ou espaces (`Repas  AMIS`),
+  un contexte existant garde son orthographe. Voir [Contextes](contexte.md) ;
 - **Calories du repas** : votre estimation globale, ou la somme des aliments si vous
   les détaillez.
 

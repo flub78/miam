@@ -338,6 +338,8 @@ assistant** : les calories sont saisies à la main. L'estimation LLM arrive au L
       écrans de laraskel-users (`stylesheets`) ; logo `public/images/logo-miam.svg`.
       Dépend des réglages `stylesheets`, `brand_with_name` et `admin_panel.vite_theme`
       ajoutés à laraskel-users.
+- [x] Contexte harmonisé à l'enregistrement : un contexte déjà employé, aux majuscules et
+      aux espaces près, garde son orthographe (vue « Contextes » et filtre non scindés).
 - [x] Fuseau de l'application à l'heure de Paris (`APP_TIMEZONE`, design §1) : l'heure
       proposée, le moment probable et la limite « pas dans le futur » d'un repas sont
       justes, y compris juste après minuit (constat de la revue de la PR #4).
@@ -360,6 +362,7 @@ assistant** : les calories sont saisies à la main. L'estimation LLM arrive au L
 - [x] Feature : thème commun des deux panels, charte chargée sur la connexion après le
       style intégré, logo et nom ; rendu vérifié dans le navigateur (accueil, connexion,
       profil, `/app`, `/admin`).
+- [x] Feature : contexte repris d'un contexte existant, sans mélange entre utilisateurs.
 - [x] Feature : heure de Paris — repas de 0 h 15 accepté à 23 h 30 UTC, moment proposé.
 - [x] Feature : jauge d'IMC (valeur, zones, graduations, texte), messages sans pesée ou
       sans taille, placée avant la courbe ; rendu vérifié dans le navigateur.

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Laraskel\Users\Models\Concerns\TracksAuthor;
 
@@ -63,6 +64,10 @@ class Meal extends Model
 
     protected static function booted(): void
     {
+        static::saving(function (Meal $repas): void {
+            $repas->context_tag = self::contexteHarmonise($repas);
+        });
+
         static::updated(function (Meal $repas): void {
             $anciennePhoto = $repas->getOriginal('photo_path');
 
@@ -97,6 +102,33 @@ class Meal extends Model
     public static function contextesConnus(): array
     {
         return self::query()->whereNotNull('context_tag')->distinct()->orderBy('context_tag')->pluck('context_tag')->all();
+    }
+
+    /**
+     * Contexte du repas, espaces superflus retirés ; s'il désigne, aux majuscules
+     * et aux espaces près, un contexte déjà employé par le même utilisateur, il en
+     * reprend l'orthographe pour que la vue « Contextes » et le filtre ne le
+     * scindent pas en deux. `null` pour un contexte vide.
+     */
+    private static function contexteHarmonise(Meal $repas): ?string
+    {
+        $contexte = trim((string) preg_replace('/\s+/u', ' ', (string) $repas->context_tag));
+
+        if ($contexte === '') {
+            return null;
+        }
+
+        $cle = ReferenceFood::normaliser($contexte);
+
+        return self::withoutGlobalScopes()
+            // à la création, user_id n'est posé qu'après cet évènement (AppartientAUtilisateur)
+            ->where('user_id', $repas->user_id ?? Auth::id())
+            ->whereNotNull('context_tag')
+            ->when($repas->exists, fn ($requete) => $requete->whereKeyNot($repas->getKey()))
+            ->distinct()
+            ->orderBy('context_tag')
+            ->pluck('context_tag')
+            ->first(fn (string $connu): bool => ReferenceFood::normaliser($connu) === $cle) ?? $contexte;
     }
 
     /**

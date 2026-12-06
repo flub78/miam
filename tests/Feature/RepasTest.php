@@ -251,6 +251,25 @@ class RepasTest extends TestCase
         $this->assertSame(['2026-11-20'], Meal::pluck('eaten_at')->map->toDateString()->all());
     }
 
+    public function test_un_contexte_deja_employe_garde_son_orthographe_aux_majuscules_et_espaces_pres(): void
+    {
+        Meal::factory()->for($this->utilisateur)->create(['context_tag' => 'Repas amis']);
+        Meal::factory()->for(User::factory()->create())->create(['context_tag' => 'REPAS AMIS']);
+
+        Livewire::test(CreateMeal::class)
+            ->fillForm(['estimated_kcal' => 700, 'context_tag' => '  repas   AMIS '])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        Livewire::test(CreateMeal::class)
+            ->fillForm(['estimated_kcal' => 400, 'context_tag' => ' aéroclub '])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(['Repas amis', 'aéroclub'], Meal::contextesConnus());
+        $this->assertSame(2, Meal::query()->where('context_tag', 'Repas amis')->count());
+    }
+
     public function test_l_heure_du_repas_est_celle_de_paris_meme_juste_apres_minuit(): void
     {
         // 23 h 30 UTC le 6 décembre : déjà 0 h 30 le 7 décembre à Paris
