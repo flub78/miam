@@ -251,6 +251,29 @@ class RepasTest extends TestCase
         $this->assertSame(['2026-11-20'], Meal::pluck('eaten_at')->map->toDateString()->all());
     }
 
+    public function test_l_heure_du_repas_est_celle_de_paris_meme_juste_apres_minuit(): void
+    {
+        // 23 h 30 UTC le 6 décembre : déjà 0 h 30 le 7 décembre à Paris
+        Carbon::setTestNow(CarbonImmutable::parse('2026-12-06 23:30', 'UTC'));
+
+        $formulaire = Livewire::test(CreateMeal::class);
+        $this->assertStringStartsWith('2026-12-07 00:30', (string) $formulaire->get('data.eaten_at'));
+
+        $formulaire->fillForm(['eaten_at' => '2026-12-07 00:15', 'estimated_kcal' => 300])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('2026-12-07 00:15', Meal::query()->sole()->eaten_at->format('Y-m-d H:i'));
+    }
+
+    public function test_le_moment_propose_suit_l_heure_de_paris(): void
+    {
+        // 10 h 30 UTC : 11 h 30 à Paris, l'heure du déjeuner
+        Carbon::setTestNow(CarbonImmutable::parse('2026-12-07 10:30', 'UTC'));
+
+        $this->assertSame('Déjeuner', Livewire::test(CreateMeal::class)->get('data.moment'));
+    }
+
     public function test_un_repas_est_corrige_puis_supprime_et_les_graphiques_se_rafraichissent(): void
     {
         $repas = Meal::factory()->for($this->utilisateur)->create(['estimated_kcal' => 600, 'moment' => 'Déjeuner']);

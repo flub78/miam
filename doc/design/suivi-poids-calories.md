@@ -26,6 +26,11 @@ code.
 - **Données de santé sensibles** (photos d'assiette, contraintes médicales, historique
   de poids) : isolation stricte par utilisateur (FR-5, y compris vis-à-vis de
   l'administrateur), et effacement complet à la demande (§7).
+- **Heure de Paris** (`APP_TIMEZONE`, défaut `Europe/Paris`) : les utilisateurs sont en
+  France ; l'heure des repas, le « jour » des budgets et des pesées et la limite « pas
+  dans le futur » suivent l'heure locale, stockée telle quelle. *Écarté* : stocker en UTC
+  et convertir par utilisateur (fuseau par compte), inutile tant que l'application ne
+  vise qu'un pays.
 - Le cœur transverse (auth, rôles, audit, graphiques, pont LLM) est **fourni par
   Laraskel** et consommé par composition — jamais recodé ni copié (§2).
 
