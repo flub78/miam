@@ -223,7 +223,8 @@ utilisateur dans la brique (`LARASKEL_LLM_LIMITE_MINUTE` / `_JOUR`).
 Les **menus** (`WeeklyMenuResource`) : un menu par semaine, repéré par son lundi ; ses
 repas (jour 1 à 7, moment, description, calories indicatives, repas libre unique et
 sans calories) se gèrent dans la page du menu. `PropositionMenu` demande au modèle une
-sortie structurée (contexte complet, saison, consignes) et **remplace** les repas du
+sortie structurée (contexte complet, saison, consignes ; plafond de jetons relevé par
+`jetonsMax()`, une semaine dépassant le défaut de la brique) et **remplace** les repas du
 menu. La reprise d'un repas du menu (FR-55) ouvre « Nouveau repas » pré-rempli
 (moment, description, calories) : le journal reste alimenté par le seul formulaire de
 repas, le menu n'est pas modifié.

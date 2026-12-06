@@ -24,6 +24,13 @@ final class PropositionMenu
 {
     public const CAS_USAGE = 'proposition-menu';
 
+    /**
+     * Plafond de jetons de la réponse : 7 jours de 3 à 4 repas en JSON
+     * dépassent largement le plafond par défaut de la brique, et une réponse
+     * tronquée serait refusée.
+     */
+    public const JETONS_MAX = 4000;
+
     public function __construct(private readonly Assistant $assistant) {}
 
     /**
@@ -44,6 +51,7 @@ final class PropositionMenu
                 'consignes' => filled($consignes) ? trim((string) $consignes) : null,
             ])
             ->structure(self::schema())
+            ->jetonsMax(self::JETONS_MAX)
             ->executer();
 
         $repas = self::depuisDonnees($reponse->donnees ?? []);

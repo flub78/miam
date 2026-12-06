@@ -130,6 +130,7 @@ class MenusTest extends TestCase
             $this->assertStringContainsString('exactement un **repas libre**', $requetes[0]->prompt());
             $this->assertStringContainsString('poisson deux fois', $requetes[0]->prompt());
             $this->assertStringContainsString('"budget_kcal_par_jour": 1900', $requetes[0]->systemPrompts()[0]->content);
+            $this->assertSame(PropositionMenu::JETONS_MAX, $requetes[0]->maxTokens(), 'une semaine de repas ne tient pas dans le plafond par défaut');
         });
         $this->assertSame(PropositionMenu::CAS_USAGE, EchangeLlm::query()->sole()->cas_usage);
     }
