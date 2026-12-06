@@ -1,8 +1,8 @@
-# Note de design — Suivi de poids et de calories (miam)
+# Note de design — Suivi de poids et de calories (Miam)
 
 - **Statut** : vivant
 - **Date** : 2026-09-01
-- **Périmètre** : application `miam` (v1 / MVP)
+- **Périmètre** : application Miam (v1 / MVP)
 - **PRD lié** : [suivi-poids-calories.md](../prds/suivi-poids-calories.md)
 - **Documents liés** : Laraskel — `doc/design/distribution-packages.md` (consommation des
   briques), `doc/design/socle-auth-roles.md` (auth/rôles/audit), `doc/prds/interface-llm.md`,
@@ -26,12 +26,17 @@ code.
 - **Données de santé sensibles** (photos d'assiette, contraintes médicales, historique
   de poids) : isolation stricte par utilisateur (FR-5, y compris vis-à-vis de
   l'administrateur), et effacement complet à la demande (§7).
+- **Heure de Paris** (`APP_TIMEZONE`, défaut `Europe/Paris`) : les utilisateurs sont en
+  France ; l'heure des repas, le « jour » des budgets et des pesées et la limite « pas
+  dans le futur » suivent l'heure locale, stockée telle quelle. *Écarté* : stocker en UTC
+  et convertir par utilisateur (fuseau par compte), inutile tant que l'application ne
+  vise qu'un pays.
 - Le cœur transverse (auth, rôles, audit, graphiques, pont LLM) est **fourni par
   Laraskel** et consommé par composition — jamais recodé ni copié (§2).
 
 ## 2. Briques Laraskel consommées
 
-| Brique | Rôle dans miam | État |
+| Brique | Rôle dans Miam | État |
 |---|---|---|
 | `laraskel-core` | Macros de schéma `auditColumns()`, conventions | **Consommée** (path repository) |
 | `laraskel-users` | Comptes créés par l'administrateur, rôles plats `admin` / `user`, désactivation/réactivation, réinitialisation de mot de passe, panel d'administration Filament (FR-1, FR-2) | **Consommée** (Lot 1) → §2.1 |
@@ -41,11 +46,11 @@ code.
 
 ### 2.1 La brique utilisateurs/rôles
 
-miam n'a aucune fonction utile sans comptes. Laraskel a extrait cette brique en package
+Miam n'a aucune fonction utile sans comptes. Laraskel a extrait cette brique en package
 dédié `flub78/laraskel-users` (Fortify + `spatie/laravel-permission` + modèle `User` +
 panel d'administration Filament, cf. `socle-auth-roles.md`).
 
-**Retenu.** miam la `require` et **étend `User` par composition** (`class User extends
+**Retenu.** Miam la `require` et **étend `User` par composition** (`class User extends
 Laraskel\Users\Models\User`) pour y accrocher les relations du domaine (§3), le rôle
 `user` par défaut et l'accès au panel utilisateur (tout compte actif).
 
@@ -59,9 +64,9 @@ pour un compte désactivé.
 
 | Option | Raison de l'écart |
 |---|---|
-| Recoder l'authentification et les rôles dans miam | Duplique ce que le socle doit fournir ; contraire à la raison d'être de Laraskel. |
-| Copier les fichiers de la brique depuis `laraskel/app/` vers miam | Rompt la propagation des mises à jour (cf. `distribution-packages.md`). |
-| Démarrer miam avant l'extraction, avec un `User` maison provisoire | Migration douloureuse ensuite (FK `created_by`/`updated_by`, `spatie` déjà câblés sur un autre modèle). |
+| Recoder l'authentification et les rôles dans Miam | Duplique ce que le socle doit fournir ; contraire à la raison d'être de Laraskel. |
+| Copier les fichiers de la brique depuis `laraskel/app/` vers Miam | Rompt la propagation des mises à jour (cf. `distribution-packages.md`). |
+| Démarrer Miam avant l'extraction, avec un `User` maison provisoire | Migration douloureuse ensuite (FK `created_by`/`updated_by`, `spatie` déjà câblés sur un autre modèle). |
 
 ## 3. Schéma de données
 
@@ -133,6 +138,37 @@ Choix retenus au Lot 2 :
   continue. Écartés : zone verticale grisée (demande une extension de la brique
   graphiques, réévaluable) ; courbe coupée pendant la suspension (rupture trompeuse).
 
+Choix retenus au Lot 3 :
+
+- **Budget d'un jour** : celui de l'objectif en vigueur ce jour-là ; pas de budget avant
+  le premier objectif. **Semaine** du lundi au dimanche ; son budget est la somme des
+  budgets de ses jours (un objectif changé en cours de semaine compte jour par jour).
+  Écarté : budget du jour × 7 (faux dès que l'objectif change dans la semaine).
+- **Ajustement de la table de référence (FR-24)** : seuil de ± 15 % ; au-delà, la valeur
+  devient la moyenne de l'ancienne et de la nouvelle. Écartés : remplacement par la
+  dernière estimation (une estimation aberrante écraserait une valeur éprouvée) ;
+  moyenne pondérée par le nombre d'observations (demande un compteur par entrée, sans
+  bénéfice démontré à ce volume). Libellés comparés sans casse ni espaces superflus,
+  par une colonne `normalized_label` tenue à jour par le modèle, unique par
+  utilisateur. Écarté : comparer `lower(label)` en SQL (sous SQLite, `lower()` ignore
+  les lettres accentuées : « Épinards » et « épinards » passeraient pour deux aliments).
+  Une mesure ne compte qu'une fois : à la correction d'un repas, seules les lignes
+  ajoutées ou modifiées (comparées à leur état avant enregistrement) sont apprises.
+  Écarté : réapprendre toutes les lignes à chaque enregistrement (la valeur glisse vers
+  la même mesure à chaque correction). Une valeur observée au-delà de 900 kcal/100 g
+  (graisses pures) ou de 9 000 kcal par portion n'est pas apprise et est signalée à
+  l'utilisateur ; les mêmes bornes limitent la saisie dans la table.
+- **Quantité précise (FR-23)** : quantité positive en g ou ml (valeur pour 100) ou en
+  pièce/portion (valeur unitaire). Une ligne sans quantité n'enrichit pas la table.
+- **Table initiale** : un aliment présent dans les deux tableaux de
+  `calories_reference.md` donne une seule entrée portant les deux valeurs. Amorçage
+  idempotent : une entrée déjà présente n'est ni dupliquée ni écrasée.
+- **Photos** : disque `local` (privé) servi par URL temporaire signée de Laravel
+  (`temporaryUrl`, disque `serve`), sans route dédiée ; le fichier est effacé quand la
+  photo est remplacée ou retirée, et avec le repas ; à la suppression d'un compte, son
+  dossier `repas/{id}` est effacé (la cascade SQL ne déclenche pas les évènements des repas).
+- **Moment** : chaîne libre avec liste de suggestions (pas d'énumération fermée).
+
 Le **facteur d'activité** (PRD §9, à définir) est une échelle fermée de niveaux
 (p. ex. sédentaire 1,2 · léger 1,375 · modéré 1,55 · soutenu 1,725 · intense 1,9),
 portée par une énumération `ActivityLevel` ; le profil stocke le niveau, pas le facteur.
@@ -140,10 +176,10 @@ portée par une énumération `ActivityLevel` ; le profil stocke le niveau, pas 
 ## 5. Frontière avec l'assistant (LLM)
 
 Toute interaction avec un modèle passe par la brique **`laraskel-llm`** (Prism) : appels
-multi-provider, prompts internes, journalisation, coûts. miam **ne parle jamais
+multi-provider, prompts internes, journalisation, coûts. Miam **ne parle jamais
 directement à un fournisseur**.
 
-miam apporte :
+Miam apporte :
 
 1. **Un constructeur de contexte** (`AssistantContext`) : sérialise profil, objectif
    courant + historique, N dernières pesées, N derniers repas, table de référence,
@@ -153,12 +189,12 @@ miam apporte :
    qu'extrapolation (FR-44).
 3. **Des cas d'usage typés** :
    - *estimer un repas* (texte ou photo) → réponse **structurée**
-     `{ aliments: [{ libellé, quantité, unité, kcal }], kcal_total }` que miam mappe en
+     `{ aliments: [{ libellé, quantité, unité, kcal }], kcal_total }` que Miam mappe en
      `MealItem` ; l'utilisateur corrige avant enregistrement (FR-15, FR-16) ;
    - *proposer un menu de semaine* (FR-54) ;
    - *dialogue de coaching* texte + image (FR-46).
 
-**Mode dégradé.** Si le pont est indisponible, miam l'affiche explicitement et laisse
+**Mode dégradé.** Si le pont est indisponible, Miam l'affiche explicitement et laisse
 l'utilisateur saisir manuellement les calories d'un repas (jamais d'échec silencieux,
 `.ai/rules/app.md`). L'estimation par photo n'est pas rejouée en différé (§1).
 
@@ -166,7 +202,7 @@ l'utilisateur saisir manuellement les calories d'un repas (jamais d'échec silen
 
 ![Composants](diagrams/miam-composants.png)
 
-**Retenu.** miam est une **application Filament** : un panel d'administration (fourni par
+**Retenu.** Miam est une **application Filament** : un panel d'administration (fourni par
 la brique utilisateurs/rôles) et un **panel utilisateur** pour le suivi. Les écrans
 courants (objectifs, pesées, repas, table de référence, bilans, menus, journal) sont des
 *resources* Filament, le profil (une ligne par utilisateur) une page d'édition ; le parcours de saisie d'un repas depuis le smartphone
@@ -180,7 +216,7 @@ Filament ». Un seul système d'IHM à maintenir.
 
 Responsabilités :
 
-- **miam** : le domaine (entités du §3), les calculs (§4), la construction du contexte
+- **Miam** : le domaine (entités du §3), les calculs (§4), la construction du contexte
   et des prompts de l'assistant (§5), l'import, les écrans et parcours.
 - **Briques Laraskel** : authentification, rôles, audit, rendu des graphiques, appels
   LLM.
@@ -193,6 +229,29 @@ Responsabilités :
 | App utilisateur en Blade + Livewire sur mesure (hors Filament) | Contraire à la charte Laraskel (« Livewire uniquement via Filament ») ; deux systèmes d'IHM à maintenir. Réévaluable si le parcours mobile s'avère trop contraint dans Filament — ce serait alors un écart documenté. |
 | App utilisateur en Blade + Alpine.js + Chart.js, sans Livewire | Respecte la charte mais réécrit tables, formulaires et widgets que Filament fournit déjà ; coût sans bénéfice à ce stade. |
 | SPA (Inertia + Vue) | Stack absente de Laraskel (PRD §2.3) ; introduit un front à part entière. |
+
+### 6.1 Habillage : une charte, un fichier
+
+Toutes les pages reprennent le look de la page d'accueil (couleurs, polices, cartes
+arrondies, logo). Les valeurs vivent dans **`resources/css/charte.css`** (variables CSS
+`--miam-*`), le seul fichier à modifier ; trois feuilles l'importent et les appliquent à
+leur surface, sans valeur propre :
+
+| Surface | Feuille | Branchement |
+|---|---|---|
+| Page d'accueil | `resources/css/app.css` | jetons Tailwind (`@theme inline`) tirés de la charte |
+| Panels Filament `/app` et `/admin` | `resources/css/filament/theme.css` | thème Filament commun : `viteTheme()` pour `/app`, `admin_panel.vite_theme` de laraskel-users pour `/admin` |
+| Connexion, mot de passe, profil (laraskel-users) | `resources/css/laraskel-users.css` | `laraskel-users.stylesheets` : chargée après la feuille intégrée, redéfinit ses variables `--lu-*` |
+
+Le logo est un fichier unique, `public/images/logo-miam.svg`, affiché avec le nom de
+l'application partout (`laraskel-users.brand_with_name`). Les polices sont déclarées dans
+`vite.config.js` et chargées par `@fonts` (accueil, écrans laraskel-users) et par un
+*render hook* Filament (panels). Le mode sombre des panels garde le rendu Filament, avec
+la couleur principale de la charte.
+
+*Écartés* : publier et restyler les vues de laraskel-users (copie à maintenir à chaque
+évolution de la brique) ; reprendre les couleurs dans `->colors()` des panels (seconde
+source de vérité, en PHP) ; une feuille par panel (deux thèmes à tenir identiques).
 
 ## 7. Confidentialité et cycle de vie des données
 

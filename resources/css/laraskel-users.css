@@ -1,0 +1,57 @@
+/*
+ * Écrans de connexion et de profil de laraskel-users (config/laraskel-users.php,
+ * `stylesheets`) : applique la charte (charte.css), à ne pas modifier pour changer
+ * une couleur, une police ou un arrondi. Chargée après la feuille intégrée de la
+ * brique, elle en redéfinit les variables `--lu-*` et quelques classes `.lu-*`.
+ */
+@import './charte.css';
+
+:root:root {
+    color-scheme: light;
+    --lu-fond: var(--miam-menthe);
+    --lu-carte: var(--miam-blanc);
+    --lu-texte: var(--miam-encre);
+    --lu-doux: color-mix(in srgb, var(--miam-encre) 70%, transparent);
+    --lu-bordure: color-mix(in srgb, var(--miam-vert) 18%, transparent);
+    --lu-champ: var(--miam-blanc);
+    --lu-accent: var(--miam-vert);
+    --lu-accent-texte: var(--miam-blanc);
+    --lu-ok-fond: var(--miam-menthe);
+    --lu-ok-texte: var(--miam-vert);
+    --lu-err-fond: color-mix(in srgb, var(--miam-erreur) 10%, var(--miam-blanc));
+    --lu-err-texte: var(--miam-erreur);
+}
+
+body {
+    font-family: var(--miam-police-texte);
+}
+
+.lu-card,
+.lu-section {
+    border-color: var(--miam-bordure-carte);
+    border-radius: var(--miam-rayon-carte);
+    box-shadow: var(--miam-ombre-carte);
+}
+
+.lu-btn,
+.lu-input,
+.lu-alert {
+    border-radius: var(--miam-rayon-bouton);
+}
+
+.lu-brand,
+.lu-title,
+.lu-h1,
+.lu-section h2 {
+    font-family: var(--miam-police-titres);
+    color: var(--miam-vert);
+}
+
+.lu-brand {
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.lu-brand img {
+    max-height: 2.5rem;
+}

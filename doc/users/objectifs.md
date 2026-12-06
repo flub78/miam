@@ -4,7 +4,7 @@ Menu **Suivi → Objectifs**.
 
 ## Lire le budget proposé
 
-En haut de la page, miam calcule un budget calorique quotidien à partir de votre profil
+En haut de la page, Miam calcule un budget calorique quotidien à partir de votre profil
 et de votre dernière pesée (à défaut, du poids de départ du profil) :
 
 | Ligne | Calcul |

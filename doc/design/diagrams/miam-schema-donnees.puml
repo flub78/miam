@@ -1,5 +1,5 @@
 @startuml
-' Schema de donnees du suivi de poids et de calories (miam v1).
+' Schema de donnees du suivi de poids et de calories (Miam v1).
 ' Toutes les tables portent les colonnes d'audit (created_at/updated_at,
 ' created_by/updated_by) via la macro auditColumns() de laraskel-core,
 ' sauf la table users fournie par la brique Laraskel.

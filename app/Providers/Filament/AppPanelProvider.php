@@ -10,7 +10,6 @@ use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
-use Filament\Support\Colors\Color;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -18,6 +17,7 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Illuminate\View\View;
 
 /**
  * Panel des utilisateurs de miam (`/app`), panel Filament par défaut.
@@ -29,16 +29,21 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
  */
 class AppPanelProvider extends PanelProvider
 {
+    /**
+     * Thème Filament des panels /app et /admin, qui applique la charte de resources/css/charte.css.
+     */
+    public const THEME = 'resources/css/filament/theme.css';
+
     public function panel(Panel $panel): Panel
     {
         return $panel
             ->id(User::PANEL_UTILISATEUR)
             ->path('app')
             ->default()
-            ->brandName('miam')
-            ->colors([
-                'primary' => Color::hex('#2E7D32'),
-            ])
+            ->brandName('Miam...')
+            ->brandLogo(fn (): View => view('filament.logo'))
+            ->brandLogoHeight('2.25rem')
+            ->viteTheme(self::THEME)
             ->discoverResources(in: app_path('Filament/App/Resources'), for: 'App\Filament\App\Resources')
             ->discoverPages(in: app_path('Filament/App/Pages'), for: 'App\Filament\App\Pages')
             ->pages([

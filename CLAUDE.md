@@ -1,6 +1,6 @@
-# Conventions du projet miam
+# Conventions du projet Miam
 
-Règles propres à miam. Les règles communes Laraskel (validation, git, base de
+Règles propres à Miam. Les règles communes Laraskel (validation, git, base de
 données, UX, documentation, tests, qualité) sont héritées : section « Laraskel —
 règles communes » du bloc Boost ci-dessous, mise à jour par `php artisan
 boost:update`. Ne pas les recopier ici ; ne pas éditer le bloc à la main, et ne
@@ -9,7 +9,7 @@ depuis sa première occurrence).
 
 ## Aperçu du projet
 
-miam est une application de suivi de poids et de calories, utilisable sur PC et
+Miam est une application de suivi de poids et de calories, utilisable sur PC et
 smartphone, premier projet bâti sur Laraskel (`../laraskel`). Voir le
 [README](README.md) et le [PRD](doc/prds/suivi-poids-calories.md).
 
@@ -24,11 +24,11 @@ smartphone, premier projet bâti sur Laraskel (`../laraskel`). Voir le
 
 ## Spécificités
 
-- **Relation avec Laraskel.** miam `require` un sous-ensemble des briques Laraskel
+- **Relation avec Laraskel.** Miam `require` un sous-ensemble des briques Laraskel
   (packages Composer, en *path repository* `../laraskel/packages/*` pendant la phase de
   développement). On étend le cœur **par composition** (`class User extends BaseUser`),
   jamais en modifiant le code d'un package : un besoin d'évolution du cœur se traite dans
-  `laraskel`, pas par contournement dans miam.
+  `laraskel`, pas par contournement dans Miam.
 - **Diagrammes.** Avant tout commit touchant un `.puml`, lancer
   `vendor/bin/laraskel-puml --check` (échoue si une image est absente ou obsolète).
 

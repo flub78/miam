@@ -1,0 +1,54 @@
+# Table de référence
+
+La table de référence rassemble les aliments que vous avez déjà rencontrés, avec leurs
+calories :
+
+- pour 100 g ou 100 ml ;
+- par pièce ou portion (« 1 pot », « 1 part (~75 g) »…) ;
+- ou les deux.
+
+Elle sert à calculer les calories d'un aliment quand vous détaillez un
+[repas](repas.md).
+
+Chaque compte a sa propre table. À la création du compte, elle est remplie avec près de
+300 aliments courants. Ce sont des ordres de grandeur, pas des valeurs de table
+nutritionnelle officielle.
+
+## Consulter la table
+
+Menu **Alimentation → Table de référence**. La liste est triée par nom ; cliquez sur un
+en-tête de colonne pour changer le tri. Tapez une partie du nom dans **Rechercher**. Le
+filtre **Type de valeur** affiche les aliments pour 100 g ou ceux par portion.
+
+## Corriger, ajouter ou supprimer un aliment
+
+- **Modifier** sur la ligne : corrigez le nom ou les valeurs ;
+- **Ajouter un aliment** : indiquez au moins une valeur (pour 100 g/100 ml, ou par
+  portion). Pour une valeur par portion, précisez la portion (ex. : `1 pot`). Un aliment
+  déjà présent est refusé : corrigez plutôt l'entrée existante ;
+- **Supprimer** : l'aliment disparaît de la table ; les repas où il figurait gardent
+  leurs calories.
+
+## Comment la table s'enrichit
+
+Quand vous enregistrez un repas avec un aliment détaillé **et une quantité** (g, ml,
+pièce ou portion) :
+
+- **aliment inconnu** : il est ajouté à la table, sans confirmation ;
+- **aliment connu, valeur proche** (écart de 15 % au plus) : la table ne change pas ;
+- **aliment connu, valeur nettement différente** (écart de plus de 15 %) : la valeur
+  est ajustée à mi-chemin entre l'ancienne et la nouvelle. L'aliment n'est jamais
+  dupliqué ;
+- **aliment connu sans ce type de valeur** (par exemple une valeur pour 100 g, mais
+  rien par pièce) : la valeur manquante est ajoutée.
+
+Les noms sont reconnus sans tenir compte des majuscules ni des espaces en trop. Un
+aliment saisi sans quantité ne modifie pas la table.
+
+Quand vous corrigez un repas, seuls les aliments ajoutés ou modifiés comptent : corriger
+la note ou l'heure ne change pas la table.
+
+Une valeur invraisemblable n'est pas retenue : plus de 900 kcal pour 100 g ou 100 ml
+(c'est la densité de l'huile) ou plus de 9 000 kcal par pièce ou portion. C'est presque
+toujours une faute de frappe sur la quantité. Le repas est quand même enregistré, et un
+message liste les aliments concernés : corrigez le repas si besoin.

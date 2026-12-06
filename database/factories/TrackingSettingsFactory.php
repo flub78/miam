@@ -19,7 +19,7 @@ class TrackingSettingsFactory extends Factory
         return [
             'user_id' => User::factory(),
             'review_interval_days' => 21,
-            'next_review_on' => fake()->dateTimeBetween('now', '+3 weeks')->format('Y-m-d'),
+            'next_review_on' => fake()->dateTimeBetween(now(), now()->addWeeks(3))->format('Y-m-d'),
         ];
     }
 }

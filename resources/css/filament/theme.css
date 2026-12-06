@@ -1,0 +1,76 @@
+/*
+ * Thème Filament des panels /app et /admin : applique la charte (../charte.css),
+ * à ne pas modifier pour changer une couleur, une police ou un arrondi.
+ * Le mode sombre garde le rendu Filament, avec la couleur principale de la charte.
+ */
+@import '../../../vendor/filament/filament/resources/css/theme.css';
+@import '../charte.css';
+
+@source '../../../app/Filament/**/*';
+@source '../../../resources/views/filament/**/*';
+@source '../../../resources/views/components/**/*';
+@source '../../../vendor/flub78/*/src/**/*.php';
+@source '../../../vendor/flub78/*/resources/views/**/*.blade.php';
+
+/* Arrondis : rounded-lg (boutons, champs, menus) et rounded-xl (cartes). */
+@theme inline {
+    --radius-lg: var(--miam-rayon-bouton);
+    --radius-xl: var(--miam-rayon-carte);
+}
+
+/* Couleur principale et police, prioritaires sur celles que Filament pose dans la page. */
+:root:root {
+    --font-family: var(--miam-police-texte);
+
+    --primary-50: color-mix(in oklab, var(--miam-vert) 8%, white);
+    --primary-100: color-mix(in oklab, var(--miam-vert) 16%, white);
+    --primary-200: color-mix(in oklab, var(--miam-vert) 30%, white);
+    --primary-300: color-mix(in oklab, var(--miam-vert) 48%, white);
+    --primary-400: color-mix(in oklab, var(--miam-vert) 70%, white);
+    --primary-500: color-mix(in oklab, var(--miam-vert) 88%, white);
+    --primary-600: var(--miam-vert);
+    --primary-700: color-mix(in oklab, var(--miam-vert) 85%, black);
+    --primary-800: color-mix(in oklab, var(--miam-vert) 70%, black);
+    --primary-900: color-mix(in oklab, var(--miam-vert) 55%, black);
+    --primary-950: color-mix(in oklab, var(--miam-vert) 40%, black);
+}
+
+.fi-logo,
+.fi-header-heading,
+.fi-section-header-heading,
+.fi-simple-header-heading,
+.fi-modal-heading,
+.fi-wi-stats-overview-stat-value {
+    font-family: var(--miam-police-titres);
+}
+
+.fi-logo {
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+/* Mode clair : fond menthe, cartes blanches ombrées, titres verts, comme la page d'accueil. */
+html:not(.dark) {
+    .fi-body {
+        background-color: var(--miam-menthe);
+        color: var(--miam-encre);
+    }
+
+    .fi-logo,
+    .fi-header-heading,
+    .fi-simple-header-heading {
+        color: var(--miam-vert);
+    }
+
+    .fi-section,
+    .fi-wi-stats-overview-stat,
+    .fi-ta-ctn,
+    .fi-simple-main {
+        --tw-ring-color: var(--miam-bordure-carte);
+        box-shadow: var(--miam-ombre-carte), 0 0 0 1px var(--miam-bordure-carte);
+    }
+
+    .fi-topbar {
+        --tw-ring-color: var(--miam-bordure-carte);
+    }
+}

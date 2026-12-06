@@ -1,19 +1,23 @@
 @import 'tailwindcss';
+@import './charte.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
-@theme {
-    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-display: 'Poppins', 'Inter', ui-sans-serif, system-ui, sans-serif;
+/* Jetons Tailwind de la page d'accueil, tirés de la charte (charte.css). */
+@theme inline {
+    --font-sans: var(--miam-police-texte);
+    --font-display: var(--miam-police-titres);
 
-    /* Charte graphique miam — voir doc/design/charte-graphique */
-    --color-miam-green: #2e7d32;
-    --color-miam-green-light: #66bb6a;
-    --color-miam-green-pale: #a5d6a7;
-    --color-miam-mint: #e8f5e9;
-    --color-miam-orange: #ffb74d;
-    --color-miam-cream: #fff3e0;
-    --color-miam-ink: #424242;
+    --color-miam-green: var(--miam-vert);
+    --color-miam-green-light: var(--miam-vert-clair);
+    --color-miam-green-pale: var(--miam-vert-pale);
+    --color-miam-mint: var(--miam-menthe);
+    --color-miam-orange: var(--miam-orange);
+    --color-miam-cream: var(--miam-creme);
+    --color-miam-ink: var(--miam-encre);
+
+    --radius-carte: var(--miam-rayon-carte);
+    --radius-bouton: var(--miam-rayon-bouton);
+    --shadow-carte: var(--miam-ombre-carte);
 }

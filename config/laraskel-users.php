@@ -1,5 +1,6 @@
 <?php
 
+use App\Providers\Filament\AppPanelProvider;
 use Laravel\Fortify\Features;
 
 return [
@@ -72,8 +73,13 @@ return [
     ],
 
     'theme' => env('LARASKEL_USERS_THEME'),
-    'brand_logo' => env('LARASKEL_USERS_BRAND_LOGO'),
+    'brand_logo' => env('LARASKEL_USERS_BRAND_LOGO', 'images/logo-miam.svg'),
     'favicon' => env('LARASKEL_USERS_FAVICON'),
+
+    // Miam : logo suivi du nom, et charte appliquée par resources/css/laraskel-users.css
+    // (couleurs, polices et arrondis tirés de resources/css/charte.css).
+    'brand_with_name' => (bool) env('LARASKEL_USERS_BRAND_WITH_NAME', true),
+    'stylesheets' => ['resources/css/laraskel-users.css'],
 
     /*
     |--------------------------------------------------------------------------
@@ -90,18 +96,21 @@ return [
     | - brand_name : nom affiché dans l'en-tête du panel.
     | - brand_logo / dark_brand_logo / favicon : chemins d'assets (`asset()`),
     |                laissés à `null` pour utiliser le rendu texte par défaut.
-    | - primary_color : couleur primaire (hexadécimal).
+    | - primary_color : couleur primaire (hexadécimal). Dans Miam, le thème
+    |                (`vite_theme`) la remplace par celle de resources/css/charte.css.
+    | - vite_theme : thème Filament de l'application (point d'entrée Vite).
     |
     */
 
     'admin_panel' => [
         'default' => env('LARASKEL_USERS_ADMIN_PANEL_DEFAULT', false),
         'path' => env('LARASKEL_USERS_ADMIN_PANEL_PATH', 'admin'),
-        'brand_name' => env('LARASKEL_USERS_ADMIN_BRAND_NAME', 'miam — administration'),
-        'brand_logo' => null,
+        'brand_name' => env('LARASKEL_USERS_ADMIN_BRAND_NAME', 'Miam... — administration'),
+        'brand_logo' => 'images/logo-miam.svg',
         'dark_brand_logo' => null,
         'favicon' => null,
         'primary_color' => '#2E7D32',
+        'vite_theme' => AppPanelProvider::THEME,
     ],
 
 ];

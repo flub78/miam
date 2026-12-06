@@ -18,7 +18,7 @@ class WeighInFactory extends Factory
     {
         return [
             'user_id' => User::factory(),
-            'measured_on' => fake()->dateTimeBetween('-3 months')->format('Y-m-d'),
+            'measured_on' => fake()->dateTimeBetween(now()->subMonths(3), now())->format('Y-m-d'),
             'weight_kg' => fake()->randomFloat(1, 65, 95),
             'body_fat_pct' => null,
             'muscle_mass_pct' => null,

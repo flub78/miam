@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    'name' => env('APP_NAME', 'Miam...'),
 
     /*
     |--------------------------------------------------------------------------
@@ -59,13 +59,14 @@ return [
     | Application Timezone
     |--------------------------------------------------------------------------
     |
-    | Here you may specify the default timezone for your application, which
-    | will be used by the PHP date and date-time functions. The timezone
-    | is set to "UTC" by default as it is suitable for most use cases.
+    | Fuseau des dates et heures de l'application. Miam vise des utilisateurs en
+    | France : l'heure des repas, le « jour » des budgets et des pesées et la
+    | date limite « pas dans le futur » suivent l'heure de Paris. Les dates en
+    | base sont des heures locales, sans conversion.
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => env('APP_TIMEZONE', 'Europe/Paris'),
 
     /*
     |--------------------------------------------------------------------------

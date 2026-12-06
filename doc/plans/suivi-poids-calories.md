@@ -1,4 +1,4 @@
-# Plan d'implémentation — Suivi de poids et de calories (miam)
+# Plan d'implémentation — Suivi de poids et de calories (Miam)
 
 - **Statut** : vivant
 - **Date** : 2026-09-02
@@ -14,9 +14,9 @@ sans document de synthèse à côté (`.ai/rules/doc.md`).
 
 ---
 
-## 1. Principe : miam avance au rythme de Laraskel
+## 1. Principe : Miam avance au rythme de Laraskel
 
-miam ne recode aucune brique transverse : elle les `require` en packages Composer et les
+Miam ne recode aucune brique transverse : elle les `require` en packages Composer et les
 étend **par composition** (note de design §2, guide de l'application dérivée). Plusieurs
 lots sont donc **bloqués tant que la brique correspondante n'est pas extraite de
 `laraskel` en package consommable**. Un lot n'est *validable* que lorsque ses prérequis
@@ -33,11 +33,11 @@ développement du socle.
 | `laraskel-core` (macros d'audit, conventions, page de santé) | tous les lots | **Disponible**, consommée en path repository | — |
 | Trait `TracksAuthor` (`created_by` / `updated_by` depuis `Auth::id()`) | Lot 1 → 5 | **Disponible** : `Laraskel\Users\Models\Concerns\TracksAuthor` (brique `laraskel-users`) | — |
 | **Gestion utilisateurs + rôles** (Fortify, `spatie/permission`, modèle `User` extensible, panel Filament d'administration, cycle de vie des comptes) | Lot 1 | **Disponible** : package dédié `flub78/laraskel-users` (`laraskel/doc/plans/socle-auth-roles.md`) | — |
-| Socle Filament (panels, installation, thème charte) | Lot 1 → 5 | **Tranché** : Filament et le panel d'administration viennent de la brique users ; le **panel utilisateur** est créé dans miam (la brique n'en fournit pas) | — |
+| Socle Filament (panels, installation, thème charte) | Lot 1 → 5 | **Tranché** : Filament et le panel d'administration viennent de la brique users ; le **panel utilisateur** est créé dans Miam (la brique n'en fournit pas) | — |
 | **Visualisation graphique** (widgets de graphiques Filament / Chart.js, sélecteur de période) | Lot 2 | **Disponible** (Lots 1 et 2) : `flub78/laraskel-charts` (`laraskel/doc/plans/brique-graphiques.md`) — bandes de zones, unité dans l'infobulle, rafraîchissement après écriture | — |
 | **Stockage d'image** — disque privé + URL signée (sous-ensemble minimal, pas la médiathèque) | Lot 3 | Réalisable sans brique avec `Storage` natif (§ Lot 3, option A) ; brique optionnelle si extraite d'ici là | Léger |
 | **Pont LLM** (Prism, entrée image, prompts, journalisation, coûts) | Lot 4 | **Disponible** (Lot 1) : `flub78/laraskel-llm` (`laraskel/doc/plans/brique-llm.md`) — plafonds de coûts et données sensibles à venir (Lots 2–3 de la brique) | Léger (compléments) |
-| Signalement à la connexion (bannière « bilan dû ») | Lot 5 | Réalisable dans miam (contrôle au login + notification Filament) ; s'aligner sur `prds/navigation-dashboards.md` si un mécanisme générique arrive | Léger |
+| Signalement à la connexion (bannière « bilan dû ») | Lot 5 | Réalisable dans Miam (contrôle au login + notification Filament) ; s'aligner sur `prds/navigation-dashboards.md` si un mécanisme générique arrive | Léger |
 
 ### 1.2 Conventions d'implémentation (rappel)
 
@@ -59,7 +59,7 @@ développement du socle.
 
 ---
 
-## Lot 0 — Fondations miam
+## Lot 0 — Fondations Miam
 
 **Objectif.** Mettre en place ce qui est transverse à tous les lots fonctionnels.
 
@@ -114,14 +114,14 @@ passe, renseigne son profil et l'historique de ses changements d'habitudes acqui
 | Attendu de Laraskel | Détail attendu |
 |---|---|
 | Brique **gestion utilisateurs + rôles** en package | Modèle `User` de base **extensible par composition** ; Fortify (connexion, mot de passe oublié, lien de première connexion) ; `spatie/laravel-permission` avec rôles plats `admin` / `utilisateur` ; panel Filament d'administration des comptes (création, activation / désactivation, déclenchement d'une réinitialisation) ; commande de création d'un administrateur. |
-| Décision de découpage | `laraskel-users` dédié **ou** intégration à `laraskel-core` (décision Laraskel, `todo.md` §2). miam s'adapte au nom de package retenu. |
-| Socle Filament | Installation, configuration d'un **panel utilisateur** (distinct du panel d'administration), thème aligné sur la charte. Fourni par la brique ou à installer dans miam — à trancher côté Laraskel. |
+| Décision de découpage | `laraskel-users` dédié **ou** intégration à `laraskel-core` (décision Laraskel, `todo.md` §2). Miam s'adapte au nom de package retenu. |
+| Socle Filament | Installation, configuration d'un **panel utilisateur** (distinct du panel d'administration), thème aligné sur la charte. Fourni par la brique ou à installer dans Miam — à trancher côté Laraskel. |
 | Trait `TracksAuthor` | Remplissage `created_by` / `updated_by` depuis `Auth::id()` (annoncé par `.ai/rules/migrations.md` comme fourni par le package cœur). |
 
 > Écarts entre l'attendu et la brique livrée, à traiter au démarrage du lot :
 > - rôles : la brique crée `admin` / `user` (pas `utilisateur`) ; publier
 >   `config/authorization.php` pour ajuster le catalogue ;
-> - inscription libre : active par défaut dans la brique ; miam (comptes créés par
+> - inscription libre : active par défaut dans la brique ; Miam (comptes créés par
 >   l'administrateur) publie `config/laraskel-users.php` et retire
 >   `Features::registration()` de `fortify.features`. Ne pas publier `config/fortify.php`
 >   (la brique fixe alors elle-même les réglages Fortify).
@@ -285,63 +285,92 @@ assistant** : les calories sont saisies à la main. L'estimation LLM arrive au L
 | Besoin | Options |
 |---|---|
 | Photo attachée à un repas, servie de façon privée (FR-19) | **Option A (retenue)** : disque Laravel privé (`storage/app/private` ou disque `s3` privé selon l'environnement), chemin stocké sur `meals.photo_path`, accès par route à **URL signée** temporaire. Aucun package. **Option B** : brique « stockage d'image » Laraskel si elle est extraite d'ici là (sous-ensemble de `mediatheque.md`). **Option C** : `spatie/medialibrary` — **écartée** (note de design §7, PRD §5.2). |
-| Widgets calories/jour et budget hebdomadaire (FR-30, FR-31) | Brique visualisation (déjà requise au Lot 2). |
+| Widgets calories/jour et budget hebdomadaire (FR-30, FR-31) | Brique visualisation (déjà requise au Lot 2) + **ligne de repère sur un graphique en barres** (série en pointillés tracée en ligne), ajoutée à `laraskel-charts` pour les repères budget et maintenance. |
 
 **Étapes.**
-- [ ] Migration `reference_foods` : `user_id`, `label`, `kcal_per_100`, `kcal_per_unit`,
+- [x] Migration `reference_foods` : `user_id`, `label`, `kcal_per_100`, `kcal_per_unit`,
       `unit_label` + `auditColumns()` (une des deux valeurs kcal renseignée).
-- [ ] Migration `meals` : `user_id`, `eaten_at`, `moment`, `description`,
+- [x] Migration `meals` : `user_id`, `eaten_at`, `moment`, `description`,
       `estimated_kcal`, `context_tag`, `note`, `photo_path` + `auditColumns()`.
-- [ ] Migration `meal_items` : `meal_id`, `reference_food_id` nullable, `label`,
+- [x] Migration `meal_items` : `meal_id`, `reference_food_id` nullable, `label`,
       `quantity`, `unit`, `kcal` + `auditColumns()`.
-- [ ] Modèles `ReferenceFood`, `Meal`, `MealItem` (+ trait sur les modèles portant
+- [x] Modèles `ReferenceFood`, `Meal`, `MealItem` (+ trait sur les modèles portant
       `user_id`, factories). `moment` = liste ouverte (enum souple ou chaîne validée
       contre une liste extensible : petit-déjeuner, déjeuner, collation, dîner, apéro,
       goûter, dessert…).
-- [ ] Amorçage de `reference_foods` depuis `calories_reference.md` de `pdp` :
-      - [ ] importer le fichier `pdp` dans `database/data/` (jeu de données de
-            référence) ;
-      - [ ] seeder / écouteur exécuté **à la création d'un compte** (FR-27) ;
-      - [ ] commande d'amorçage rétroactif pour les comptes déjà créés.
-- [ ] Service `App\Services\DailyBalance` : budget restant du jour (budget quotidien −
-      repas du jour) et budget hebdomadaire (budget × 7 − repas de la semaine)
+- [x] Amorçage de `reference_foods` depuis `calories_reference.md` de `pdp` :
+      - [x] importer le fichier `pdp` dans `database/data/` (jeu de données de
+            référence) : `database/data/calories_reference.md`, 244 aliments par
+            100 g/ml et 51 par pièce ;
+      - [x] seeder / écouteur exécuté **à la création d'un compte** (FR-27) ;
+      - [x] commande d'amorçage rétroactif pour les comptes déjà créés.
+- [x] Service `App\Services\DailyBalance` : budget restant du jour (budget quotidien −
+      repas du jour) et budget hebdomadaire (somme des budgets des jours − repas de la semaine)
       (FR-17, FR-31).
-- [ ] Logique table de référence :
-      - [ ] à l'enregistrement d'un repas, un aliment avec quantité précise absent de la
+- [x] Logique table de référence :
+      - [x] à l'enregistrement d'un repas, un aliment avec quantité précise absent de la
             table y est ajouté sans confirmation (FR-23) ;
-      - [ ] un aliment déjà présent recevant une valeur nettement différente est
-            **ajusté**, jamais dupliqué (FR-24) — définir le seuil d'écart déclenchant
-            l'ajustement (option : ± 15 % ; à confirmer).
-- [ ] *Resource* Filament « Repas » : CRUD (correction, suppression, date antérieure —
+      - [x] un aliment déjà présent recevant une valeur nettement différente est
+            **ajusté**, jamais dupliqué (FR-24) — seuil retenu : ± 15 %, ajustement à
+            la moyenne de l'ancienne et de la nouvelle valeur (note de design §4).
+- [x] *Resource* Filament « Repas » : CRUD (correction, suppression, date antérieure —
       FR-20) ; `moment` et `context_tag` (FR-18) ; lignes de repas (aliment / quantité /
       unité / kcal) saisies à la main ; **budget restant du jour affiché avant
       enregistrement** (FR-17) ; upload photo → disque privé, URL signée, suppression de
       la photo sans supprimer le repas (FR-19).
-- [ ] *Resource* Filament « Table de référence » : consultation, correction,
+- [x] *Resource* Filament « Table de référence » : consultation, correction,
       suppression, tri et filtre par libellé (FR-26).
-- [ ] Widget « Calories par jour » : barres de la somme quotidienne, couleur selon
+- [x] Widget « Calories par jour » : barres de la somme quotidienne, couleur selon
       l'écart au budget (vert près du budget → rouge près de la maintenance), lignes de
       repère « budget » et « maintenance » (FR-30).
-- [ ] Widget « Budget hebdomadaire » : cumul de la semaine face au budget × 7 (FR-31).
-- [ ] Vue « Contexte » : sur une période choisie, fréquence et impact calorique cumulé
+- [x] Widget « Budget hebdomadaire » : cumul de la semaine face à la somme des budgets des jours (FR-31).
+- [x] Vue « Contexte » : sur une période choisie, fréquence et impact calorique cumulé
       des repas par `context_tag` (FR-50).
-- [ ] Rafraîchissement automatique des widgets après écriture d'un repas (FR-32).
+- [x] Rafraîchissement automatique des widgets après écriture d'un repas (FR-32).
+- [x] Rendu vérifié sur smartphone et PC (FR-33) — émulation 390×844 et 1 280 px.
+- [x] Données de démonstration : `Database\Seeders\DonneesDemoSeeder`, inscrit au catalogue
+      Laraskel (`laraskel:demo`), remplit le compte `utilisateur@demo.laraskel.test` de
+      trois mois de suivi (profil, deux objectifs, pesées, une suspension, repas détaillés
+      avec contextes) pour que tous les graphiques aient du contenu ; idempotent, dates
+      relatives au jour du chargement.
+- [x] Habillage commun (design §6.1) : charte unique `resources/css/charte.css` appliquée
+      à la page d'accueil, aux panels `/app` et `/admin` (thème Filament commun) et aux
+      écrans de laraskel-users (`stylesheets`) ; logo `public/images/logo-miam.svg`.
+      Dépend des réglages `stylesheets`, `brand_with_name` et `admin_panel.vite_theme`
+      ajoutés à laraskel-users.
+- [x] Contexte harmonisé à l'enregistrement : un contexte déjà employé, aux majuscules et
+      aux espaces près, garde son orthographe (vue « Contextes » et filtre non scindés).
+- [x] Fuseau de l'application à l'heure de Paris (`APP_TIMEZONE`, design §1) : l'heure
+      proposée, le moment probable et la limite « pas dans le futur » d'un repas sont
+      justes, y compris juste après minuit (constat de la revue de la PR #4).
+- [x] Jauge de l'IMC actuel (FR-29) : widget `JaugeImc`, placé avant la courbe d'IMC,
+      sur la moyenne mobile 7 jours ; s'appuie sur la jauge à zones de laraskel-charts
+      (`JeuDeDonnees::jaugeAZones`).
 
 **Tests.**
-- [ ] Unitaire `DailyBalance` : budget restant jour et semaine, avec et sans repas.
-- [ ] Feature : CRUD repas, photo (upload + URL signée + suppression photo seule),
+- [x] Unitaire `DailyBalance` : budget restant jour et semaine, avec et sans repas.
+- [x] Feature : CRUD repas, photo (upload + URL signée + suppression photo seule),
       isolation entre utilisateurs.
-- [ ] Feature : FR-23 (ajout auto d'un aliment pesé inconnu) et FR-24 (ajustement sans
+- [x] Feature : FR-23 (ajout auto d'un aliment pesé inconnu) et FR-24 (ajustement sans
       doublon) — cas nominal et cas limite du seuil.
-- [ ] Feature : amorçage de la table de référence à la création d'un compte ; commande
+- [x] Feature : amorçage de la table de référence à la création d'un compte ; commande
       rétroactive idempotente.
-- [ ] Feature/rendu : widgets calories/jour et hebdomadaire alimentés des seules
+- [x] Feature/rendu : widgets calories/jour et hebdomadaire alimentés des seules
       données de l'utilisateur.
+- [x] Feature : `laraskel:demo` remplit le compte de démonstration, graphiques non vides,
+      relance sans doublon ni effet sur les autres comptes.
+- [x] Feature : thème commun des deux panels, charte chargée sur la connexion après le
+      style intégré, logo et nom ; rendu vérifié dans le navigateur (accueil, connexion,
+      profil, `/app`, `/admin`).
+- [x] Feature : contexte repris d'un contexte existant, sans mélange entre utilisateurs.
+- [x] Feature : heure de Paris — repas de 0 h 15 accepté à 23 h 30 UTC, moment proposé.
+- [x] Feature : jauge d'IMC (valeur, zones, graduations, texte), messages sans pesée ou
+      sans taille, placée avant la courbe ; rendu vérifié dans le navigateur.
 
 **Documentation utilisateur.**
-- [ ] `doc/users/repas.md` — enregistrer un repas, budget restant, photo, tags.
-- [ ] `doc/users/table-reference.md` — consulter et corriger la table de référence.
-- [ ] `doc/users/contexte.md` — lire la vue par tag de contexte.
+- [x] `doc/users/repas.md` — enregistrer un repas, budget restant, photo, tags.
+- [x] `doc/users/table-reference.md` — consulter et corriger la table de référence.
+- [x] `doc/users/contexte.md` — lire la vue par tag de contexte.
 
 ---
 
@@ -361,7 +390,7 @@ configuration : `laraskel/doc/users/assistant-llm.md`).
 |---|---|
 | `Assistant::pour()` : gabarits Blade, **entrée image**, sortie structurée, journal `llm_echanges`, coût estimé, `EchecLlm` au message exploitable (mode dégradé), fournisseur `simulation` sans réseau | Plafonds de dépense et limites de débit (son Lot 2), fournisseur de repli et données sensibles (son Lot 3). |
 
-> Le Lot 3 garantit un chemin manuel complet : miam reste utilisable sans assistant.
+> Le Lot 3 garantit un chemin manuel complet : Miam reste utilisable sans assistant.
 
 **Étapes.**
 - [ ] `composer require flub78/laraskel-llm:@dev` ; configuration du provider et des clés en
@@ -427,7 +456,7 @@ CU-6 (croisement bilan / contexte).
 
 | Besoin | Options |
 |---|---|
-| Signalement « bilan dû » à la connexion (FR-37) | **Option A (retenue)** : contrôle dans miam à l'entrée du panel + notification / bannière Filament, report sans blocage. **Option B** : s'appuyer sur un mécanisme générique de tableau de bord Laraskel (`prds/navigation-dashboards.md`) s'il est disponible. |
+| Signalement « bilan dû » à la connexion (FR-37) | **Option A (retenue)** : contrôle dans Miam à l'entrée du panel + notification / bannière Filament, report sans blocage. **Option B** : s'appuyer sur un mécanisme générique de tableau de bord Laraskel (`prds/navigation-dashboards.md`) s'il est disponible. |
 
 **Étapes.**
 - [ ] Migration `reviews` : `user_id`, `reviewed_on`, `observed_slope_kg_per_week`,
@@ -494,9 +523,9 @@ CU-6 (croisement bilan / contexte).
 
 | Lot | Périmètre | Prérequis Laraskel | État |
 |---|---|---|---|
-| 0 | Fondations miam (test, isolation, doc) | `laraskel-core` (fait) | Fait (reste un test « base persistante » ultérieur) |
+| 0 | Fondations Miam (test, isolation, doc) | `laraskel-core` (fait) | Fait (reste un test « base persistante » ultérieur) |
 | 1 | Comptes et profil | Brique users/rôles + Filament + `TracksAuthor` | **Fait** (2026-11-19) |
 | 2 | Objectifs, budget, pesées, courbes | Brique visualisation graphique | **Fait** (2026-11-27) |
-| 3 | Journal alimentaire + table de référence (manuel) | Stockage image (léger) | À faire (dépend Lot 1, 2) |
+| 3 | Journal alimentaire + table de référence (manuel) | Stockage image (léger) ; ligne de repère sur barres (`laraskel-charts`) | **Fait** (2026-12-04) |
 | 4 | Assistant : estimation, coaching, menus | Brique `laraskel-llm` | À faire (brique disponible, Lot 1 ; dépend Lot 3) |
 | 5 | Bilan, journal, régularité, import | Signalement connexion (léger) | À faire (dépend Lot 2, 3) |

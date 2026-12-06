@@ -1,0 +1,30 @@
+/*
+ * Charte graphique de Miam — SEUL fichier à modifier pour changer le look de
+ * toutes les pages : page d'accueil (app.css), panels Filament /app et /admin
+ * (filament/theme.css), écrans de connexion et de profil (laraskel-users.css).
+ *
+ * Polices : leurs fichiers sont déclarés dans vite.config.js (option `fonts`).
+ * Logo : public/images/logo-miam.svg.
+ */
+:root {
+    /* Couleurs */
+    --miam-vert: #2e7d32;
+    --miam-vert-clair: #66bb6a;
+    --miam-vert-pale: #a5d6a7;
+    --miam-menthe: #e8f5e9;
+    --miam-orange: #ffb74d;
+    --miam-creme: #fff3e0;
+    --miam-encre: #424242;
+    --miam-blanc: #ffffff;
+    --miam-erreur: #c62828;
+
+    /* Polices */
+    --miam-police-texte: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --miam-police-titres: 'Poppins', 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+    /* Formes */
+    --miam-rayon-carte: 1.5rem;
+    --miam-rayon-bouton: 0.75rem;
+    --miam-bordure-carte: color-mix(in srgb, var(--miam-vert) 10%, transparent);
+    --miam-ombre-carte: 0 10px 25px -5px rgb(46 125 50 / 0.12), 0 4px 10px -6px rgb(0 0 0 / 0.08);
+}

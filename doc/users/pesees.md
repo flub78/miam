@@ -26,6 +26,8 @@ Sur le **Tableau de bord** :
   jusqu'au poids cible ;
 - **Poids** : chaque pesée, la moyenne mobile sur 7 jours (plus fiable qu'une pesée
   isolée) et le poids cible en pointillés ;
+- **IMC actuel** : une jauge en demi-cercle, découpée en zones de corpulence de l'OMS,
+  dont l'aiguille pointe votre IMC calculé sur la moyenne des 7 derniers jours ;
 - **IMC** : votre IMC sur les zones de corpulence de l'OMS (maigreur, normale,
   surpoids, obésité), et l'IMC de votre poids cible en pointillés. Il faut avoir
   renseigné sa taille dans **Mon profil**.

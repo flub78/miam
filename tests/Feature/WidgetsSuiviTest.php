@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\App\Widgets\CourbeImc;
 use App\Filament\App\Widgets\CourbePoids;
+use App\Filament\App\Widgets\JaugeImc;
 use App\Filament\App\Widgets\Tendance;
 use App\Models\Goal;
 use App\Models\Profile;
@@ -87,6 +88,30 @@ class WidgetsSuiviTest extends TestCase
         $this->assertSame(['Maigreur', 'Corpulence normale', 'Surpoids', 'Obésité modérée', 'Obésité sévère', 'Obésité morbide'], array_column($options['plugins']['laraskel']['bandes'], 'libelle'));
     }
 
+    public function test_la_jauge_pointe_l_imc_actuel_sur_les_zones_oms(): void
+    {
+        $composant = Livewire::test(JaugeImc::class);
+        $donnees = $this->donnees($composant->instance());
+        $jauge = (fn () => $this->getOptions())->call($composant->instance())['plugins']['laraskel']['jauge'];
+
+        // moyenne 7 j le 27/11 : 81,2 kg pour 1,80 m → 25,1 ; l'autre utilisateur (120 kg) est ignoré
+        $this->assertSame(['Maigreur', 'Corpulence normale', 'Surpoids', 'Obésité modérée', 'Obésité sévère', 'Obésité morbide'], $donnees['labels']);
+        $this->assertSame([15.0, 18.5, 25.0, 30.0, 35.0, 40.0, 45.0], $jauge['graduations']);
+        $this->assertSame(25.1, $jauge['valeur']);
+        $this->assertSame('IMC actuel : 25,1 — Surpoids', $jauge['texte']);
+    }
+
+    public function test_la_jauge_explique_quoi_saisir_sans_pesee_ni_taille(): void
+    {
+        Profile::query()->delete();
+
+        Livewire::test(JaugeImc::class)->assertSee('Renseignez votre taille dans « Mon profil » pour afficher votre IMC');
+
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(JaugeImc::class)->assertSee('Saisissez votre première pesée dans « Pesées » pour voir votre IMC');
+    }
+
     public function test_sans_taille_la_courbe_d_imc_explique_quoi_renseigner(): void
     {
         Profile::query()->delete();
@@ -127,6 +152,9 @@ class WidgetsSuiviTest extends TestCase
             ->assertOk()
             ->assertSeeLivewire(Tendance::class)
             ->assertSeeLivewire(CourbePoids::class)
+            ->assertSeeLivewire(JaugeImc::class)
             ->assertSeeLivewire(CourbeImc::class);
+
+        $this->assertLessThan(CourbeImc::getSort(), JaugeImc::getSort(), 'La jauge d\'IMC précède la courbe d\'IMC.');
     }
 }

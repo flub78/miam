@@ -7,6 +7,7 @@ use App\Models\Goal;
 use App\Models\Profile;
 use App\Services\CalorieBudget;
 use App\Services\DetailBudget;
+use App\Services\Nombre;
 use App\Services\WeightTrend;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -262,6 +263,6 @@ class Objectifs extends Page implements HasTable
 
     private function kcal(?int $valeur, string $signe = ''): string
     {
-        return $valeur === null ? '—' : $signe.number_format($valeur, 0, ',', ' ').' kcal';
+        return $valeur === null ? '—' : $signe.Nombre::entier($valeur).' kcal';
     }
 }

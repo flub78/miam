@@ -1,0 +1,110 @@
+<?php
+
+namespace App\Filament\App\Resources\Meals\Tables;
+
+use App\Models\Meal;
+use App\Services\DailyBalance;
+use App\Services\Nombre;
+use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Notifications\Notification;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\ImageColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Grouping\Group;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Laraskel\Charts\Widgets\Graphique;
+use Livewire\Component;
+
+/**
+ * Liste des repas groupée par jour, du plus récent au plus ancien, le total du
+ * jour dans le titre du groupe. Toute suppression rafraîchit les graphiques de
+ * la page (FR-32).
+ */
+class MealsTable
+{
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->defaultSort('eaten_at', 'desc')
+            ->defaultGroup(
+                Group::make('eaten_at')
+                    ->label('Jour')
+                    ->titlePrefixedWithLabel(false)
+                    ->getKeyFromRecordUsing(fn (Meal $repas): string => $repas->eaten_at->toDateString())
+                    ->getTitleFromRecordUsing(fn (Meal $repas): string => self::titreDuJour($repas))
+                    ->scopeQueryByKeyUsing(fn (Builder $query, string $key): Builder => $query->whereDate('eaten_at', $key))
+                    ->orderQueryUsing(fn (Builder $query): Builder => $query->orderByDesc('eaten_at'))
+                    ->collapsible(),
+            )
+            ->groupingSettingsHidden()
+            ->emptyStateHeading('Aucun repas')
+            ->emptyStateDescription('Enregistrez votre premier repas : le budget du jour et les graphiques de calories se calculent à partir d\'eux.')
+            ->columns([
+                TextColumn::make('eaten_at')
+                    ->label('Heure')
+                    ->dateTime('H:i')
+                    ->sortable()
+                    ->description(fn (Meal $repas): string => $repas->moment),
+                TextColumn::make('estimated_kcal')
+                    ->label('Calories')
+                    ->suffix(' kcal')
+                    ->numeric(0, ',', ' ')
+                    ->sortable(),
+                TextColumn::make('description')->label('Description')->limit(60)->wrap()->visibleFrom('md'),
+                TextColumn::make('context_tag')->label('Contexte')->badge()->placeholder('—')->visibleFrom('md'),
+                ImageColumn::make('photo_path')
+                    ->label('Photo')
+                    ->disk(Meal::DISQUE_PHOTOS)
+                    ->visibility('private')
+                    ->square()
+                    ->visibleFrom('md'),
+            ])
+            ->filters([
+                SelectFilter::make('context_tag')
+                    ->label('Contexte')
+                    ->options(fn (): array => collect(Meal::contextesConnus())->mapWithKeys(fn (string $contexte): array => [$contexte => $contexte])->all()),
+                SelectFilter::make('moment')
+                    ->label('Moment')
+                    ->options(fn (): array => Meal::query()->distinct()->orderBy('moment')->pluck('moment', 'moment')->all()),
+            ])
+            ->recordActions([
+                EditAction::make()->button()->labeledFrom('md'),
+                Action::make('retirerPhoto')
+                    ->label('Retirer la photo')
+                    ->icon(Heroicon::OutlinedPhoto)
+                    ->color('gray')
+                    ->button()
+                    ->labeledFrom('md')
+                    ->visible(fn (Meal $repas): bool => $repas->photo_path !== null)
+                    ->authorize('update')
+                    ->requiresConfirmation()
+                    ->modalDescription('La photo est effacée ; le repas et ses calories sont conservés.')
+                    ->action(function (Meal $repas): void {
+                        $repas->retirerPhoto();
+                        Notification::make()->title('Photo retirée')->success()->send();
+                    }),
+                DeleteAction::make()
+                    ->button()
+                    ->labeledFrom('md')
+                    ->after(fn (Component $livewire) => $livewire->dispatch(Graphique::EVENEMENT_RAFRAICHIR)),
+            ]);
+    }
+
+    /**
+     * Titre d'un jour : date et total des calories du jour.
+     */
+    public static function titreDuJour(Meal $repas): string
+    {
+        $totaux = once(fn (): array => DailyBalance::utilisateurCourant()->caloriesParJour());
+
+        return sprintf(
+            '%s — %s kcal',
+            ucfirst($repas->eaten_at->translatedFormat('l j F Y')),
+            Nombre::entier($totaux[$repas->eaten_at->toDateString()] ?? 0),
+        );
+    }
+}
