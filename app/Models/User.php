@@ -120,6 +120,14 @@ class User extends BaseUser
     }
 
     /**
+     * @return HasOne<HabitAnalysis, $this>
+     */
+    public function habitAnalysis(): HasOne
+    {
+        return $this->hasOne(HabitAnalysis::class);
+    }
+
+    /**
      * @return HasMany<Meal, $this>
      */
     public function meals(): HasMany

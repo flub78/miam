@@ -15,12 +15,11 @@ use Carbon\CarbonImmutable;
 /**
  * Contexte de l'utilisateur transmis à l'assistant (FR-45) : profil, objectif
  * courant et historique, dernières pesées, derniers repas, table de référence,
- * suspensions et changements d'habitudes acquis.
+ * suspensions, changements d'habitudes acquis et analyse des habitudes.
  *
  * Les volumes sont bornés (`config/miam.php`, `assistant`). Les lectures
  * ciblent explicitement l'utilisateur passé, sans dépendre de l'utilisateur
- * connecté. L'analyse des habitudes et le journal de suivi s'y ajouteront avec
- * leurs lots (FR-49, Lot 5).
+ * connecté. Le journal de suivi s'y ajoutera avec le Lot 5.
  *
  * @phpstan-type Contexte array{
  *     date_du_jour: string,
@@ -31,6 +30,7 @@ use Carbon\CarbonImmutable;
  *     repas: list<array<string, mixed>>,
  *     table_reference: list<array<string, mixed>>,
  *     habitudes_acquises: list<array<string, mixed>>,
+ *     analyse_des_habitudes: ?string,
  * }
  */
 final readonly class AssistantContext
@@ -64,6 +64,7 @@ final readonly class AssistantContext
             'repas' => $this->repas($utilisateur),
             'table_reference' => $this->tableReference($utilisateur),
             'habitudes_acquises' => $this->habitudesAcquises($utilisateur),
+            'analyse_des_habitudes' => $utilisateur->habitAnalysis()->withoutGlobalScope('utilisateur_courant')->value('body'),
         ];
     }
 

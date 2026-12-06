@@ -26,7 +26,8 @@ zéro.
   préférences) ;
 - votre objectif en vigueur et les précédents ;
 - vos dernières pesées et vos derniers repas, avec leurs aliments ;
-- votre table de référence, vos périodes de suspension et vos changements d'habitudes.
+- votre table de référence, vos périodes de suspension, vos changements d'habitudes et
+  votre [analyse des habitudes](habitudes.md).
 
 Plus ces données sont à jour, plus ses réponses sont pertinentes.
 

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Assistant\AssistantContext;
 use App\Models\AcquiredHabitChange;
 use App\Models\Goal;
+use App\Models\HabitAnalysis;
 use App\Models\Meal;
 use App\Models\MealItem;
 use App\Models\Profile;
@@ -39,6 +40,7 @@ class AssistantContextTest extends TestCase
         MealItem::factory()->for($repas)->create(['label' => 'Pâtes', 'quantity' => 250, 'unit' => 'g', 'kcal' => 400]);
         ReferenceFood::factory()->for($this->utilisateur)->create(['label' => 'Pâtes cuites', 'kcal_per_100' => 160, 'kcal_per_unit' => null, 'unit_label' => null]);
         AcquiredHabitChange::factory()->for($this->utilisateur)->create(['changed_on' => '2026-11-01', 'description' => 'Plus de soda']);
+        HabitAnalysis::factory()->for($this->utilisateur)->create(['body' => '## Freins identifiés'."\n\n".'- apéros']);
 
         $contexte = AssistantContext::depuisConfiguration()->pour($this->utilisateur);
 
@@ -49,6 +51,7 @@ class AssistantContextTest extends TestCase
         $this->assertSame(['quand' => '2026-12-02 12:30', 'moment' => 'Déjeuner', 'kcal' => 650, 'contexte' => 'aéroclub', 'aliments' => ['Pâtes (250 g) : 400 kcal']], array_diff_key($contexte['repas'][0], ['description' => true]));
         $this->assertSame([['aliment' => 'Pâtes cuites', 'kcal_pour_100' => 160.0, 'kcal_par_portion' => null, 'portion' => null]], $contexte['table_reference']);
         $this->assertSame([['depuis' => '2026-11-01', 'changement' => 'Plus de soda']], $contexte['habitudes_acquises']);
+        $this->assertSame('## Freins identifiés'."\n\n".'- apéros', $contexte['analyse_des_habitudes']);
     }
 
     public function test_le_contexte_est_borne_aux_plus_recents_et_ignore_les_autres_utilisateurs(): void
@@ -61,6 +64,7 @@ class AssistantContextTest extends TestCase
         $autre = User::factory()->create();
         WeighIn::factory()->for($autre)->create(['measured_on' => '2026-12-01', 'weight_kg' => 120]);
         Meal::factory()->for($autre)->create(['eaten_at' => '2026-12-01 12:00']);
+        HabitAnalysis::factory()->for($autre)->create(['body' => 'analyse de l\'autre']);
         $this->actingAs($autre);
 
         $contexte = (new AssistantContext(pesees: 2, repas: 3, aliments: 10))->pour($this->utilisateur);
@@ -68,5 +72,6 @@ class AssistantContextTest extends TestCase
         $this->assertSame(['2026-11-05', '2026-11-04'], array_column($contexte['pesees'], 'date'));
         $this->assertSame(['2026-11-05 12:00', '2026-11-04 12:00', '2026-11-03 12:00'], array_column($contexte['repas'], 'quand'));
         $this->assertNull($contexte['profil']);
+        $this->assertNull($contexte['analyse_des_habitudes']);
     }
 }

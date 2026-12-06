@@ -31,7 +31,7 @@ ci-dessous s'étoffe lot par lot.
 - [Repas par photo](repas-photo.md) — faire estimer un repas par l'assistant, photo ou description
 - [Assistant](assistant.md) — dialoguer avec l'assistant, ce qu'il sait, ses limites
 - `menus.md` — planifier une semaine, repas libre, proposition assistée
-- `habitudes.md` — tenir l'analyse des habitudes
+- [Analyse des habitudes](habitudes.md) — tenir l'analyse des habitudes
 
 ### Bilan et suivi — _Lot 5, à venir_
 
