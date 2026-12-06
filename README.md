@@ -76,6 +76,25 @@ L'application répond sur <http://localhost:8000> :
 - `/app` — l'application ;
 - `/admin` — le panel d'administration (comptes, table de référence…).
 
+### Mettre à jour
+
+Après avoir récupéré une nouvelle version, mettre à jour laraskel **et** Miam, puis
+réinstaller les dépendances, appliquer les nouvelles migrations et recompiler les
+assets :
+
+```bash
+git -C ../laraskel pull
+git pull
+composer install
+php artisan migrate
+npm install --ignore-scripts
+npm run build
+```
+
+`php artisan migrate` ajoute seulement les tables et colonnes manquantes, sans effacer
+les données. Sans cette étape, les nouveaux écrans et `laraskel:demo` échouent sur une
+table absente (par exemple `no such table: reference_foods`).
+
 ### Tests et qualité
 
 ```bash
