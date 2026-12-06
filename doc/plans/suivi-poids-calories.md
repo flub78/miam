@@ -338,6 +338,9 @@ assistant** : les calories sont saisies à la main. L'estimation LLM arrive au L
       écrans de laraskel-users (`stylesheets`) ; logo `public/images/logo-miam.svg`.
       Dépend des réglages `stylesheets`, `brand_with_name` et `admin_panel.vite_theme`
       ajoutés à laraskel-users.
+- [x] Jauge de l'IMC actuel (FR-29) : widget `JaugeImc`, placé avant la courbe d'IMC,
+      sur la moyenne mobile 7 jours ; s'appuie sur la jauge à zones de laraskel-charts
+      (`JeuDeDonnees::jaugeAZones`).
 
 **Tests.**
 - [x] Unitaire `DailyBalance` : budget restant jour et semaine, avec et sans repas.
@@ -354,6 +357,8 @@ assistant** : les calories sont saisies à la main. L'estimation LLM arrive au L
 - [x] Feature : thème commun des deux panels, charte chargée sur la connexion après le
       style intégré, logo et nom ; rendu vérifié dans le navigateur (accueil, connexion,
       profil, `/app`, `/admin`).
+- [x] Feature : jauge d'IMC (valeur, zones, graduations, texte), messages sans pesée ou
+      sans taille, placée avant la courbe ; rendu vérifié dans le navigateur.
 
 **Documentation utilisateur.**
 - [x] `doc/users/repas.md` — enregistrer un repas, budget restant, photo, tags.

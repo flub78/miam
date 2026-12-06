@@ -186,7 +186,7 @@ Description fonctionnelle, sans schéma de base.
 ### 7.6 Visualisations
 
 - **FR-28** — **Courbe de poids** : points de pesée, moyenne mobile 7 jours, ligne horizontale du poids cible.
-- **FR-29** — **Courbe d'IMC** : IMC calculé à partir du poids et de la taille, avec bandes de couleur des zones de corpulence (OMS) et repère du poids cible.
+- **FR-29** — **Courbe d'IMC** : IMC calculé à partir du poids et de la taille, avec bandes de couleur des zones de corpulence (OMS) et repère du poids cible ; l'IMC actuel est aussi présenté en jauge sur ces zones, avant la courbe.
 - **FR-30** — **Calories par jour** : barres de la somme des calories estimées par jour, colorées selon l'écart au budget (du vert près du budget au rouge près de la dépense de maintenance), avec lignes de repère « budget » et « maintenance ».
 - **FR-31** — **Vue budget hebdomadaire** : cumul des calories de la semaine face au budget hebdomadaire (somme des budgets quotidiens de la semaine), pour situer un écart ponctuel dans la semaine plutôt que dans la seule journée.
 - **FR-32** — Toute création, modification ou suppression de pesée ou de repas met à jour les visualisations sans action de l'utilisateur.
