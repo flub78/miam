@@ -423,12 +423,13 @@ configuration : `laraskel/doc/users/assistant-llm.md`).
 - [x] Migration `habit_analyses` : `user_id` unique, `body` + `auditColumns()` ; page
       **Mon profil → Analyse des habitudes** (éditeur Markdown, plan proposé au premier
       accès, créée au premier enregistrement) ; transmise à l'assistant (FR-45, FR-49).
-- [ ] Migrations `weekly_menus` (`user_id`, `week_start`) et `menu_items` (`weekly_menu_id`,
-      `moment`, `description`, `indicative_kcal`, `is_free_meal`) + `auditColumns()`.
-- [ ] *Resource* Filament « Menus de la semaine » : création manuelle (FR-52), repas
-      libre hebdomadaire non quantifié (FR-53), proposition par l'assistant à partir du
-      profil / objectifs / préférences / saison puis édition (FR-54), reprise d'un repas
-      du menu comme repas réel en un geste (FR-55).
+- [x] Migrations `weekly_menus` (`user_id`, `week_start` unique par utilisateur, `note`) et
+      `menu_items` (`weekly_menu_id`, `day` 1 à 7, `moment`, `description`,
+      `indicative_kcal`, `is_free_meal`) + `auditColumns()`.
+- [x] *Resource* Filament « Menus de la semaine » : création manuelle (FR-52), repas
+      libre hebdomadaire unique et non quantifié (FR-53), proposition par l'assistant à
+      partir du profil / objectifs / préférences / saison puis édition (`PropositionMenu`,
+      FR-54), reprise d'un repas du menu dans « Nouveau repas » pré-rempli (FR-55).
 
 **Tests.**
 - [x] Mapping d'une réponse structurée → lignes de repas (unité inconnue, quantité
@@ -444,16 +445,19 @@ configuration : `laraskel/doc/users/assistant-llm.md`).
 - [x] Feature : coaching — contexte de l'utilisateur seul, suite de la conversation,
       historique borné, photo transmise puis effacée, HTML neutralisé, assistant
       indisponible (question gardée), nouvelle conversation — `CoachingTest`.
-- [ ] Feature : proposition puis édition d'un menu ; reprise d'un repas du menu.
+- [x] Feature : menus — semaine ramenée au lundi et unique, composition avec un seul
+      repas libre, proposition (réponse nettoyée, remplacement, contexte et consignes
+      transmis), assistant indisponible (menu inchangé), reprise ajustable d'un repas —
+      `MenusTest`.
 - [x] Feature : analyse des habitudes — création, modification sans doublon, document
       vide refusé, isolation entre comptes, présence dans le contexte de l'assistant —
       `AnalyseHabitudesTest`, `AssistantContextTest`.
-- [ ] Feature : isolation des menus.
+- [x] Feature : isolation des menus (liste, page, reprise d'un repas d'autrui) — `MenusTest`.
 
 **Documentation utilisateur.**
 - [x] `doc/users/repas-photo.md` — enregistrer un repas par photo depuis le smartphone.
 - [x] `doc/users/assistant.md` — dialoguer avec l'assistant, ce qu'il sait, ses limites.
-- [ ] `doc/users/menus.md` — planifier une semaine, repas libre, proposition assistée.
+- [x] `doc/users/menus.md` — planifier une semaine, repas libre, proposition assistée.
 - [x] `doc/users/habitudes.md` — tenir l'analyse des habitudes.
 
 ---
@@ -541,5 +545,5 @@ CU-6 (croisement bilan / contexte).
 | 1 | Comptes et profil | Brique users/rôles + Filament + `TracksAuthor` | **Fait** (2026-11-19) |
 | 2 | Objectifs, budget, pesées, courbes | Brique visualisation graphique | **Fait** (2026-11-27) |
 | 3 | Journal alimentaire + table de référence (manuel) | Stockage image (léger) ; ligne de repère sur barres (`laraskel-charts`) | **Fait** (2026-12-04) |
-| 4 | Assistant : estimation, coaching, menus | Brique `laraskel-llm` | **En cours** : estimation des repas (CU-1), coaching et analyse des habitudes faits |
+| 4 | Assistant : estimation, coaching, menus | Brique `laraskel-llm` | **Fait**, sauf l'essai avec un vrai fournisseur |
 | 5 | Bilan, journal, régularité, import | Signalement connexion (léger) | À faire (dépend Lot 2, 3) |

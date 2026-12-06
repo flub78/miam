@@ -212,11 +212,22 @@ borne). La conversation vit dans la page, sans table : ce sont des données de s
 et les décisions à garder vont au journal de suivi (FR-47). Sans modèle branché, les
 deux cas d'usage refusent la demande (`ModeleBranche`).
 
+Les **menus** (`WeeklyMenuResource`) : un menu par semaine, repéré par son lundi ; ses
+repas (jour 1 à 7, moment, description, calories indicatives, repas libre unique et
+sans calories) se gèrent dans la page du menu. `PropositionMenu` demande au modèle une
+sortie structurée (contexte complet, saison, consignes) et **remplace** les repas du
+menu. La reprise d'un repas du menu (FR-55) ouvre « Nouveau repas » pré-rempli
+(moment, description, calories) : le journal reste alimenté par le seul formulaire de
+repas, le menu n'est pas modifié.
+
 *Écartés* : une page « Nouveau repas assisté » distincte (dupliquerait le formulaire,
 le budget et l'apprentissage du Lot 3) ; laisser au seul modèle l'usage de la table de
 référence (rien ne garantit qu'il la respecte) ; conserver les conversations en base
 (données de santé à protéger et à effacer, sans besoin exprimé) ; faire évoluer la
-brique pour un dialogue multi-messages natif (le gabarit suffit à ce volume).
+brique pour un dialogue multi-messages natif (le gabarit suffit à ce volume) ; créer le
+repas réel directement depuis le menu, sans formulaire (pas d'ajustement possible, et
+la logique d'enregistrement du Lot 3 serait dupliquée) ; ajouter la proposition de
+l'assistant aux repas existants plutôt que les remplacer (doublons de jours).
 
 **Mode dégradé.** Si le pont est indisponible, Miam l'affiche explicitement et laisse
 l'utilisateur saisir manuellement les calories d'un repas (jamais d'échec silencieux,
