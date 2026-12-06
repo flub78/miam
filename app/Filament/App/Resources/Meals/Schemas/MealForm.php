@@ -2,26 +2,36 @@
 
 namespace App\Filament\App\Resources\Meals\Schemas;
 
+use App\Assistant\EstimationRepas;
 use App\Models\Meal;
 use App\Models\MealItem;
 use App\Models\ReferenceFood;
 use App\Services\DailyBalance;
 use App\Services\Nombre;
+use App\Services\PhotoPrivee;
 use Carbon\CarbonImmutable;
+use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Laraskel\Llm\EchecLlm;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use WeakMap;
 
 /**
@@ -36,6 +46,31 @@ class MealForm
         return $schema
             ->columns(1)
             ->components([
+                Section::make('Description et photo')
+                    ->description('Décrivez le repas ou photographiez l\'assiette, puis demandez une estimation à l\'assistant ; vous pouvez aussi détailler les aliments vous-même.')
+                    ->columns(['default' => 1, 'md' => 2])
+                    ->schema([
+                        Textarea::make('description')
+                            ->label('Description')
+                            ->placeholder('Ex. : une assiette de spaghetti bolognaise, une salade verte, un yaourt nature')
+                            ->rows(3)
+                            ->maxLength(1000),
+                        FileUpload::make('photo_path')
+                            ->label('Photo')
+                            ->image()
+                            ->disk(Meal::DISQUE_PHOTOS)
+                            ->directory(fn (): string => Meal::dossierPhotos((int) Auth::id()))
+                            ->visibility('private')
+                            ->maxSize(10240)
+                            ->preventFilePathTampering(allowFilePathUsing: fn (string $file): bool => PhotoPrivee::estDans($file, Meal::dossierPhotos((int) Auth::id())))
+                            ->helperText('Visible de vous seul ; vous pouvez la retirer sans supprimer le repas.'),
+                        Actions::make([
+                            Action::make('estimer')
+                                ->label('Estimer avec l\'assistant')
+                                ->icon(Heroicon::OutlinedSparkles)
+                                ->action(fn (Get $get, Set $set) => self::estimer($get, $set)),
+                        ])->key('assistant')->columnSpanFull(),
+                    ]),
                 Section::make('Repas')
                     ->columns(['default' => 1, 'md' => 2])
                     ->schema([
@@ -62,10 +97,6 @@ class MealForm
                             ->placeholder('Ex. : repas amis, aéroclub')
                             ->helperText('Facultatif : regroupe les repas d\'un même contexte social.')
                             ->maxLength(60),
-                        Textarea::make('description')
-                            ->label('Description')
-                            ->rows(2)
-                            ->maxLength(1000),
                     ]),
                 Section::make('Aliments')
                     ->description('Facultatif. Une quantité en g, ml, pièce ou portion enrichit votre table de référence ; un aliment connu de la table est calculé à partir de la quantité.')
@@ -136,23 +167,84 @@ class MealForm
                             ->description(fn (Get $get, ?Meal $record, Component $livewire): ?string => self::detailBudget(self::budget($get, $record, $livewire)))
                             ->color(fn (Get $get, ?Meal $record, Component $livewire): string => self::couleurBudget(self::budget($get, $record, $livewire))),
                     ]),
-                Section::make('Photo et note')
+                Section::make('Note')
                     ->collapsible()
                     ->schema([
-                        FileUpload::make('photo_path')
-                            ->label('Photo')
-                            ->image()
-                            ->disk(Meal::DISQUE_PHOTOS)
-                            ->directory(fn (): string => Meal::dossierPhotos((int) Auth::id()))
-                            ->visibility('private')
-                            ->maxSize(10240)
-                            ->helperText('Visible de vous seul ; vous pouvez la retirer sans supprimer le repas.'),
                         Textarea::make('note')
                             ->label('Note')
                             ->rows(2)
                             ->maxLength(1000),
                     ]),
             ]);
+    }
+
+    /**
+     * Demande à l'assistant d'estimer le repas à partir de la description et de
+     * la photo, puis remplit les aliments et le total, que l'utilisateur peut
+     * corriger avant d'enregistrer. Assistant indisponible : message explicite,
+     * le formulaire reste utilisable à la main (mode dégradé).
+     */
+    private static function estimer(Get $get, Set $set): void
+    {
+        try {
+            $estimation = app(EstimationRepas::class)->estimer(
+                Auth::user() ?? throw new EchecLlm('Session expirée : reconnectez-vous pour utiliser l\'assistant.'),
+                $get('description'),
+                self::cheminPhoto($get('photo_path')),
+            );
+        } catch (EchecLlm $echec) {
+            Notification::make()
+                ->danger()
+                ->title('Estimation impossible')
+                ->body($echec->getMessage()."\nVous pouvez saisir les aliments ou le total vous-même et enregistrer le repas.")
+                ->persistent()
+                ->send();
+
+            return;
+        }
+
+        $set('items', collect($estimation->lignes)->mapWithKeys(fn (array $ligne): array => [(string) Str::uuid() => $ligne])->all());
+        $set('estimated_kcal', $estimation->kcalTotal);
+
+        Notification::make()
+            ->success()
+            ->title(sprintf('Estimation : %s kcal', Nombre::entier($estimation->kcalTotal)))
+            ->body(implode("\n", array_filter([
+                $estimation->remarque,
+                'Vérifiez les aliments et les quantités ci-dessous, retirez ou corrigez ce qui ne convient pas, puis enregistrez.',
+                $estimation->mention,
+            ])))
+            ->persistent()
+            ->send();
+    }
+
+    /**
+     * Chemin local de la photo du formulaire : fichier tout juste téléversé, ou
+     * photo déjà enregistrée du repas ; `null` sans photo.
+     */
+    /**
+     * Chemin absolu de la photo du formulaire : un envoi de la requête, ou une
+     * photo déjà stockée dans le dossier de l'utilisateur.
+     *
+     * @throws EchecLlm chemin hors du dossier de l'utilisateur (état substitué)
+     */
+    private static function cheminPhoto(mixed $etat): ?string
+    {
+        foreach (is_array($etat) ? $etat : [$etat] as $fichier) {
+            if ($fichier instanceof TemporaryUploadedFile) {
+                return $fichier->getRealPath() ?: null;
+            }
+
+            if (is_string($fichier) && $fichier !== '') {
+                if (! PhotoPrivee::estDans($fichier, Meal::dossierPhotos((int) Auth::id()))) {
+                    throw new EchecLlm('Photo non reconnue : retirez-la et joignez-la à nouveau.');
+                }
+
+                return Storage::disk(Meal::DISQUE_PHOTOS)->path($fichier);
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -168,32 +260,13 @@ class MealForm
         };
     }
 
-    /**
-     * Calories d'une ligne déduites de la table de référence, `null` si
-     * l'aliment est inconnu ou que la quantité ne permet pas le calcul.
-     */
-    public static function caloriesDeReference(string $libelle, float $quantite, string $unite): ?int
-    {
-        $entree = ReferenceFood::query()->where('normalized_label', ReferenceFood::normaliser($libelle))->first();
-
-        if ($entree === null || $quantite <= 0) {
-            return null;
-        }
-
-        if (in_array($unite, MealItem::UNITES_POUR_100, true)) {
-            return $entree->kcal_per_100 === null ? null : (int) round((float) $entree->kcal_per_100 * $quantite / 100);
-        }
-
-        return $entree->kcal_per_unit === null ? null : (int) round((float) $entree->kcal_per_unit * $quantite);
-    }
-
     private static function proposerLesCalories(Get $get, Set $set): void
     {
         $libelle = (string) $get('label');
         $quantite = (float) $get('quantity');
 
         if ($libelle !== '' && $quantite > 0 && blank($get('kcal'))) {
-            $kcal = self::caloriesDeReference($libelle, $quantite, (string) $get('unit'));
+            $kcal = ReferenceFood::caloriesPour($libelle, $quantite, (string) $get('unit'));
 
             if ($kcal !== null) {
                 $set('kcal', $kcal);

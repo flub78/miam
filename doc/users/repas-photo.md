@@ -1,0 +1,43 @@
+# Enregistrer un repas par photo
+
+L'assistant estime un repas à partir d'une photo de l'assiette, d'une description, ou
+des deux. Vous vérifiez et corrigez son estimation, puis vous enregistrez le repas en
+une seule fois.
+
+## Depuis le smartphone, au moment du repas
+
+1. **Alimentation → Repas → Nouveau repas**.
+2. Dans **Description et photo**, touchez **Parcourir** et prenez la photo de
+   l'assiette (ou choisissez-la dans la galerie). Ajoutez au besoin une description
+   (« sauce à part », « demi-portion de frites ») : elle aide l'assistant.
+3. Touchez **Estimer avec l'assistant**. Après quelques secondes, la liste des
+   **Aliments** se remplit : nom, quantité, unité et calories de chacun, et le total.
+   Un message indique ce qui rend l'estimation incertaine.
+4. Lisez le **budget restant ce jour-là** sous le total. Si le repas vous fait
+   dépasser, retirez un aliment (icône de corbeille) : le total et le budget se
+   recalculent.
+5. Corrigez ce qui est faux : un aliment mal reconnu (renommez-le), une quantité ou des
+   calories mal jugées.
+6. Choisissez le **Moment** et, au besoin, le **Contexte** (`repas amis`…), puis
+   **Créer**.
+
+Le repas apparaît dans la liste, et les graphiques de calories et le budget de la
+semaine en tiennent compte. Les aliments avec une quantité en g, ml, pièce ou portion
+enrichissent votre [table de référence](table-reference.md).
+
+## Ce que l'assistant sait de vous
+
+Pour un aliment déjà dans votre [table de référence](table-reference.md), l'assistant
+reprend votre valeur plutôt que la sienne : les calories sont recalculées à partir de
+la table et de la quantité. Corriger la table améliore donc les estimations suivantes.
+
+## Quand l'assistant ne répond pas
+
+Si l'assistant est indisponible (pas de réseau, service en panne, assistant non
+configuré sur le serveur), un message **Estimation impossible** en donne la raison.
+Rien n'est perdu : saisissez les aliments ou le total vous-même (voir
+[Repas](repas.md)) et enregistrez. L'estimation n'est pas refaite plus tard
+automatiquement.
+
+L'estimation est produite par un modèle de langage : elle peut se tromper, vérifiez-la
+avant d'enregistrer.

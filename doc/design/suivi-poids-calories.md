@@ -194,6 +194,50 @@ Miam apporte :
    - *proposer un menu de semaine* (FR-54) ;
    - *dialogue de coaching* texte + image (FR-46).
 
+Mise en œuvre (`app/Assistant`) : `AssistantContext` (volumes dans `config/miam.php`),
+prompts Blade versionnés `resources/views/prompts/` (`dieteticien`, `estimation-repas`),
+`EstimationRepas` (schéma de sortie, traduction en lignes de repas). L'estimation est
+une action du formulaire **Nouveau repas** du Lot 3 : elle remplit les aliments et le
+total, que l'utilisateur corrige ; l'enregistrement reste celui du Lot 3 (total
+recalculé, apprentissage de la table). Pour un aliment connu de la table, Miam
+recalcule ses calories à partir d'elle après la réponse (FR-25), en plus de la
+transmettre au modèle. Sans modèle branché (fournisseur « simulation » de la brique),
+l'estimation est refusée comme en mode dégradé plutôt que de proposer des aliments
+fictifs.
+
+Le **dialogue de coaching** (`Coaching`, page **Assistant**) envoie à chaque question
+le contexte complet dans les consignes système et les derniers échanges dans le
+message (la brique n'envoie qu'un message par appel ; `miam.assistant.echanges` les
+borne). La conversation vit dans la page, sans table : ce sont des données de santé,
+et les décisions à garder vont au journal de suivi (FR-47). Sans modèle branché, les
+deux cas d'usage refusent la demande (`ModeleBranche`).
+
+**Photos privées** (FR-5) : le navigateur peut substituer un chemin texte à l'état d'un
+champ de fichier. Les champs photo activent `preventFilePathTampering()` de Filament,
+limité au dossier de l'utilisateur (`PhotoPrivee`) ; le même contrôle précède tout envoi
+à l'assistant, et le modèle `Meal` refuse une photo hors du dossier de son propriétaire.
+La conversation de coaching est une propriété Livewire verrouillée, chaque message repris
+est tronqué (`miam.assistant.longueur_message`), et les appels sont limités par
+utilisateur dans la brique (`LARASKEL_LLM_LIMITE_MINUTE` / `_JOUR`).
+
+Les **menus** (`WeeklyMenuResource`) : un menu par semaine, repéré par son lundi ; ses
+repas (jour 1 à 7, moment, description, calories indicatives, repas libre unique et
+sans calories) se gèrent dans la page du menu. `PropositionMenu` demande au modèle une
+sortie structurée (contexte complet, saison, consignes ; plafond de jetons relevé par
+`jetonsMax()`, une semaine dépassant le défaut de la brique) et **remplace** les repas du
+menu. La reprise d'un repas du menu (FR-55) ouvre « Nouveau repas » pré-rempli
+(moment, description, calories) : le journal reste alimenté par le seul formulaire de
+repas, le menu n'est pas modifié.
+
+*Écartés* : une page « Nouveau repas assisté » distincte (dupliquerait le formulaire,
+le budget et l'apprentissage du Lot 3) ; laisser au seul modèle l'usage de la table de
+référence (rien ne garantit qu'il la respecte) ; conserver les conversations en base
+(données de santé à protéger et à effacer, sans besoin exprimé) ; faire évoluer la
+brique pour un dialogue multi-messages natif (le gabarit suffit à ce volume) ; créer le
+repas réel directement depuis le menu, sans formulaire (pas d'ajustement possible, et
+la logique d'enregistrement du Lot 3 serait dupliquée) ; ajouter la proposition de
+l'assistant aux repas existants plutôt que les remplacer (doublons de jours).
+
 **Mode dégradé.** Si le pont est indisponible, Miam l'affiche explicitement et laisse
 l'utilisateur saisir manuellement les calories d'un repas (jamais d'échec silencieux,
 `.ai/rules/app.md`). L'estimation par photo n'est pas rejouée en différé (§1).

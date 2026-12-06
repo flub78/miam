@@ -120,6 +120,22 @@ class User extends BaseUser
     }
 
     /**
+     * @return HasMany<WeeklyMenu, $this>
+     */
+    public function weeklyMenus(): HasMany
+    {
+        return $this->hasMany(WeeklyMenu::class);
+    }
+
+    /**
+     * @return HasOne<HabitAnalysis, $this>
+     */
+    public function habitAnalysis(): HasOne
+    {
+        return $this->hasOne(HabitAnalysis::class);
+    }
+
+    /**
      * @return HasMany<Meal, $this>
      */
     public function meals(): HasMany

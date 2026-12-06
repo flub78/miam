@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "784000d8e55ed0a326c5f93f161dcbb0",
+    "content-hash": "bd9188716353d87caecc84da4b0e183f",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -1858,6 +1858,51 @@
                 "laraskel",
                 "laravel",
                 "skeleton"
+            ],
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "flub78/laraskel-llm",
+            "version": "0.1.0",
+            "dist": {
+                "type": "path",
+                "url": "../laraskel/packages/llm",
+                "reference": "ee8f5a842d4819f4e1d1c9fa85476a70fb6e2f6a"
+            },
+            "require": {
+                "flub78/laraskel-core": "@dev",
+                "illuminate/database": "^13.0",
+                "illuminate/support": "^13.0",
+                "illuminate/view": "^13.0",
+                "php": "^8.3",
+                "prism-php/prism": "^0.103"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Laraskel\\Llm\\LlmServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Laraskel\\Llm\\": "src/",
+                    "Laraskel\\Llm\\Database\\Factories\\": "database/factories/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Laraskel — brique pont LLM : appels texte et image multi-fournisseur (Prism), gabarits de prompt, sortie structurée, journalisation des échanges et estimation des coûts.",
+            "keywords": [
+                "ai",
+                "laraskel",
+                "laravel",
+                "llm",
+                "prism"
             ],
             "transport-options": {
                 "relative": true
@@ -5064,6 +5109,85 @@
                 "source": "https://github.com/antonioribeiro/google2fa-qrcode/tree/v4.0.0"
             },
             "time": "2026-05-08T19:24:44+00:00"
+        },
+        {
+            "name": "prism-php/prism",
+            "version": "v0.103.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/prism-php/prism.git",
+                "reference": "385022b5e0fec9be49a5b8e4a468fdafaa8f1267"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/prism-php/prism/zipball/385022b5e0fec9be49a5b8e4a468fdafaa8f1267",
+                "reference": "385022b5e0fec9be49a5b8e4a468fdafaa8f1267",
+                "shasum": ""
+            },
+            "require": {
+                "ext-fileinfo": "*",
+                "laravel/framework": "^12.61.1|^13.12.0",
+                "php": "^8.2"
+            },
+            "require-dev": {
+                "brianium/paratest": "^7.8.4",
+                "laravel/mcp": "^0.6.0",
+                "laravel/pint": "^1.14",
+                "mockery/mockery": "^1.6",
+                "orchestra/testbench": "^10|^11",
+                "pestphp/pest": "^3.0|^4.0",
+                "pestphp/pest-plugin-arch": "^3.0|^4.0",
+                "pestphp/pest-plugin-laravel": "^3.0|^4.0",
+                "phpstan/extension-installer": "^1.3",
+                "phpstan/phpdoc-parser": "^2.0",
+                "phpstan/phpstan": "2.1.34",
+                "phpstan/phpstan-deprecation-rules": "^2.0",
+                "projektgopher/whisky": "^0.7.0",
+                "rector/rector": "2.3.3",
+                "spatie/laravel-ray": "^1.39",
+                "symplify/rule-doc-generator-contracts": "^11.2"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "aliases": {
+                        "PrismServer": "Prism\\Prism\\Facades\\PrismServer"
+                    },
+                    "providers": [
+                        "Prism\\Prism\\PrismServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "files": [
+                    "src/helpers.php"
+                ],
+                "psr-4": {
+                    "Prism\\Prism\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "TJ Miller",
+                    "email": "hello@echolabs.dev"
+                }
+            ],
+            "description": "A powerful Laravel package for integrating Large Language Models (LLMs) into your applications.",
+            "support": {
+                "issues": "https://github.com/prism-php/prism/issues",
+                "source": "https://github.com/prism-php/prism/tree/v0.103.0"
+            },
+            "funding": [
+                {
+                    "url": "https://github.com/sixlive",
+                    "type": "github"
+                }
+            ],
+            "time": "2026-11-07T23:15:09+00:00"
         },
         {
             "name": "psr/clock",
@@ -12801,6 +12925,7 @@
         "flub78/laraskel-charts": 20,
         "flub78/laraskel-core": 20,
         "flub78/laraskel-dev": 20,
+        "flub78/laraskel-llm": 20,
         "flub78/laraskel-users": 20
     },
     "prefer-stable": true,

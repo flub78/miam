@@ -31,9 +31,12 @@ quantité, l'unité (g, ml, pièce, portion) et les calories.
 - un aliment saisi avec une quantité précise enrichit votre table de référence (voir
   [Comment la table s'enrichit](table-reference.md#comment-la-table-senrichit)).
 
+Pour faire estimer le repas par l'assistant à partir d'une photo ou d'une description,
+voir [Repas par photo](repas-photo.md).
+
 ## Ajouter ou retirer une photo
 
-Dans **Photo et note**, déposez une photo (10 Mo au plus). Elle n'est visible que de
+Dans **Description et photo**, déposez une photo (10 Mo au plus). Elle n'est visible que de
 vous.
 
 Pour la retirer sans supprimer le repas : **Retirer la photo** sur la ligne du repas

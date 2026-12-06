@@ -102,9 +102,11 @@ class HabitAnalysis {
 
 class WeeklyMenu {
   week_start
+  note
 }
 
 class MenuItem {
+  day
   moment
   description
   indicative_kcal

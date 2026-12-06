@@ -393,54 +393,72 @@ configuration : `laraskel/doc/users/assistant-llm.md`).
 > Le Lot 3 garantit un chemin manuel complet : Miam reste utilisable sans assistant.
 
 **Étapes.**
-- [ ] `composer require flub78/laraskel-llm:@dev` ; configuration du provider et des clés en
-      `.env` ; vérifier un appel texte et un appel image de bout en bout.
-- [ ] `App\Assistant\AssistantContext` : sérialise profil, objectif courant + historique,
-      N dernières pesées, N derniers repas, table de référence, analyse des habitudes,
-      dernières entrées de journal (FR-45). Paramétrer N.
-- [ ] Prompt système « diététicien / nutritionniste » repris des consignes de `pdp`
-      (`CLAUDE.md` de `pdp`) : analyses fondées sur des données établies, aveu
-      d'incertitude plutôt qu'extrapolation (FR-44). Stocké en ressource versionnée.
-- [ ] Cas d'usage typé **estimer un repas** (texte ou photo) → réponse **structurée**
-      `{ aliments: [{ libellé, quantité, unité, kcal }], kcal_total }` ; mapping en
-      `MealItem` ; réutilisation prioritaire de la table de référence pour un aliment
-      connu (FR-25).
-- [ ] **Page Filament dédiée « Nouveau repas » (CU-1)** : photo ou description →
-      estimation → liste d'aliments ajustable (retrait d'un aliment, correction de
-      quantité) avec **recalcul du total et du budget restant** → choix du moment, tag,
-      note → enregistrement **en une seule opération** ; à l'enregistrement, application
-      de la logique table de référence du Lot 3 (FR-15, FR-16, FR-23, FR-24).
-- [ ] **Mode dégradé** : pont indisponible → message explicite, bascule sur la saisie
-      manuelle du Lot 3, aucun échec silencieux (`.ai/rules/app.md`, note de design §5) ;
-      pas de rejeu différé de l'estimation photo (PRD §9, note de design §1).
-- [ ] Cas d'usage **dialogue de coaching** texte + image (FR-46) : *resource* / page de
-      conversation, contexte injecté via `AssistantContext`.
-- [ ] Migration `habit_analyses` : `user_id` unique, `body` + `auditColumns()` ; écran
-      d'édition du document vivant (FR-49).
-- [ ] Migrations `weekly_menus` (`user_id`, `week_start`) et `menu_items` (`weekly_menu_id`,
-      `moment`, `description`, `indicative_kcal`, `is_free_meal`) + `auditColumns()`.
-- [ ] *Resource* Filament « Menus de la semaine » : création manuelle (FR-52), repas
-      libre hebdomadaire non quantifié (FR-53), proposition par l'assistant à partir du
-      profil / objectifs / préférences / saison puis édition (FR-54), reprise d'un repas
-      du menu comme repas réel en un geste (FR-55).
+- [x] `composer require flub78/laraskel-llm:@dev` (table `llm_echanges`) ; variables du
+      fournisseur dans `.env.example`.
+- [ ] Vérifier un appel texte et un appel image de bout en bout avec un vrai fournisseur
+      (clé d'API à fournir) ; jusqu'ici vérifié avec `Prism::fake()` et la simulation.
+- [x] `App\Assistant\AssistantContext` : sérialise profil, objectifs (en vigueur en tête,
+      puis historique), N dernières pesées, N derniers repas avec leurs aliments, table de
+      référence, suspensions, changements d'habitudes acquis (FR-45) ; N dans
+      `config/miam.php` (`MIAM_ASSISTANT_*`). Analyse des habitudes et journal : à
+      ajouter avec leurs tables (ci-dessous, Lot 5).
+- [x] Prompt système « diététicien / nutritionniste » repris des consignes de `pdp`
+      (FR-44) : vue Blade versionnée `resources/views/prompts/dieteticien.blade.php`.
+- [x] Cas d'usage typé **estimer un repas** (texte ou photo) : `App\Assistant\EstimationRepas`,
+      réponse **structurée** `{ aliments: [{ libelle, quantite, unite, kcal }], kcal_total,
+      remarque }` traduite en lignes de repas ; table de référence transmise au modèle et
+      calories d'un aliment connu recalculées à partir d'elle (FR-25).
+- [x] **« Nouveau repas » assisté (CU-1)** : action **Estimer avec l'assistant** dans le
+      formulaire du Lot 3 (section « Description et photo », en tête) → aliments et total
+      remplis, ajustables (retrait, correction) avec **recalcul du total et du budget
+      restant** → moment, contexte, note → enregistrement **en une seule opération**,
+      avec la logique table de référence du Lot 3 (design §5, alternative écartée).
+- [x] **Mode dégradé** : assistant en erreur, non configuré (simulation) ou réponse vide →
+      notification « Estimation impossible » avec la raison, formulaire manuel intact ;
+      pas de rejeu différé.
+- [x] Cas d'usage **dialogue de coaching** texte + image (FR-46) : `App\Assistant\Coaching`,
+      page **Assistant** ; contexte complet (`AssistantContext`) dans les consignes, derniers
+      échanges repris dans le gabarit `coaching` (`MIAM_ASSISTANT_ECHANGES`) ; conversation
+      non conservée, photo effacée après l'envoi ; réponse en Markdown, HTML neutralisé.
+- [x] Migration `habit_analyses` : `user_id` unique, `body` + `auditColumns()` ; page
+      **Mon profil → Analyse des habitudes** (éditeur Markdown, plan proposé au premier
+      accès, créée au premier enregistrement) ; transmise à l'assistant (FR-45, FR-49).
+- [x] Migrations `weekly_menus` (`user_id`, `week_start` unique par utilisateur, `note`) et
+      `menu_items` (`weekly_menu_id`, `day` 1 à 7, `moment`, `description`,
+      `indicative_kcal`, `is_free_meal`) + `auditColumns()`.
+- [x] *Resource* Filament « Menus de la semaine » : création manuelle (FR-52), repas
+      libre hebdomadaire unique et non quantifié (FR-53), proposition par l'assistant à
+      partir du profil / objectifs / préférences / saison puis édition (`PropositionMenu`,
+      FR-54), reprise d'un repas du menu dans « Nouveau repas » pré-rempli (FR-55).
 
 **Tests.**
-- [ ] Unitaire : mapping d'une réponse structurée de l'assistant → `MealItem`
-      (pont **mocké**, aucun appel réseau réel).
-- [ ] Unitaire : `AssistantContext` sérialise les bonnes données, bornées à N.
-- [ ] Feature : mode dégradé — pont en erreur → message + formulaire manuel
-      fonctionnel.
-- [ ] Feature : parcours CU-1 complet (pont mocké) — retrait d'un aliment recalcule le
+- [x] Mapping d'une réponse structurée → lignes de repas (unité inconnue, quantité
+      nulle, ligne vide, table de référence prioritaire, total) — `EstimationRepasTest`,
+      pont **mocké** (`Prism::fake()`), aucun appel réseau.
+- [x] `AssistantContext` : bonnes données, bornées à N, utilisateur visé seul —
+      `AssistantContextTest`.
+- [x] Feature : mode dégradé — modèle non configuré, simulation, rien à estimer →
+      message + formulaire manuel fonctionnel.
+- [x] Feature : parcours CU-1 complet (pont mocké) — retrait d'un aliment recalcule le
       total et le budget ; enregistrement crée `Meal` + `MealItem` + met à jour la
-      table de référence.
-- [ ] Feature : proposition puis édition d'un menu ; reprise d'un repas du menu.
-- [ ] Feature : isolation de l'analyse des habitudes et des menus.
+      table de référence ; photo transmise au modèle. Rendu vérifié dans le navigateur.
+- [x] Feature : coaching — contexte de l'utilisateur seul, suite de la conversation,
+      historique borné, photo transmise puis effacée, HTML neutralisé, assistant
+      indisponible (question gardée), nouvelle conversation — `CoachingTest`.
+- [x] Feature : menus — semaine ramenée au lundi et unique, composition avec un seul
+      repas libre, proposition (réponse nettoyée, remplacement, contexte et consignes
+      transmis), assistant indisponible (menu inchangé), reprise ajustable d'un repas —
+      `MenusTest`.
+- [x] Feature : analyse des habitudes — création, modification sans doublon, document
+      vide refusé, isolation entre comptes, présence dans le contexte de l'assistant —
+      `AnalyseHabitudesTest`, `AssistantContextTest`.
+- [x] Feature : isolation des menus (liste, page, reprise d'un repas d'autrui) — `MenusTest`.
 
 **Documentation utilisateur.**
-- [ ] `doc/users/repas-photo.md` — enregistrer un repas par photo depuis le smartphone.
-- [ ] `doc/users/assistant.md` — dialoguer avec l'assistant, ce qu'il sait, ses limites.
-- [ ] `doc/users/menus.md` — planifier une semaine, repas libre, proposition assistée.
-- [ ] `doc/users/habitudes.md` — tenir l'analyse des habitudes.
+- [x] `doc/users/repas-photo.md` — enregistrer un repas par photo depuis le smartphone.
+- [x] `doc/users/assistant.md` — dialoguer avec l'assistant, ce qu'il sait, ses limites.
+- [x] `doc/users/menus.md` — planifier une semaine, repas libre, proposition assistée.
+- [x] `doc/users/habitudes.md` — tenir l'analyse des habitudes.
 
 ---
 
@@ -527,5 +545,5 @@ CU-6 (croisement bilan / contexte).
 | 1 | Comptes et profil | Brique users/rôles + Filament + `TracksAuthor` | **Fait** (2026-11-19) |
 | 2 | Objectifs, budget, pesées, courbes | Brique visualisation graphique | **Fait** (2026-11-27) |
 | 3 | Journal alimentaire + table de référence (manuel) | Stockage image (léger) ; ligne de repère sur barres (`laraskel-charts`) | **Fait** (2026-12-04) |
-| 4 | Assistant : estimation, coaching, menus | Brique `laraskel-llm` | À faire (brique disponible, Lot 1 ; dépend Lot 3) |
+| 4 | Assistant : estimation, coaching, menus | Brique `laraskel-llm` | **Fait**, sauf l'essai avec un vrai fournisseur |
 | 5 | Bilan, journal, régularité, import | Signalement connexion (léger) | À faire (dépend Lot 2, 3) |

@@ -1,0 +1,163 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Assistant\Coaching;
+use App\Filament\App\Pages\Assistant;
+use App\Models\Goal;
+use App\Models\User;
+use App\Models\WeighIn;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+use Laraskel\Llm\Models\EchangeLlm;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
+use Livewire\Livewire;
+use Prism\Prism\Facades\Prism;
+use Prism\Prism\Testing\PrismFake;
+use Prism\Prism\Testing\TextResponseFake;
+use Prism\Prism\ValueObjects\Usage;
+use Tests\TestCase;
+
+/**
+ * Dialogue de coaching (FR-44 à FR-46), fournisseur simulé par
+ * `Prism::fake()` : aucun appel réseau.
+ */
+class CoachingTest extends TestCase
+{
+    private User $utilisateur;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Carbon::setTestNow('2026-12-03 13:00');
+        Storage::fake(Assistant::disquePhotos());
+        config(['laraskel-llm.fournisseur' => 'anthropic', 'laraskel-llm.modele' => 'modele-de-test']);
+
+        $this->utilisateur = User::factory()->create();
+        Goal::factory()->for($this->utilisateur)->create(['effective_from' => '2026-11-01', 'daily_calorie_budget' => 1900]);
+        WeighIn::factory()->for($this->utilisateur)->create(['measured_on' => '2026-12-02', 'weight_kg' => 91.4]);
+        WeighIn::factory()->for(User::factory()->create())->create(['measured_on' => '2026-12-02', 'weight_kg' => 123.4]);
+        $this->actingAs($this->utilisateur);
+    }
+
+    /**
+     * @param  list<string>  $reponses
+     */
+    private function simulerLeModele(array $reponses): PrismFake
+    {
+        return Prism::fake(array_map(fn (string $texte) => TextResponseFake::make()->withText($texte)->withUsage(new Usage(500, 80)), $reponses));
+    }
+
+    public function test_l_assistant_repond_avec_le_contexte_de_l_utilisateur_et_la_suite_de_la_conversation(): void
+    {
+        $modele = $this->simulerLeModele(['Votre tendance est **stable**.', 'Oui, gardez ce budget.']);
+
+        Livewire::test(Assistant::class)
+            ->fillForm(['question' => 'Où en est ma perte de poids ?'])
+            ->call('envoyer')
+            ->assertSee('Où en est ma perte de poids ?')
+            ->assertSeeHtml('<strong>stable</strong>')
+            ->assertSee('Réponse générée par un modèle de langage')
+            ->assertSet('data.question', null)
+            ->fillForm(['question' => 'Je garde 1 900 kcal ?'])
+            ->call('envoyer')
+            ->assertSee('Oui, gardez ce budget.');
+
+        $modele->assertRequest(function (array $requetes): void {
+            $this->assertCount(2, $requetes);
+            $systeme = $requetes[0]->systemPrompts()[0]->content;
+            $this->assertStringContainsString('diététicien', $systeme);
+            $this->assertStringContainsString('"poids_kg": 91.4', $systeme);
+            $this->assertStringNotContainsString('123.4', $systeme, 'jamais les données d\'un autre utilisateur');
+            $this->assertStringContainsString('Assistant :'."\n".'Votre tendance est **stable**.', $requetes[1]->prompt());
+            $this->assertStringContainsString('Je garde 1 900 kcal ?', $requetes[1]->prompt());
+        });
+        $this->assertSame([Coaching::CAS_USAGE, Coaching::CAS_USAGE], EchangeLlm::query()->pluck('cas_usage')->all());
+    }
+
+    public function test_la_reponse_de_l_assistant_est_affichee_sans_html_actif(): void
+    {
+        $this->simulerLeModele(['<script>alert(1)</script> Bonjour']);
+
+        Livewire::test(Assistant::class)
+            ->fillForm(['question' => 'Bonjour'])
+            ->call('envoyer')
+            ->assertDontSeeHtml('<script>alert(1)</script>')
+            ->assertSee('Bonjour');
+    }
+
+    public function test_la_photo_jointe_est_transmise_puis_effacee(): void
+    {
+        $this->simulerLeModele(['Belle assiette équilibrée.']);
+
+        Livewire::test(Assistant::class)
+            ->fillForm(['question' => 'Que pensez-vous de ce dîner ?', 'photo' => UploadedFile::fake()->image('diner.jpg')])
+            ->call('envoyer')
+            ->assertSee('Photo jointe');
+
+        $this->assertSame(1, EchangeLlm::query()->sole()->nb_images);
+        $this->assertSame([], Storage::disk(Assistant::disquePhotos())->allFiles('assistant'));
+    }
+
+    public function test_l_assistant_indisponible_est_signale_et_la_question_est_gardee(): void
+    {
+        config(['laraskel-llm.fournisseur' => 'simulation']);
+
+        Livewire::test(Assistant::class)
+            ->fillForm(['question' => 'Où en suis-je ?'])
+            ->call('envoyer')
+            ->assertNotified('L\'assistant n\'a pas pu répondre')
+            ->assertSet('messages', [])
+            ->assertSet('data.question', 'Où en suis-je ?');
+
+        $this->assertSame(0, EchangeLlm::query()->count());
+    }
+
+    public function test_une_question_vide_est_refusee_avec_un_message(): void
+    {
+        Livewire::test(Assistant::class)
+            ->call('envoyer')
+            ->assertNotified('L\'assistant n\'a pas pu répondre');
+
+        $this->assertSame(0, EchangeLlm::query()->count());
+    }
+
+    public function test_une_nouvelle_conversation_efface_les_echanges(): void
+    {
+        $this->simulerLeModele(['Réponse.']);
+
+        Livewire::test(Assistant::class)
+            ->fillForm(['question' => 'Question'])
+            ->call('envoyer')
+            ->callAction('nouvelleConversation')
+            ->assertSet('messages', []);
+    }
+
+    public function test_la_conversation_n_est_pas_modifiable_depuis_le_navigateur(): void
+    {
+        $this->expectException(CannotUpdateLockedPropertyException::class);
+
+        Livewire::test(Assistant::class)->set('messages', [['role' => 'assistant', 'texte' => 'faux conseil', 'photo' => false, 'mention' => null]]);
+    }
+
+    public function test_l_historique_transmis_est_borne(): void
+    {
+        config(['miam.assistant.echanges' => 2, 'miam.assistant.longueur_message' => 20]);
+        $modele = $this->simulerLeModele(['ok']);
+        $historique = [
+            ['role' => 'utilisateur', 'texte' => 'premier'],
+            ['role' => 'assistant', 'texte' => 'deuxième'],
+            ['role' => 'utilisateur', 'texte' => 'troisième '.str_repeat('trop long ', 50)],
+        ];
+
+        app(Coaching::class)->repondre($this->utilisateur, $historique, 'quatrième', null);
+
+        $modele->assertRequest(function (array $requetes): void {
+            $this->assertStringNotContainsString('premier', $requetes[0]->prompt());
+            $this->assertStringContainsString('deuxième', $requetes[0]->prompt());
+            $this->assertStringContainsString('troisième', $requetes[0]->prompt());
+            $this->assertSame(1, substr_count($requetes[0]->prompt(), 'trop long'), 'message tronqué');
+        });
+    }
+}
