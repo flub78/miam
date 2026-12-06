@@ -416,8 +416,10 @@ configuration : `laraskel/doc/users/assistant-llm.md`).
 - [x] **Mode dégradé** : assistant en erreur, non configuré (simulation) ou réponse vide →
       notification « Estimation impossible » avec la raison, formulaire manuel intact ;
       pas de rejeu différé.
-- [ ] Cas d'usage **dialogue de coaching** texte + image (FR-46) : *resource* / page de
-      conversation, contexte injecté via `AssistantContext`.
+- [x] Cas d'usage **dialogue de coaching** texte + image (FR-46) : `App\Assistant\Coaching`,
+      page **Assistant** ; contexte complet (`AssistantContext`) dans les consignes, derniers
+      échanges repris dans le gabarit `coaching` (`MIAM_ASSISTANT_ECHANGES`) ; conversation
+      non conservée, photo effacée après l'envoi ; réponse en Markdown, HTML neutralisé.
 - [ ] Migration `habit_analyses` : `user_id` unique, `body` + `auditColumns()` ; écran
       d'édition du document vivant (FR-49).
 - [ ] Migrations `weekly_menus` (`user_id`, `week_start`) et `menu_items` (`weekly_menu_id`,
@@ -438,12 +440,15 @@ configuration : `laraskel/doc/users/assistant-llm.md`).
 - [x] Feature : parcours CU-1 complet (pont mocké) — retrait d'un aliment recalcule le
       total et le budget ; enregistrement crée `Meal` + `MealItem` + met à jour la
       table de référence ; photo transmise au modèle. Rendu vérifié dans le navigateur.
+- [x] Feature : coaching — contexte de l'utilisateur seul, suite de la conversation,
+      historique borné, photo transmise puis effacée, HTML neutralisé, assistant
+      indisponible (question gardée), nouvelle conversation — `CoachingTest`.
 - [ ] Feature : proposition puis édition d'un menu ; reprise d'un repas du menu.
 - [ ] Feature : isolation de l'analyse des habitudes et des menus.
 
 **Documentation utilisateur.**
 - [x] `doc/users/repas-photo.md` — enregistrer un repas par photo depuis le smartphone.
-- [ ] `doc/users/assistant.md` — dialoguer avec l'assistant, ce qu'il sait, ses limites.
+- [x] `doc/users/assistant.md` — dialoguer avec l'assistant, ce qu'il sait, ses limites.
 - [ ] `doc/users/menus.md` — planifier une semaine, repas libre, proposition assistée.
 - [ ] `doc/users/habitudes.md` — tenir l'analyse des habitudes.
 
@@ -532,5 +537,5 @@ CU-6 (croisement bilan / contexte).
 | 1 | Comptes et profil | Brique users/rôles + Filament + `TracksAuthor` | **Fait** (2026-11-19) |
 | 2 | Objectifs, budget, pesées, courbes | Brique visualisation graphique | **Fait** (2026-11-27) |
 | 3 | Journal alimentaire + table de référence (manuel) | Stockage image (léger) ; ligne de repère sur barres (`laraskel-charts`) | **Fait** (2026-12-04) |
-| 4 | Assistant : estimation, coaching, menus | Brique `laraskel-llm` | **En cours** : estimation des repas (CU-1) faite |
+| 4 | Assistant : estimation, coaching, menus | Brique `laraskel-llm` | **En cours** : estimation des repas (CU-1) et coaching faits |
 | 5 | Bilan, journal, régularité, import | Signalement connexion (léger) | À faire (dépend Lot 2, 3) |

@@ -44,9 +44,7 @@ final class EstimationRepas
         }
 
         // une réponse simulée remplirait le repas d'aliments fictifs : mieux vaut le dire
-        if ($this->assistant->estSimule()) {
-            throw new EchecLlm('L\'assistant n\'est pas configuré sur ce serveur (aucun modèle de langage branché) : l\'administrateur doit renseigner LARASKEL_LLM_FOURNISSEUR, LARASKEL_LLM_MODELE et la clé d\'API du fournisseur.');
-        }
+        ModeleBranche::verifier($this->assistant);
 
         $requete = $this->assistant->pour(self::CAS_USAGE)
             ->systeme('dieteticien')

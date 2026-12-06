@@ -205,9 +205,18 @@ transmettre au modèle. Sans modèle branché (fournisseur « simulation » de l
 l'estimation est refusée comme en mode dégradé plutôt que de proposer des aliments
 fictifs.
 
+Le **dialogue de coaching** (`Coaching`, page **Assistant**) envoie à chaque question
+le contexte complet dans les consignes système et les derniers échanges dans le
+message (la brique n'envoie qu'un message par appel ; `miam.assistant.echanges` les
+borne). La conversation vit dans la page, sans table : ce sont des données de santé,
+et les décisions à garder vont au journal de suivi (FR-47). Sans modèle branché, les
+deux cas d'usage refusent la demande (`ModeleBranche`).
+
 *Écartés* : une page « Nouveau repas assisté » distincte (dupliquerait le formulaire,
 le budget et l'apprentissage du Lot 3) ; laisser au seul modèle l'usage de la table de
-référence (rien ne garantit qu'il la respecte).
+référence (rien ne garantit qu'il la respecte) ; conserver les conversations en base
+(données de santé à protéger et à effacer, sans besoin exprimé) ; faire évoluer la
+brique pour un dialogue multi-messages natif (le gabarit suffit à ce volume).
 
 **Mode dégradé.** Si le pont est indisponible, Miam l'affiche explicitement et laisse
 l'utilisateur saisir manuellement les calories d'un repas (jamais d'échec silencieux,
