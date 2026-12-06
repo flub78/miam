@@ -1,8 +1,8 @@
-# Note de design — Suivi de poids et de calories (miam)
+# Note de design — Suivi de poids et de calories (Miam)
 
 - **Statut** : vivant
 - **Date** : 2026-09-01
-- **Périmètre** : application `miam` (v1 / MVP)
+- **Périmètre** : application Miam (v1 / MVP)
 - **PRD lié** : [suivi-poids-calories.md](../prds/suivi-poids-calories.md)
 - **Documents liés** : Laraskel — `doc/design/distribution-packages.md` (consommation des
   briques), `doc/design/socle-auth-roles.md` (auth/rôles/audit), `doc/prds/interface-llm.md`,
@@ -31,7 +31,7 @@ code.
 
 ## 2. Briques Laraskel consommées
 
-| Brique | Rôle dans miam | État |
+| Brique | Rôle dans Miam | État |
 |---|---|---|
 | `laraskel-core` | Macros de schéma `auditColumns()`, conventions | **Consommée** (path repository) |
 | `laraskel-users` | Comptes créés par l'administrateur, rôles plats `admin` / `user`, désactivation/réactivation, réinitialisation de mot de passe, panel d'administration Filament (FR-1, FR-2) | **Consommée** (Lot 1) → §2.1 |
@@ -41,11 +41,11 @@ code.
 
 ### 2.1 La brique utilisateurs/rôles
 
-miam n'a aucune fonction utile sans comptes. Laraskel a extrait cette brique en package
+Miam n'a aucune fonction utile sans comptes. Laraskel a extrait cette brique en package
 dédié `flub78/laraskel-users` (Fortify + `spatie/laravel-permission` + modèle `User` +
 panel d'administration Filament, cf. `socle-auth-roles.md`).
 
-**Retenu.** miam la `require` et **étend `User` par composition** (`class User extends
+**Retenu.** Miam la `require` et **étend `User` par composition** (`class User extends
 Laraskel\Users\Models\User`) pour y accrocher les relations du domaine (§3), le rôle
 `user` par défaut et l'accès au panel utilisateur (tout compte actif).
 
@@ -59,9 +59,9 @@ pour un compte désactivé.
 
 | Option | Raison de l'écart |
 |---|---|
-| Recoder l'authentification et les rôles dans miam | Duplique ce que le socle doit fournir ; contraire à la raison d'être de Laraskel. |
-| Copier les fichiers de la brique depuis `laraskel/app/` vers miam | Rompt la propagation des mises à jour (cf. `distribution-packages.md`). |
-| Démarrer miam avant l'extraction, avec un `User` maison provisoire | Migration douloureuse ensuite (FK `created_by`/`updated_by`, `spatie` déjà câblés sur un autre modèle). |
+| Recoder l'authentification et les rôles dans Miam | Duplique ce que le socle doit fournir ; contraire à la raison d'être de Laraskel. |
+| Copier les fichiers de la brique depuis `laraskel/app/` vers Miam | Rompt la propagation des mises à jour (cf. `distribution-packages.md`). |
+| Démarrer Miam avant l'extraction, avec un `User` maison provisoire | Migration douloureuse ensuite (FK `created_by`/`updated_by`, `spatie` déjà câblés sur un autre modèle). |
 
 ## 3. Schéma de données
 
@@ -171,10 +171,10 @@ portée par une énumération `ActivityLevel` ; le profil stocke le niveau, pas 
 ## 5. Frontière avec l'assistant (LLM)
 
 Toute interaction avec un modèle passe par la brique **`laraskel-llm`** (Prism) : appels
-multi-provider, prompts internes, journalisation, coûts. miam **ne parle jamais
+multi-provider, prompts internes, journalisation, coûts. Miam **ne parle jamais
 directement à un fournisseur**.
 
-miam apporte :
+Miam apporte :
 
 1. **Un constructeur de contexte** (`AssistantContext`) : sérialise profil, objectif
    courant + historique, N dernières pesées, N derniers repas, table de référence,
@@ -184,12 +184,12 @@ miam apporte :
    qu'extrapolation (FR-44).
 3. **Des cas d'usage typés** :
    - *estimer un repas* (texte ou photo) → réponse **structurée**
-     `{ aliments: [{ libellé, quantité, unité, kcal }], kcal_total }` que miam mappe en
+     `{ aliments: [{ libellé, quantité, unité, kcal }], kcal_total }` que Miam mappe en
      `MealItem` ; l'utilisateur corrige avant enregistrement (FR-15, FR-16) ;
    - *proposer un menu de semaine* (FR-54) ;
    - *dialogue de coaching* texte + image (FR-46).
 
-**Mode dégradé.** Si le pont est indisponible, miam l'affiche explicitement et laisse
+**Mode dégradé.** Si le pont est indisponible, Miam l'affiche explicitement et laisse
 l'utilisateur saisir manuellement les calories d'un repas (jamais d'échec silencieux,
 `.ai/rules/app.md`). L'estimation par photo n'est pas rejouée en différé (§1).
 
@@ -197,7 +197,7 @@ l'utilisateur saisir manuellement les calories d'un repas (jamais d'échec silen
 
 ![Composants](diagrams/miam-composants.png)
 
-**Retenu.** miam est une **application Filament** : un panel d'administration (fourni par
+**Retenu.** Miam est une **application Filament** : un panel d'administration (fourni par
 la brique utilisateurs/rôles) et un **panel utilisateur** pour le suivi. Les écrans
 courants (objectifs, pesées, repas, table de référence, bilans, menus, journal) sont des
 *resources* Filament, le profil (une ligne par utilisateur) une page d'édition ; le parcours de saisie d'un repas depuis le smartphone
@@ -211,7 +211,7 @@ Filament ». Un seul système d'IHM à maintenir.
 
 Responsabilités :
 
-- **miam** : le domaine (entités du §3), les calculs (§4), la construction du contexte
+- **Miam** : le domaine (entités du §3), les calculs (§4), la construction du contexte
   et des prompts de l'assistant (§5), l'import, les écrans et parcours.
 - **Briques Laraskel** : authentification, rôles, audit, rendu des graphiques, appels
   LLM.

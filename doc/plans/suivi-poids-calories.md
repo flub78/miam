@@ -1,4 +1,4 @@
-# Plan d'implémentation — Suivi de poids et de calories (miam)
+# Plan d'implémentation — Suivi de poids et de calories (Miam)
 
 - **Statut** : vivant
 - **Date** : 2026-09-02
@@ -14,9 +14,9 @@ sans document de synthèse à côté (`.ai/rules/doc.md`).
 
 ---
 
-## 1. Principe : miam avance au rythme de Laraskel
+## 1. Principe : Miam avance au rythme de Laraskel
 
-miam ne recode aucune brique transverse : elle les `require` en packages Composer et les
+Miam ne recode aucune brique transverse : elle les `require` en packages Composer et les
 étend **par composition** (note de design §2, guide de l'application dérivée). Plusieurs
 lots sont donc **bloqués tant que la brique correspondante n'est pas extraite de
 `laraskel` en package consommable**. Un lot n'est *validable* que lorsque ses prérequis
@@ -33,11 +33,11 @@ développement du socle.
 | `laraskel-core` (macros d'audit, conventions, page de santé) | tous les lots | **Disponible**, consommée en path repository | — |
 | Trait `TracksAuthor` (`created_by` / `updated_by` depuis `Auth::id()`) | Lot 1 → 5 | **Disponible** : `Laraskel\Users\Models\Concerns\TracksAuthor` (brique `laraskel-users`) | — |
 | **Gestion utilisateurs + rôles** (Fortify, `spatie/permission`, modèle `User` extensible, panel Filament d'administration, cycle de vie des comptes) | Lot 1 | **Disponible** : package dédié `flub78/laraskel-users` (`laraskel/doc/plans/socle-auth-roles.md`) | — |
-| Socle Filament (panels, installation, thème charte) | Lot 1 → 5 | **Tranché** : Filament et le panel d'administration viennent de la brique users ; le **panel utilisateur** est créé dans miam (la brique n'en fournit pas) | — |
+| Socle Filament (panels, installation, thème charte) | Lot 1 → 5 | **Tranché** : Filament et le panel d'administration viennent de la brique users ; le **panel utilisateur** est créé dans Miam (la brique n'en fournit pas) | — |
 | **Visualisation graphique** (widgets de graphiques Filament / Chart.js, sélecteur de période) | Lot 2 | **Disponible** (Lots 1 et 2) : `flub78/laraskel-charts` (`laraskel/doc/plans/brique-graphiques.md`) — bandes de zones, unité dans l'infobulle, rafraîchissement après écriture | — |
 | **Stockage d'image** — disque privé + URL signée (sous-ensemble minimal, pas la médiathèque) | Lot 3 | Réalisable sans brique avec `Storage` natif (§ Lot 3, option A) ; brique optionnelle si extraite d'ici là | Léger |
 | **Pont LLM** (Prism, entrée image, prompts, journalisation, coûts) | Lot 4 | **Disponible** (Lot 1) : `flub78/laraskel-llm` (`laraskel/doc/plans/brique-llm.md`) — plafonds de coûts et données sensibles à venir (Lots 2–3 de la brique) | Léger (compléments) |
-| Signalement à la connexion (bannière « bilan dû ») | Lot 5 | Réalisable dans miam (contrôle au login + notification Filament) ; s'aligner sur `prds/navigation-dashboards.md` si un mécanisme générique arrive | Léger |
+| Signalement à la connexion (bannière « bilan dû ») | Lot 5 | Réalisable dans Miam (contrôle au login + notification Filament) ; s'aligner sur `prds/navigation-dashboards.md` si un mécanisme générique arrive | Léger |
 
 ### 1.2 Conventions d'implémentation (rappel)
 
@@ -59,7 +59,7 @@ développement du socle.
 
 ---
 
-## Lot 0 — Fondations miam
+## Lot 0 — Fondations Miam
 
 **Objectif.** Mettre en place ce qui est transverse à tous les lots fonctionnels.
 
@@ -114,14 +114,14 @@ passe, renseigne son profil et l'historique de ses changements d'habitudes acqui
 | Attendu de Laraskel | Détail attendu |
 |---|---|
 | Brique **gestion utilisateurs + rôles** en package | Modèle `User` de base **extensible par composition** ; Fortify (connexion, mot de passe oublié, lien de première connexion) ; `spatie/laravel-permission` avec rôles plats `admin` / `utilisateur` ; panel Filament d'administration des comptes (création, activation / désactivation, déclenchement d'une réinitialisation) ; commande de création d'un administrateur. |
-| Décision de découpage | `laraskel-users` dédié **ou** intégration à `laraskel-core` (décision Laraskel, `todo.md` §2). miam s'adapte au nom de package retenu. |
-| Socle Filament | Installation, configuration d'un **panel utilisateur** (distinct du panel d'administration), thème aligné sur la charte. Fourni par la brique ou à installer dans miam — à trancher côté Laraskel. |
+| Décision de découpage | `laraskel-users` dédié **ou** intégration à `laraskel-core` (décision Laraskel, `todo.md` §2). Miam s'adapte au nom de package retenu. |
+| Socle Filament | Installation, configuration d'un **panel utilisateur** (distinct du panel d'administration), thème aligné sur la charte. Fourni par la brique ou à installer dans Miam — à trancher côté Laraskel. |
 | Trait `TracksAuthor` | Remplissage `created_by` / `updated_by` depuis `Auth::id()` (annoncé par `.ai/rules/migrations.md` comme fourni par le package cœur). |
 
 > Écarts entre l'attendu et la brique livrée, à traiter au démarrage du lot :
 > - rôles : la brique crée `admin` / `user` (pas `utilisateur`) ; publier
 >   `config/authorization.php` pour ajuster le catalogue ;
-> - inscription libre : active par défaut dans la brique ; miam (comptes créés par
+> - inscription libre : active par défaut dans la brique ; Miam (comptes créés par
 >   l'administrateur) publie `config/laraskel-users.php` et retire
 >   `Features::registration()` de `fortify.features`. Ne pas publier `config/fortify.php`
 >   (la brique fixe alors elle-même les réglages Fortify).
@@ -363,7 +363,7 @@ configuration : `laraskel/doc/users/assistant-llm.md`).
 |---|---|
 | `Assistant::pour()` : gabarits Blade, **entrée image**, sortie structurée, journal `llm_echanges`, coût estimé, `EchecLlm` au message exploitable (mode dégradé), fournisseur `simulation` sans réseau | Plafonds de dépense et limites de débit (son Lot 2), fournisseur de repli et données sensibles (son Lot 3). |
 
-> Le Lot 3 garantit un chemin manuel complet : miam reste utilisable sans assistant.
+> Le Lot 3 garantit un chemin manuel complet : Miam reste utilisable sans assistant.
 
 **Étapes.**
 - [ ] `composer require flub78/laraskel-llm:@dev` ; configuration du provider et des clés en
@@ -429,7 +429,7 @@ CU-6 (croisement bilan / contexte).
 
 | Besoin | Options |
 |---|---|
-| Signalement « bilan dû » à la connexion (FR-37) | **Option A (retenue)** : contrôle dans miam à l'entrée du panel + notification / bannière Filament, report sans blocage. **Option B** : s'appuyer sur un mécanisme générique de tableau de bord Laraskel (`prds/navigation-dashboards.md`) s'il est disponible. |
+| Signalement « bilan dû » à la connexion (FR-37) | **Option A (retenue)** : contrôle dans Miam à l'entrée du panel + notification / bannière Filament, report sans blocage. **Option B** : s'appuyer sur un mécanisme générique de tableau de bord Laraskel (`prds/navigation-dashboards.md`) s'il est disponible. |
 
 **Étapes.**
 - [ ] Migration `reviews` : `user_id`, `reviewed_on`, `observed_slope_kg_per_week`,
@@ -496,7 +496,7 @@ CU-6 (croisement bilan / contexte).
 
 | Lot | Périmètre | Prérequis Laraskel | État |
 |---|---|---|---|
-| 0 | Fondations miam (test, isolation, doc) | `laraskel-core` (fait) | Fait (reste un test « base persistante » ultérieur) |
+| 0 | Fondations Miam (test, isolation, doc) | `laraskel-core` (fait) | Fait (reste un test « base persistante » ultérieur) |
 | 1 | Comptes et profil | Brique users/rôles + Filament + `TracksAuthor` | **Fait** (2026-11-19) |
 | 2 | Objectifs, budget, pesées, courbes | Brique visualisation graphique | **Fait** (2026-11-27) |
 | 3 | Journal alimentaire + table de référence (manuel) | Stockage image (léger) ; ligne de repère sur barres (`laraskel-charts`) | **Fait** (2026-12-04) |

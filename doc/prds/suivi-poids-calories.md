@@ -1,16 +1,16 @@
-# PRD — Suivi de poids et de calories (miam)
+# PRD — Suivi de poids et de calories (Miam)
 
 - **Statut** : brouillon
 - **Date** : 2026-09-01
 - **Auteur** : Frédéric Peignot
-- **Périmètre** : application `miam` (v1 / MVP)
+- **Périmètre** : application Miam (v1 / MVP)
 - **Référence fonctionnelle** : dépôt `pdp` (suivi personnel tenu en fichiers texte) — voir §2
 
 ---
 
 ## 1. Résumé
 
-miam est une application web de suivi de poids et de calories, utilisable au quotidien
+Miam est une application web de suivi de poids et de calories, utilisable au quotidien
 sur smartphone (saisie des repas au moment où ils sont pris, à partir d'une photo) et
 sur PC (analyse, bilans, édition du profil et des objectifs).
 
@@ -26,7 +26,7 @@ L'utilisateur peut également se faire assister pour analyser ses habitudes, ten
 
 L'assistant pourra également être interrogé pour évaluer les objectifs, les habitudes et les stratégies de perte de poids, mais il ne remplacera pas un suivi médical ou diététique professionnel. Il est recommandé de faire valider les objectifs et les ajustements proposés par l'assistant avec un professionnel de santé.
 
-miam reprend **les fonctionnalités** de `pdp` ; l'implémentation (application web
+Miam reprend **les fonctionnalités** de `pdp` ; l'implémentation (application web
 multi-utilisateur bâtie sur Laraskel, données en base) est nouvelle.
 
 ## 2. Contexte et problème
@@ -45,7 +45,7 @@ seul utilisateur avancé, mais :
 - les graphiques sont régénérés par un script à relancer ;
 - les rappels de bilan sont gérés « à la main » dans un fichier de consignes.
 
-### 2.2 Ce que miam doit apporter
+### 2.2 Ce que Miam doit apporter
 
 Une application web qui offre les mêmes fonctions de suivi, mais :
 
@@ -55,11 +55,11 @@ Une application web qui offre les mêmes fonctions de suivi, mais :
 - avec des visualisations toujours à jour, sans étape manuelle ;
 - avec des rappels de bilan automatiques.
 
-### 2.3 Ce que miam n'a pas à réinventer
+### 2.3 Ce que Miam n'a pas à réinventer
 
 L'authentification, la gestion des comptes et des rôles, les migrations de base, la
 visualisation graphique et l'interface LLM sont fournies par Laraskel. Ce PRD décrit
-**le comportement attendu de miam**, pas ces briques ni le schéma de données.
+**le comportement attendu de Miam**, pas ces briques ni le schéma de données.
 
 ### 2.4 Ce qui se reprend de `pdp` comme matériau
 
@@ -242,7 +242,7 @@ Description fonctionnelle, sans schéma de base.
 
 ### CU-1 — Enregistrer un repas depuis le smartphone
 
-1. Au restaurant, l'utilisateur ouvre miam sur son téléphone et choisit « Nouveau repas ».
+1. Au restaurant, l'utilisateur ouvre Miam sur son téléphone et choisit « Nouveau repas ».
 2. Il prend une photo de son assiette.
 3. L'assistant liste les aliments identifiés, une quantité estimée et une estimation calorique totale.
 4. L'application affiche le budget restant de la journée.
@@ -258,7 +258,7 @@ Description fonctionnelle, sans schéma de base.
 
 ### CU-3 — Bilan périodique
 
-1. À la connexion, miam signale qu'un bilan est dû depuis 2 jours et propose de le faire.
+1. À la connexion, Miam signale qu'un bilan est dû depuis 2 jours et propose de le faire.
 2. L'utilisateur accepte. Le bilan affiche : pente réelle −0,25 kg/semaine, rythme visé −0,45 kg/semaine.
 3. Il propose de réduire le budget quotidien de 150 kcal et de réviser la maintenance estimée à la baisse.
 4. L'utilisateur accepte l'ajustement du budget, refuse celui de la maintenance.

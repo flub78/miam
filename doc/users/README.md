@@ -1,6 +1,6 @@
-# Documentation utilisateur — miam
+# Documentation utilisateur — Miam
 
-miam est une application de suivi de poids et de calories, utilisable sur PC et
+Miam est une application de suivi de poids et de calories, utilisable sur PC et
 smartphone.
 
 Ces pages sont orientées « comment faire ». Elles sont rédigées au fil des lots de

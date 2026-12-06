@@ -1,6 +1,6 @@
 # Comptes
 
-Dans miam, il n'y a pas d'inscription libre : c'est l'**administrateur** qui crée les
+Dans Miam, il n'y a pas d'inscription libre : c'est l'**administrateur** qui crée les
 comptes. Chaque utilisateur ne voit que ses propres données ; l'administrateur non plus
 n'a accès aux données de suivi de personne.
 
@@ -36,5 +36,5 @@ Les comptes se gèrent dans le panel d'administration (`/admin` → **Utilisateu
 | Renvoyer un lien de mot de passe | Action **Envoyer un lien de mot de passe**. |
 | Créer le premier administrateur | `php artisan laraskel-users:creer-admin vous@example.com --name="Vous"` (un lien de définition du mot de passe est envoyé). |
 
-Le rôle **user** suffit pour utiliser miam ; **admin** donne en plus l'accès au panel
+Le rôle **user** suffit pour utiliser Miam ; **admin** donne en plus l'accès au panel
 d'administration.

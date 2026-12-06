@@ -1,5 +1,5 @@
 @startuml
-' Composants de miam et briques Laraskel consommees.
+' Composants de Miam et briques Laraskel consommees.
 
 skinparam componentStyle rectangle
 skinparam defaultTextAlignment center
@@ -9,7 +9,7 @@ skinparam packageStyle rectangle
 actor "Utilisateur\n(smartphone / PC)" as user
 actor "Administrateur" as admin
 
-package "miam" {
+package "Miam" {
   component "Panel utilisateur\n(Filament : profil, objectifs,\npesees, repas, bilans, menus)" as app
   component "Parcours de saisie repas\n(page Filament dediee :\nphoto -> estimation -> ajustement)" as capture
   component "Visualisations\n(widgets graphiques)" as viz

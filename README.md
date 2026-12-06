@@ -1,4 +1,4 @@
-# miam
+# Miam
 
 Application de suivi de poids et de calories, utilisable sur PC et smartphone, bâtie
 sur [Laraskel](https://github.com/flub78/laraskel). Voir le
@@ -11,7 +11,7 @@ sur [Laraskel](https://github.com/flub78/laraskel). Voir le
 
 - PHP ≥ 8.3 avec les extensions habituelles de Laravel (dont `pdo_sqlite`), Composer,
   Node.js et npm ;
-- le dépôt **laraskel cloné à côté de miam** : miam consomme les packages Laraskel en
+- le dépôt **laraskel cloné à côté de Miam** : Miam consomme les packages Laraskel en
   *path repository* (`../laraskel/packages/*`).
 
 ```bash
