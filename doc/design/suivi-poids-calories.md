@@ -225,6 +225,29 @@ Responsabilités :
 | App utilisateur en Blade + Alpine.js + Chart.js, sans Livewire | Respecte la charte mais réécrit tables, formulaires et widgets que Filament fournit déjà ; coût sans bénéfice à ce stade. |
 | SPA (Inertia + Vue) | Stack absente de Laraskel (PRD §2.3) ; introduit un front à part entière. |
 
+### 6.1 Habillage : une charte, un fichier
+
+Toutes les pages reprennent le look de la page d'accueil (couleurs, polices, cartes
+arrondies, logo). Les valeurs vivent dans **`resources/css/charte.css`** (variables CSS
+`--miam-*`), le seul fichier à modifier ; trois feuilles l'importent et les appliquent à
+leur surface, sans valeur propre :
+
+| Surface | Feuille | Branchement |
+|---|---|---|
+| Page d'accueil | `resources/css/app.css` | jetons Tailwind (`@theme inline`) tirés de la charte |
+| Panels Filament `/app` et `/admin` | `resources/css/filament/theme.css` | thème Filament commun : `viteTheme()` pour `/app`, `admin_panel.vite_theme` de laraskel-users pour `/admin` |
+| Connexion, mot de passe, profil (laraskel-users) | `resources/css/laraskel-users.css` | `laraskel-users.stylesheets` : chargée après la feuille intégrée, redéfinit ses variables `--lu-*` |
+
+Le logo est un fichier unique, `public/images/logo-miam.svg`, affiché avec le nom de
+l'application partout (`laraskel-users.brand_with_name`). Les polices sont déclarées dans
+`vite.config.js` et chargées par `@fonts` (accueil, écrans laraskel-users) et par un
+*render hook* Filament (panels). Le mode sombre des panels garde le rendu Filament, avec
+la couleur principale de la charte.
+
+*Écartés* : publier et restyler les vues de laraskel-users (copie à maintenir à chaque
+évolution de la brique) ; reprendre les couleurs dans `->colors()` des panels (seconde
+source de vérité, en PHP) ; une feuille par panel (deux thèmes à tenir identiques).
+
 ## 7. Confidentialité et cycle de vie des données
 
 - **Photos de repas** : stockées sur un **disque privé** (hors `public/`), jamais servies

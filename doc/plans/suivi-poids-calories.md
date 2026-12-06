@@ -333,6 +333,11 @@ assistant** : les calories sont saisies à la main. L'estimation LLM arrive au L
       trois mois de suivi (profil, deux objectifs, pesées, une suspension, repas détaillés
       avec contextes) pour que tous les graphiques aient du contenu ; idempotent, dates
       relatives au jour du chargement.
+- [x] Habillage commun (design §6.1) : charte unique `resources/css/charte.css` appliquée
+      à la page d'accueil, aux panels `/app` et `/admin` (thème Filament commun) et aux
+      écrans de laraskel-users (`stylesheets`) ; logo `public/images/logo-miam.svg`.
+      Dépend des réglages `stylesheets`, `brand_with_name` et `admin_panel.vite_theme`
+      ajoutés à laraskel-users.
 
 **Tests.**
 - [x] Unitaire `DailyBalance` : budget restant jour et semaine, avec et sans repas.
@@ -346,6 +351,9 @@ assistant** : les calories sont saisies à la main. L'estimation LLM arrive au L
       données de l'utilisateur.
 - [x] Feature : `laraskel:demo` remplit le compte de démonstration, graphiques non vides,
       relance sans doublon ni effet sur les autres comptes.
+- [x] Feature : thème commun des deux panels, charte chargée sur la connexion après le
+      style intégré, logo et nom ; rendu vérifié dans le navigateur (accueil, connexion,
+      profil, `/app`, `/admin`).
 
 **Documentation utilisateur.**
 - [x] `doc/users/repas.md` — enregistrer un repas, budget restant, photo, tags.

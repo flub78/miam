@@ -26,7 +26,7 @@ class MarqueApplicationTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('<title>Miam... — Suivez vos calories', false);
-        $response->assertSee('aria-label="Logo Miam..."', false);
+        $response->assertSee('alt="Logo Miam..."', false);
         $response->assertSeeInOrder(['text-miam-green">Miam...</span>', '<h1', 'Miam...', '</h1>', '<footer', 'Miam... — suivi de poids'], false);
     }
 }
