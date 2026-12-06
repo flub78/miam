@@ -97,7 +97,7 @@ return [
     'admin_panel' => [
         'default' => env('LARASKEL_USERS_ADMIN_PANEL_DEFAULT', false),
         'path' => env('LARASKEL_USERS_ADMIN_PANEL_PATH', 'admin'),
-        'brand_name' => env('LARASKEL_USERS_ADMIN_BRAND_NAME', 'miam — administration'),
+        'brand_name' => env('LARASKEL_USERS_ADMIN_BRAND_NAME', 'Miam... — administration'),
         'brand_logo' => null,
         'dark_brand_logo' => null,
         'favicon' => null,

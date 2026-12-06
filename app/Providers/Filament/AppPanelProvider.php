@@ -35,7 +35,7 @@ class AppPanelProvider extends PanelProvider
             ->id(User::PANEL_UTILISATEUR)
             ->path('app')
             ->default()
-            ->brandName('miam')
+            ->brandName('Miam...')
             ->colors([
                 'primary' => Color::hex('#2E7D32'),
             ])
