@@ -18,7 +18,7 @@ class MealFactory extends Factory
     {
         return [
             'user_id' => User::factory(),
-            'eaten_at' => fake()->dateTimeBetween('-2 months'),
+            'eaten_at' => fake()->dateTimeBetween(now()->subMonths(2), now()),
             'moment' => fake()->randomElement(Meal::MOMENTS),
             'description' => fake()->sentence(),
             'estimated_kcal' => fake()->numberBetween(150, 1200),

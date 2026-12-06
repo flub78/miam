@@ -18,7 +18,7 @@ class GoalFactory extends Factory
     {
         return [
             'user_id' => User::factory(),
-            'effective_from' => fake()->dateTimeBetween('-1 year')->format('Y-m-d'),
+            'effective_from' => fake()->dateTimeBetween(now()->subYear(), now())->format('Y-m-d'),
             'target_weight_kg' => fake()->randomFloat(1, 60, 85),
             'target_rate_kg_per_week' => fake()->randomElement([0.25, 0.5, 0.75]),
             'daily_calorie_budget' => fake()->numberBetween(1500, 2300),

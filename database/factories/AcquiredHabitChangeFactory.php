@@ -18,7 +18,7 @@ class AcquiredHabitChangeFactory extends Factory
     {
         return [
             'user_id' => User::factory(),
-            'changed_on' => fake()->dateTimeBetween('-2 years')->format('Y-m-d'),
+            'changed_on' => fake()->dateTimeBetween(now()->subYears(2), now())->format('Y-m-d'),
             'description' => fake()->randomElement([
                 'Sucre supprimé dans le café',
                 'Eau plutôt que soda au déjeuner',
