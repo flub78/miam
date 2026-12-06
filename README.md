@@ -60,6 +60,10 @@ La commande liste ensuite les pages à visiter. Comptes créés :
 | `admin@demo.laraskel.test` | admin (accès à `/admin`) | `demo-laraskel` |
 | `utilisateur@demo.laraskel.test` | user | `demo-laraskel` |
 
+Le compte `utilisateur@demo.laraskel.test` reçoit trois mois de suivi (profil,
+objectifs, pesées, vacances en suspension, repas) : tous les graphiques du tableau de
+bord ont du contenu. Relancer la commande recrée ces données à partir du jour courant.
+
 Le mot de passe se change avec `LARASKEL_DEMO_PASSWORD`. En mode démo, il est affiché en
 clair sur la page d'accueil : ne jamais activer ce mode sur une base contenant des
 données réelles.

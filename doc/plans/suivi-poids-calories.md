@@ -328,6 +328,11 @@ assistant** : les calories sont saisies à la main. L'estimation LLM arrive au L
       des repas par `context_tag` (FR-50).
 - [x] Rafraîchissement automatique des widgets après écriture d'un repas (FR-32).
 - [x] Rendu vérifié sur smartphone et PC (FR-33) — émulation 390×844 et 1 280 px.
+- [x] Données de démonstration : `Database\Seeders\DonneesDemoSeeder`, inscrit au catalogue
+      Laraskel (`laraskel:demo`), remplit le compte `utilisateur@demo.laraskel.test` de
+      trois mois de suivi (profil, deux objectifs, pesées, une suspension, repas détaillés
+      avec contextes) pour que tous les graphiques aient du contenu ; idempotent, dates
+      relatives au jour du chargement.
 
 **Tests.**
 - [x] Unitaire `DailyBalance` : budget restant jour et semaine, avec et sans repas.
@@ -339,6 +344,8 @@ assistant** : les calories sont saisies à la main. L'estimation LLM arrive au L
       rétroactive idempotente.
 - [x] Feature/rendu : widgets calories/jour et hebdomadaire alimentés des seules
       données de l'utilisateur.
+- [x] Feature : `laraskel:demo` remplit le compte de démonstration, graphiques non vides,
+      relance sans doublon ni effet sur les autres comptes.
 
 **Documentation utilisateur.**
 - [x] `doc/users/repas.md` — enregistrer un repas, budget restant, photo, tags.
