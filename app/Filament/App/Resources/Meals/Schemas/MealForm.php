@@ -8,6 +8,7 @@ use App\Models\MealItem;
 use App\Models\ReferenceFood;
 use App\Services\DailyBalance;
 use App\Services\Nombre;
+use App\Services\PhotoPrivee;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
@@ -61,6 +62,7 @@ class MealForm
                             ->directory(fn (): string => Meal::dossierPhotos((int) Auth::id()))
                             ->visibility('private')
                             ->maxSize(10240)
+                            ->preventFilePathTampering(allowFilePathUsing: fn (string $file): bool => PhotoPrivee::estDans($file, Meal::dossierPhotos((int) Auth::id())))
                             ->helperText('Visible de vous seul ; vous pouvez la retirer sans supprimer le repas.'),
                         Actions::make([
                             Action::make('estimer')
@@ -220,6 +222,12 @@ class MealForm
      * Chemin local de la photo du formulaire : fichier tout juste téléversé, ou
      * photo déjà enregistrée du repas ; `null` sans photo.
      */
+    /**
+     * Chemin absolu de la photo du formulaire : un envoi de la requête, ou une
+     * photo déjà stockée dans le dossier de l'utilisateur.
+     *
+     * @throws EchecLlm chemin hors du dossier de l'utilisateur (état substitué)
+     */
     private static function cheminPhoto(mixed $etat): ?string
     {
         foreach (is_array($etat) ? $etat : [$etat] as $fichier) {
@@ -228,6 +236,10 @@ class MealForm
             }
 
             if (is_string($fichier) && $fichier !== '') {
+                if (! PhotoPrivee::estDans($fichier, Meal::dossierPhotos((int) Auth::id()))) {
+                    throw new EchecLlm('Photo non reconnue : retirez-la et joignez-la à nouveau.');
+                }
+
                 return Storage::disk(Meal::DISQUE_PHOTOS)->path($fichier);
             }
         }
@@ -248,32 +260,13 @@ class MealForm
         };
     }
 
-    /**
-     * Calories d'une ligne déduites de la table de référence, `null` si
-     * l'aliment est inconnu ou que la quantité ne permet pas le calcul.
-     */
-    public static function caloriesDeReference(string $libelle, float $quantite, string $unite): ?int
-    {
-        $entree = ReferenceFood::query()->where('normalized_label', ReferenceFood::normaliser($libelle))->first();
-
-        if ($entree === null || $quantite <= 0) {
-            return null;
-        }
-
-        if (in_array($unite, MealItem::UNITES_POUR_100, true)) {
-            return $entree->kcal_per_100 === null ? null : (int) round((float) $entree->kcal_per_100 * $quantite / 100);
-        }
-
-        return $entree->kcal_per_unit === null ? null : (int) round((float) $entree->kcal_per_unit * $quantite);
-    }
-
     private static function proposerLesCalories(Get $get, Set $set): void
     {
         $libelle = (string) $get('label');
         $quantite = (float) $get('quantity');
 
         if ($libelle !== '' && $quantite > 0 && blank($get('kcal'))) {
-            $kcal = self::caloriesDeReference($libelle, $quantite, (string) $get('unit'));
+            $kcal = ReferenceFood::caloriesPour($libelle, $quantite, (string) $get('unit'));
 
             if ($kcal !== null) {
                 $set('kcal', $kcal);

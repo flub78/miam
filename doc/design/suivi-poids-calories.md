@@ -212,6 +212,14 @@ borne). La conversation vit dans la page, sans table : ce sont des données de s
 et les décisions à garder vont au journal de suivi (FR-47). Sans modèle branché, les
 deux cas d'usage refusent la demande (`ModeleBranche`).
 
+**Photos privées** (FR-5) : le navigateur peut substituer un chemin texte à l'état d'un
+champ de fichier. Les champs photo activent `preventFilePathTampering()` de Filament,
+limité au dossier de l'utilisateur (`PhotoPrivee`) ; le même contrôle précède tout envoi
+à l'assistant, et le modèle `Meal` refuse une photo hors du dossier de son propriétaire.
+La conversation de coaching est une propriété Livewire verrouillée, chaque message repris
+est tronqué (`miam.assistant.longueur_message`), et les appels sont limités par
+utilisateur dans la brique (`LARASKEL_LLM_LIMITE_MINUTE` / `_JOUR`).
+
 Les **menus** (`WeeklyMenuResource`) : un menu par semaine, repéré par son lundi ; ses
 repas (jour 1 à 7, moment, description, calories indicatives, repas libre unique et
 sans calories) se gèrent dans la page du menu. `PropositionMenu` demande au modèle une

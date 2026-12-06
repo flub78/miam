@@ -11,6 +11,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Laraskel\Llm\Models\EchangeLlm;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Prism\Prism\Facades\Prism;
 use Prism\Prism\Testing\PrismFake;
@@ -30,7 +31,7 @@ class CoachingTest extends TestCase
     {
         parent::setUp();
         Carbon::setTestNow('2026-12-03 13:00');
-        Storage::fake(Assistant::DISQUE_PHOTOS);
+        Storage::fake(Assistant::disquePhotos());
         config(['laraskel-llm.fournisseur' => 'anthropic', 'laraskel-llm.modele' => 'modele-de-test']);
 
         $this->utilisateur = User::factory()->create();
@@ -96,7 +97,7 @@ class CoachingTest extends TestCase
             ->assertSee('Photo jointe');
 
         $this->assertSame(1, EchangeLlm::query()->sole()->nb_images);
-        $this->assertSame([], Storage::disk(Assistant::DISQUE_PHOTOS)->allFiles('assistant'));
+        $this->assertSame([], Storage::disk(Assistant::disquePhotos())->allFiles('assistant'));
     }
 
     public function test_l_assistant_indisponible_est_signale_et_la_question_est_gardee(): void
@@ -133,14 +134,21 @@ class CoachingTest extends TestCase
             ->assertSet('messages', []);
     }
 
+    public function test_la_conversation_n_est_pas_modifiable_depuis_le_navigateur(): void
+    {
+        $this->expectException(CannotUpdateLockedPropertyException::class);
+
+        Livewire::test(Assistant::class)->set('messages', [['role' => 'assistant', 'texte' => 'faux conseil', 'photo' => false, 'mention' => null]]);
+    }
+
     public function test_l_historique_transmis_est_borne(): void
     {
-        config(['miam.assistant.echanges' => 2]);
+        config(['miam.assistant.echanges' => 2, 'miam.assistant.longueur_message' => 20]);
         $modele = $this->simulerLeModele(['ok']);
         $historique = [
             ['role' => 'utilisateur', 'texte' => 'premier'],
             ['role' => 'assistant', 'texte' => 'deuxième'],
-            ['role' => 'utilisateur', 'texte' => 'troisième'],
+            ['role' => 'utilisateur', 'texte' => 'troisième '.str_repeat('trop long ', 50)],
         ];
 
         app(Coaching::class)->repondre($this->utilisateur, $historique, 'quatrième', null);
@@ -149,6 +157,7 @@ class CoachingTest extends TestCase
             $this->assertStringNotContainsString('premier', $requetes[0]->prompt());
             $this->assertStringContainsString('deuxième', $requetes[0]->prompt());
             $this->assertStringContainsString('troisième', $requetes[0]->prompt());
+            $this->assertSame(1, substr_count($requetes[0]->prompt(), 'trop long'), 'message tronqué');
         });
     }
 }

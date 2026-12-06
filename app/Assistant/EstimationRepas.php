@@ -2,8 +2,8 @@
 
 namespace App\Assistant;
 
-use App\Filament\App\Resources\Meals\Schemas\MealForm;
 use App\Models\MealItem;
+use App\Models\ReferenceFood;
 use App\Models\User;
 use Laraskel\Llm\Assistant;
 use Laraskel\Llm\EchecLlm;
@@ -117,7 +117,7 @@ final class EstimationRepas
             $kcal = is_numeric($aliment['kcal'] ?? null) ? max(0, (int) round((float) $aliment['kcal'])) : 0;
 
             if ($quantite !== null) {
-                $kcal = MealForm::caloriesDeReference($libelle, $quantite, $unite) ?? $kcal;
+                $kcal = ReferenceFood::caloriesPour($libelle, $quantite, $unite) ?? $kcal;
             }
 
             $lignes[] = ['label' => $libelle, 'quantity' => $quantite, 'unit' => $unite, 'kcal' => $kcal];

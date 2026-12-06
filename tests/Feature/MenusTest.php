@@ -94,6 +94,17 @@ class MenusTest extends TestCase
         $this->assertSame([[1, 450, false], [6, null, true]], $menu->items()->get()->map(fn (MenuItem $repas) => [$repas->day, $repas->indicative_kcal, $repas->is_free_meal])->all());
     }
 
+    public function test_la_moyenne_indicative_indique_le_nombre_de_jours_chiffres(): void
+    {
+        $menu = $this->menu();
+        MenuItem::factory()->for($menu)->create(['day' => 1, 'indicative_kcal' => 500]);
+        MenuItem::factory()->for($menu)->create(['day' => 1, 'indicative_kcal' => 1300]);
+        MenuItem::factory()->for($menu)->create(['day' => 2, 'indicative_kcal' => 600]);
+        MenuItem::factory()->for($menu)->libre()->create(['day' => 6]);
+
+        $this->get('/app/menus')->assertOk()->assertSee("1\u{202F}200 kcal/j sur 2 j");
+    }
+
     public function test_l_assistant_propose_un_menu_qui_remplace_le_precedent(): void
     {
         $menu = $this->menu();

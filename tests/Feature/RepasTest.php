@@ -147,10 +147,10 @@ class RepasTest extends TestCase
 
     public function test_les_calories_d_un_aliment_connu_sont_deduites_de_la_quantite(): void
     {
-        $this->assertSame(178, MealForm::caloriesDeReference('banane', 200, 'g'));
-        $this->assertSame(250, MealForm::caloriesDeReference('Yaourt Oikos', 2, 'pièce'));
-        $this->assertNull(MealForm::caloriesDeReference('Yaourt Oikos', 150, 'g'), 'pas de valeur pour 100 g');
-        $this->assertNull(MealForm::caloriesDeReference('Plat inconnu', 100, 'g'));
+        $this->assertSame(178, ReferenceFood::caloriesPour('banane', 200, 'g'));
+        $this->assertSame(250, ReferenceFood::caloriesPour('Yaourt Oikos', 2, 'pièce'));
+        $this->assertNull(ReferenceFood::caloriesPour('Yaourt Oikos', 150, 'g'), 'pas de valeur pour 100 g');
+        $this->assertNull(ReferenceFood::caloriesPour('Plat inconnu', 100, 'g'));
     }
 
     public function test_un_aliment_connu_est_retrouve_par_une_requete_ciblee_malgre_casse_et_accents(): void
@@ -163,7 +163,7 @@ class RepasTest extends TestCase
         });
 
         // Épinards (hachés, cuits) : 33 kcal/100 g
-        $this->assertSame(66, MealForm::caloriesDeReference('  ÉPINARDS (hachés,  cuits) ', 200, 'g'));
+        $this->assertSame(66, ReferenceFood::caloriesPour('  ÉPINARDS (hachés,  cuits) ', 200, 'g'));
         $this->assertCount(1, $lectures);
         $this->assertStringContainsString('"normalized_label" = ?', $lectures[0]);
     }
@@ -336,12 +336,12 @@ class RepasTest extends TestCase
 
     public function test_supprimer_un_repas_efface_sa_photo(): void
     {
-        Storage::disk(Meal::DISQUE_PHOTOS)->put('repas/photo.jpg', 'image');
-        $repas = Meal::factory()->for($this->utilisateur)->create(['photo_path' => 'repas/photo.jpg']);
+        Storage::disk(Meal::DISQUE_PHOTOS)->put(Meal::dossierPhotos($this->utilisateur->id).'/photo.jpg', 'image');
+        $repas = Meal::factory()->for($this->utilisateur)->create(['photo_path' => Meal::dossierPhotos($this->utilisateur->id).'/photo.jpg']);
 
         $repas->delete();
 
-        Storage::disk(Meal::DISQUE_PHOTOS)->assertMissing('repas/photo.jpg');
+        Storage::disk(Meal::DISQUE_PHOTOS)->assertMissing(Meal::dossierPhotos($this->utilisateur->id).'/photo.jpg');
     }
 
     public function test_supprimer_un_compte_efface_les_photos_de_ses_repas(): void

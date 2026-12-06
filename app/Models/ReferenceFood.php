@@ -62,4 +62,24 @@ class ReferenceFood extends Model
     {
         return mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $libelle)));
     }
+
+    /**
+     * Calories d'une quantité d'aliment déduites de la table de référence de
+     * l'utilisateur connecté (FR-25), `null` si l'aliment est inconnu ou que la
+     * quantité ne permet pas le calcul.
+     */
+    public static function caloriesPour(string $libelle, float $quantite, string $unite): ?int
+    {
+        $entree = self::query()->where('normalized_label', self::normaliser($libelle))->first();
+
+        if ($entree === null || $quantite <= 0) {
+            return null;
+        }
+
+        if (in_array($unite, MealItem::UNITES_POUR_100, true)) {
+            return $entree->kcal_per_100 === null ? null : (int) round((float) $entree->kcal_per_100 * $quantite / 100);
+        }
+
+        return $entree->kcal_per_unit === null ? null : (int) round((float) $entree->kcal_per_unit * $quantite);
+    }
 }

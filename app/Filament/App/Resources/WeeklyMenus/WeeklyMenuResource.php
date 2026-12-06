@@ -91,6 +91,7 @@ class WeeklyMenuResource extends Resource
                     ->state(fn (WeeklyMenu $record): int => $record->items->count()),
                 TextColumn::make('kcal_par_jour')
                     ->label('Moyenne indicative')
+                    ->tooltip('Moyenne des jours ayant au moins un repas chiffré, repas libre exclu : un jour incomplet la fait baisser.')
                     ->state(fn (WeeklyMenu $record): ?string => self::moyenneParJour($record))
                     ->placeholder('—'),
                 TextColumn::make('note')->label('Note')->limit(60)->visibleFrom('md'),
@@ -126,8 +127,10 @@ class WeeklyMenuResource extends Resource
     }
 
     /**
-     * Calories indicatives moyennes par jour planifié, hors repas libre :
-     * « 1 850 kcal/j », ou null sans repas quantifié.
+     * Calories indicatives moyennes des jours ayant au moins un repas chiffré,
+     * hors repas libre, avec le nombre de ces jours : « 1 850 kcal/j sur 5 j »
+     * (un jour incomplet fait baisser la moyenne : le nombre de jours le
+     * signale), ou null sans repas chiffré.
      */
     public static function moyenneParJour(WeeklyMenu $menu): ?string
     {
@@ -137,8 +140,9 @@ class WeeklyMenuResource extends Resource
             return null;
         }
 
-        $moyenne = (int) round($quantifies->sum('indicative_kcal') / $quantifies->pluck('day')->unique()->count());
+        $jours = $quantifies->pluck('day')->unique()->count();
+        $moyenne = (int) round($quantifies->sum('indicative_kcal') / $jours);
 
-        return number_format($moyenne, 0, ',', "\u{202F}").' kcal/j';
+        return number_format($moyenne, 0, ',', "\u{202F}").' kcal/j sur '.$jours.' j';
     }
 }

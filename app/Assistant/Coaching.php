@@ -3,6 +3,7 @@
 namespace App\Assistant;
 
 use App\Models\User;
+use Illuminate\Support\Str;
 use Laraskel\Llm\Assistant;
 use Laraskel\Llm\EchecLlm;
 use Laraskel\Llm\ReponseLlm;
@@ -40,7 +41,7 @@ final class Coaching
         $requete = $this->assistant->pour(self::CAS_USAGE)
             ->systeme('dieteticien', ['contexte' => AssistantContext::depuisConfiguration()->pour($utilisateur)])
             ->gabarit('coaching', [
-                'historique' => array_slice($historique, -max(0, (int) config('miam.assistant.echanges', 10))),
+                'historique' => self::historiqueBorne($historique),
                 'question' => $question,
                 'avecImage' => $cheminPhoto !== null,
             ]);
@@ -50,5 +51,22 @@ final class Coaching
         }
 
         return $requete->executer();
+    }
+
+    /**
+     * Derniers messages de la conversation, chacun tronqué : la taille de
+     * l'appel reste bornée quelle que soit la longueur des échanges.
+     *
+     * @param  list<array{role: string, texte: string}>  $historique
+     * @return list<array{role: string, texte: string}>
+     */
+    private static function historiqueBorne(array $historique): array
+    {
+        $longueur = max(1, (int) config('miam.assistant.longueur_message', 4000));
+
+        return array_map(
+            fn (array $message): array => ['role' => $message['role'], 'texte' => Str::limit($message['texte'], $longueur)],
+            array_slice($historique, -max(0, (int) config('miam.assistant.echanges', 10))),
+        );
     }
 }

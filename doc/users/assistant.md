@@ -37,6 +37,9 @@ Plus ces données sont à jour, plus ses réponses sont pertinentes.
 - Ses réponses sont produites par un modèle de langage : elles peuvent contenir des
   erreurs. Une mention le rappelle sous chaque réponse.
 - La conversation **n'est pas conservée** : elle disparaît quand vous quittez la page.
-  La photo jointe est effacée dès l'envoi.
+  La photo jointe est effacée dès que l'assistant a répondu.
 - S'il est indisponible (réseau, service, assistant non configuré sur le serveur), un
-  message en donne la raison et votre question reste dans le champ.
+  message en donne la raison ; votre question et votre photo restent jointes pour
+  réessayer.
+- Le nombre de demandes à l'assistant est limité par minute et par jour ; au-delà, un
+  message indique quand réessayer.

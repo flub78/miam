@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Models\Concerns\AppartientAUtilisateur;
+use App\Services\PhotoPrivee;
 use Database\Factories\MealFactory;
+use DomainException;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -66,6 +68,13 @@ class Meal extends Model
     {
         static::saving(function (Meal $repas): void {
             $repas->context_tag = self::contexteHarmonise($repas);
+
+            // dernier rempart (FR-5) : jamais la photo d'un autre, qui serait affichée puis effacée avec ce repas
+            $proprietaire = (int) ($repas->user_id ?? Auth::id());
+
+            if ($repas->isDirty('photo_path') && is_string($repas->photo_path) && ! PhotoPrivee::estDans($repas->photo_path, self::dossierPhotos($proprietaire))) {
+                throw new DomainException("Photo refusée : « {$repas->photo_path} » n'est pas dans le dossier des photos de l'utilisateur {$proprietaire}.");
+            }
         });
 
         static::updated(function (Meal $repas): void {
