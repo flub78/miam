@@ -13,8 +13,9 @@ Propose un menu indicatif pour la {{ mb_strtolower($semaine) }} ({{ $saison }}),
   médicales, habitudes et analyse des habitudes.
 - Privilégie des produits de saison, des plats simples à préparer et variés d'un
   jour à l'autre ; réutilise les aliments de sa table de référence quand c'est possible.
-- Pour chaque repas : les plats avec leurs quantités indicatives (« Filet de poulet
-  150 g, riz cuit 200 g, haricots verts ») et les kilocalories indicatives.
+- Pour chaque repas : les plats avec leurs quantités indicatives, en une seule ligne
+  courte (« Filet de poulet 150 g, riz cuit 200 g, haricots verts »), et les
+  kilocalories indicatives. Pas de recette ni de commentaire.
 @if ($avecRepasLibre)
 - Prévois exactement un **repas libre** dans la semaine (de préférence le week-end) :
   `libre` vrai, kcal 0, description « Repas libre ».

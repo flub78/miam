@@ -26,10 +26,11 @@ final class PropositionMenu
 
     /**
      * Plafond de jetons de la réponse : 7 jours de 3 à 4 repas en JSON
-     * dépassent largement le plafond par défaut de la brique, et une réponse
-     * tronquée serait refusée.
+     * dépassent le plafond par défaut de la brique (essai réel : 4 000 jetons
+     * atteints), et une réponse tronquée est refusée. Seuls les jetons
+     * produits sont facturés.
      */
-    public const JETONS_MAX = 4000;
+    public const JETONS_MAX = 16000;
 
     public function __construct(private readonly Assistant $assistant) {}
 
@@ -77,10 +78,10 @@ final class PropositionMenu
                     name: 'repas',
                     description: 'Un repas du menu',
                     properties: [
-                        new NumberSchema('jour', 'Jour de la semaine : 1 = lundi … 7 = dimanche', minimum: 1, maximum: 7),
+                        new NumberSchema('jour', 'Jour de la semaine : 1 = lundi … 7 = dimanche'),
                         new StringSchema('moment', 'Petit-déjeuner, Déjeuner, Collation, Dîner…'),
                         new StringSchema('description', 'Plats et quantités indicatives, en une ou deux lignes'),
-                        new NumberSchema('kcal', 'Kilocalories indicatives du repas ; 0 pour le repas libre', minimum: 0),
+                        new NumberSchema('kcal', 'Kilocalories indicatives du repas ; 0 pour le repas libre'),
                         new BooleanSchema('libre', 'Vrai pour le repas libre de la semaine, non quantifié'),
                     ],
                     requiredFields: ['jour', 'moment', 'description', 'kcal', 'libre'],
