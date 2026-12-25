@@ -395,8 +395,13 @@ configuration : `laraskel/doc/users/assistant-llm.md`).
 **Étapes.**
 - [x] `composer require flub78/laraskel-llm:@dev` (table `llm_echanges`) ; variables du
       fournisseur dans `.env.example`.
-- [ ] Vérifier un appel texte et un appel image de bout en bout avec un vrai fournisseur
-      (clé d'API à fournir) ; jusqu'ici vérifié avec `Prism::fake()` et la simulation.
+- [x] Vérifier les appels de bout en bout avec un vrai fournisseur (Anthropic,
+      `claude-sonnet-5-5`, 2026-12-16) : estimation texte et image, coaching, proposition
+      de menu. Corrigé à cette occasion : bornes `minimum`/`maximum` refusées dans les
+      schémas (`SchemasAssistantTest`), température refusée par les modèles récents
+      (brique), menu tronqué à 4 000 jetons (plafond porté à 16 000, troncature signalée
+      par la brique). Après revue : coaching coupé à 1 024 jetons (plafond porté à 4 000),
+      délai d'attente conseillé de 120 s, menu incomplet refusé.
 - [x] `App\Assistant\AssistantContext` : sérialise profil, objectifs (en vigueur en tête,
       puis historique), N dernières pesées, N derniers repas avec leurs aliments, table de
       référence, suspensions, changements d'habitudes acquis (FR-45) ; N dans
@@ -545,5 +550,5 @@ CU-6 (croisement bilan / contexte).
 | 1 | Comptes et profil | Brique users/rôles + Filament + `TracksAuthor` | **Fait** (2026-11-19) |
 | 2 | Objectifs, budget, pesées, courbes | Brique visualisation graphique | **Fait** (2026-11-27) |
 | 3 | Journal alimentaire + table de référence (manuel) | Stockage image (léger) ; ligne de repère sur barres (`laraskel-charts`) | **Fait** (2026-12-04) |
-| 4 | Assistant : estimation, coaching, menus | Brique `laraskel-llm` | **Fait**, sauf l'essai avec un vrai fournisseur |
+| 4 | Assistant : estimation, coaching, menus | Brique `laraskel-llm` | **Fait** |
 | 5 | Bilan, journal, régularité, import | Signalement connexion (léger) | À faire (dépend Lot 2, 3) |

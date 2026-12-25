@@ -35,7 +35,8 @@ Plus ces données sont à jour, plus ses réponses sont pertinentes.
 
 - Il ne pose pas de diagnostic et ne remplace pas un avis médical.
 - Ses réponses sont produites par un modèle de langage : elles peuvent contenir des
-  erreurs. Une mention le rappelle sous chaque réponse.
+  erreurs. Une mention le rappelle sous chaque réponse, et vous avertit si une réponse
+  trop longue a été coupée : demandez alors la suite.
 - La conversation **n'est pas conservée** : elle disparaît quand vous quittez la page.
   La photo jointe est effacée dès que l'assistant a répondu.
 - S'il est indisponible (réseau, service, assistant non configuré sur le serveur), un

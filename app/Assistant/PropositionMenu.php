@@ -26,10 +26,12 @@ final class PropositionMenu
 
     /**
      * Plafond de jetons de la réponse : 7 jours de 3 à 4 repas en JSON
-     * dépassent largement le plafond par défaut de la brique, et une réponse
-     * tronquée serait refusée.
+     * dépassent le plafond par défaut de la brique (essai réel : 4 000 jetons
+     * atteints), et une réponse tronquée est refusée. Seuls les jetons
+     * produits sont facturés. À accorder avec LARASKEL_LLM_DELAI : comptez
+     * environ 150 jetons par seconde (essai réel), soit près de 110 s au plafond.
      */
-    public const JETONS_MAX = 4000;
+    public const JETONS_MAX = 16000;
 
     public function __construct(private readonly Assistant $assistant) {}
 
@@ -77,10 +79,10 @@ final class PropositionMenu
                     name: 'repas',
                     description: 'Un repas du menu',
                     properties: [
-                        new NumberSchema('jour', 'Jour de la semaine : 1 = lundi … 7 = dimanche', minimum: 1, maximum: 7),
+                        new NumberSchema('jour', 'Jour de la semaine : 1 = lundi … 7 = dimanche'),
                         new StringSchema('moment', 'Petit-déjeuner, Déjeuner, Collation, Dîner…'),
-                        new StringSchema('description', 'Plats et quantités indicatives, en une ou deux lignes'),
-                        new NumberSchema('kcal', 'Kilocalories indicatives du repas ; 0 pour le repas libre', minimum: 0),
+                        new StringSchema('description', 'Plats et quantités indicatives, en une seule ligne courte'),
+                        new NumberSchema('kcal', 'Kilocalories indicatives du repas ; 0 pour le repas libre'),
                         new BooleanSchema('libre', 'Vrai pour le repas libre de la semaine, non quantifié'),
                     ],
                     requiredFields: ['jour', 'moment', 'description', 'kcal', 'libre'],
@@ -93,12 +95,14 @@ final class PropositionMenu
     /**
      * Traduit la réponse en repas du menu. Un repas sans jour valide (1 à 7) ou
      * sans description est ignoré ; seul le premier repas libre le reste, sans
-     * calories ; les suivants redeviennent des repas ordinaires.
+     * calories ; les suivants redeviennent des repas ordinaires. Une proposition
+     * qui laisse un jour sans repas est refusée : elle remplacerait un menu
+     * complet par un menu à trous.
      *
      * @param  array<string, mixed>  $donnees
      * @return list<array{day: int, moment: string, description: string, indicative_kcal: ?int, is_free_meal: bool}>
      *
-     * @throws EchecLlm aucun repas exploitable
+     * @throws EchecLlm aucun repas exploitable, ou jours sans repas
      */
     public static function depuisDonnees(array $donnees): array
     {
@@ -133,6 +137,12 @@ final class PropositionMenu
 
         if ($repas === []) {
             throw new EchecLlm('L\'assistant n\'a proposé aucun repas exploitable : relancez la proposition ou composez le menu vous-même.');
+        }
+
+        $joursManquants = array_diff_key(MenuItem::JOURS, array_flip(array_column($repas, 'day')));
+
+        if ($joursManquants !== []) {
+            throw new EchecLlm('L\'assistant a proposé un menu incomplet (aucun repas exploitable pour : '.mb_strtolower(implode(', ', $joursManquants)).') ; votre menu n\'a pas été modifié. Relancez la proposition.');
         }
 
         return $repas;
