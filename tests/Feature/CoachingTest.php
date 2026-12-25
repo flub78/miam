@@ -66,6 +66,7 @@ class CoachingTest extends TestCase
 
         $modele->assertRequest(function (array $requetes): void {
             $this->assertCount(2, $requetes);
+            $this->assertSame(Coaching::JETONS_MAX, $requetes[0]->maxTokens(), 'le plafond par défaut coupe les réponses');
             $systeme = $requetes[0]->systemPrompts()[0]->content;
             $this->assertStringContainsString('diététicien', $systeme);
             $this->assertStringContainsString('"poids_kg": 91.4', $systeme);

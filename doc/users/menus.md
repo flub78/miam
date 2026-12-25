@@ -31,13 +31,13 @@ libre par semaine.
 1. Dans la page du menu, **Proposer avec l'assistant**.
 2. Indiquez si vous voulez un repas libre, et vos consignes éventuelles (« poisson deux
    fois », « repas rapides en semaine »).
-3. **Proposer**. Après quelques secondes, les repas de la semaine s'affichent.
+3. **Proposer**. Après une minute environ (deux au plus), les repas de la semaine s'affichent.
 
 L'assistant tient compte de votre objectif (budget et protéines), de vos allergies,
 préférences et habitudes, et de la saison. **La proposition remplace les repas déjà
 prévus** dans ce menu. Relisez-la et modifiez ou supprimez ce qui ne vous convient pas.
 
-Si l'assistant est indisponible, un message en donne la raison et le menu reste
+Si l'assistant est indisponible ou propose un menu incomplet, un message en donne la raison et le menu reste
 inchangé : composez-le vous-même.
 
 ## Enregistrer un repas prévu au menu

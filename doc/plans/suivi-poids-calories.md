@@ -400,7 +400,8 @@ configuration : `laraskel/doc/users/assistant-llm.md`).
       de menu. Corrigé à cette occasion : bornes `minimum`/`maximum` refusées dans les
       schémas (`SchemasAssistantTest`), température refusée par les modèles récents
       (brique), menu tronqué à 4 000 jetons (plafond porté à 16 000, troncature signalée
-      par la brique).
+      par la brique). Après revue : coaching coupé à 1 024 jetons (plafond porté à 4 000),
+      délai d'attente conseillé de 120 s, menu incomplet refusé.
 - [x] `App\Assistant\AssistantContext` : sérialise profil, objectifs (en vigueur en tête,
       puis historique), N dernières pesées, N derniers repas avec leurs aliments, table de
       référence, suspensions, changements d'habitudes acquis (FR-45) ; N dans

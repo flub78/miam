@@ -21,6 +21,12 @@ final class Coaching
 {
     public const CAS_USAGE = 'coaching';
 
+    /**
+     * Plafond de jetons de la réponse : le défaut de la brique (1 024) coupait
+     * les réponses réelles, pourtant demandées concises.
+     */
+    public const JETONS_MAX = 4000;
+
     public function __construct(private readonly Assistant $assistant) {}
 
     /**
@@ -44,7 +50,8 @@ final class Coaching
                 'historique' => self::historiqueBorne($historique),
                 'question' => $question,
                 'avecImage' => $cheminPhoto !== null,
-            ]);
+            ])
+            ->jetonsMax(self::JETONS_MAX);
 
         if ($cheminPhoto !== null) {
             $requete->image($cheminPhoto);

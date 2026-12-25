@@ -219,12 +219,8 @@ class MealForm
     }
 
     /**
-     * Chemin local de la photo du formulaire : fichier tout juste téléversé, ou
-     * photo déjà enregistrée du repas ; `null` sans photo.
-     */
-    /**
      * Chemin absolu de la photo du formulaire : un envoi de la requête, ou une
-     * photo déjà stockée dans le dossier de l'utilisateur.
+     * photo déjà stockée dans le dossier de l'utilisateur ; `null` sans photo.
      *
      * @throws EchecLlm chemin hors du dossier de l'utilisateur (état substitué)
      */

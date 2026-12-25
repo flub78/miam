@@ -83,6 +83,18 @@ class EstimationRepasTest extends TestCase
         $this->assertSame('La quantité de sauce est difficile à juger sur la photo.', $estimation->remarque);
     }
 
+    public function test_les_valeurs_hors_bornes_sont_omises_ou_ramenees_a_zero(): void
+    {
+        $estimation = EstimationRepas::depuisDonnees(['aliments' => [
+            // arrondie à 0 : omise, sans annuler les calories par la table de référence
+            ['libelle' => 'Riz basmati cuit', 'quantite' => 0.04, 'unite' => 'g', 'kcal' => 5],
+            ['libelle' => 'Poulet rôti', 'quantite' => -3, 'unite' => 'g', 'kcal' => -10],
+        ]], 'mention');
+
+        $this->assertSame([[null, 5], [null, 0]], array_map(fn (array $ligne): array => [$ligne['quantity'], $ligne['kcal']], $estimation->lignes));
+        $this->assertSame(0, EstimationRepas::depuisDonnees(['aliments' => [], 'kcal_total' => -200], 'mention')->kcalTotal);
+    }
+
     public function test_une_reponse_sans_aliment_ni_total_est_refusee_avec_un_message_exploitable(): void
     {
         $this->expectException(EchecLlm::class);

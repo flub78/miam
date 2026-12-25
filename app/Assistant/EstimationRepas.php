@@ -94,7 +94,7 @@ final class EstimationRepas
     /**
      * Traduit la réponse du modèle en lignes de repas. Une ligne sans libellé
      * est ignorée ; une unité inconnue devient « portion » ; une quantité nulle
-     * est omise. Les calories d'un aliment de la table de référence sont
+     * (une fois arrondie au dixième) ou négative est omise. Les calories d'un aliment de la table de référence sont
      * recalculées à partir d'elle (utilisateur connecté). Le total est la
      * somme des lignes, ou le total annoncé s'il n'y en a aucune.
      *
@@ -113,7 +113,8 @@ final class EstimationRepas
 
             $libelle = mb_substr(trim($aliment['libelle']), 0, 150);
             $unite = is_string($aliment['unite'] ?? null) && array_key_exists($aliment['unite'], MealItem::UNITES) ? $aliment['unite'] : 'portion';
-            $quantite = is_numeric($aliment['quantite'] ?? null) && (float) $aliment['quantite'] > 0 ? round((float) $aliment['quantite'], 1) : null;
+            $quantite = is_numeric($aliment['quantite'] ?? null) ? round((float) $aliment['quantite'], 1) : 0.0;
+            $quantite = $quantite > 0 ? $quantite : null;
             $kcal = is_numeric($aliment['kcal'] ?? null) ? max(0, (int) round((float) $aliment['kcal'])) : 0;
 
             if ($quantite !== null) {

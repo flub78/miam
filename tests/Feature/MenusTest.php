@@ -60,6 +60,14 @@ class MenusTest extends TestCase
         return Prism::fake([StructuredResponseFake::make()->withStructured($donnees)->withUsage(new Usage(900, 400))]);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    private static function repasPropose(int $jour, int $kcal = 400): array
+    {
+        return ['jour' => $jour, 'moment' => 'Dîner', 'description' => 'Soupe', 'kcal' => $kcal, 'libre' => false];
+    }
+
     public function test_un_menu_couvre_la_semaine_du_lundi_et_une_semaine_n_a_qu_un_menu(): void
     {
         Livewire::test(CreateWeeklyMenu::class)
@@ -115,6 +123,7 @@ class MenusTest extends TestCase
             ['jour' => 6, 'moment' => 'Dîner', 'description' => 'Repas libre', 'kcal' => 0, 'libre' => true],
             ['jour' => 7, 'moment' => 'Déjeuner', 'description' => 'Rôti de porc, pommes de terre', 'kcal' => 700, 'libre' => true],
             ['jour' => 2, 'moment' => '', 'description' => '  ', 'kcal' => 300, 'libre' => false],
+            ...array_map(self::repasPropose(...), [2, 3, 4, 5]),
         ]]);
 
         $this->repasDuMenu($menu)
@@ -122,7 +131,7 @@ class MenusTest extends TestCase
             ->assertNotified('Menu proposé');
 
         $this->assertSame(
-            [[1, 'Poulet 150 g, riz cuit 200 g, poireaux', 620, false], [6, 'Repas libre', null, true], [7, 'Rôti de porc, pommes de terre', 700, false]],
+            [[1, 'Poulet 150 g, riz cuit 200 g, poireaux', 620, false], [2, 'Soupe', 400, false], [3, 'Soupe', 400, false], [4, 'Soupe', 400, false], [5, 'Soupe', 400, false], [6, 'Repas libre', null, true], [7, 'Rôti de porc, pommes de terre', 700, false]],
             $menu->items()->get()->map(fn (MenuItem $repas) => [$repas->day, $repas->description, $repas->indicative_kcal, $repas->is_free_meal])->all(),
         );
         $modele->assertRequest(function (array $requetes): void {
@@ -153,6 +162,34 @@ class MenusTest extends TestCase
         $this->expectException(EchecLlm::class);
 
         PropositionMenu::depuisDonnees(['repas' => [['jour' => 0, 'moment' => 'Dîner', 'description' => 'x', 'kcal' => 1, 'libre' => false]]]);
+    }
+
+    public function test_une_proposition_incomplete_laisse_le_menu_inchange_et_nomme_les_jours_manquants(): void
+    {
+        $menu = $this->menu();
+        MenuItem::factory()->for($menu)->create(['description' => 'Repas gardé']);
+        $this->simulerLeModele(['repas' => array_map(self::repasPropose(...), [1, 2, 3, 4, 5, 8])]);
+
+        $this->repasDuMenu($menu)
+            ->callAction(TestAction::make('proposer')->table(), ['avec_repas_libre' => false])
+            ->assertNotified('Proposition impossible');
+
+        $this->assertSame(['Repas gardé'], $menu->items()->pluck('description')->all());
+
+        $this->expectException(EchecLlm::class);
+        $this->expectExceptionMessage('samedi, dimanche');
+        PropositionMenu::depuisDonnees(['repas' => array_map(self::repasPropose(...), [1, 2, 3, 4, 5, 8])]);
+    }
+
+    public function test_les_calories_proposees_sont_ramenees_dans_les_bornes(): void
+    {
+        $repas = PropositionMenu::depuisDonnees(['repas' => [
+            self::repasPropose(1, -50),
+            self::repasPropose(2, 1_000_000),
+            ...array_map(self::repasPropose(...), [3, 4, 5, 6, 7]),
+        ]]);
+
+        $this->assertSame([0, 65535, 400], array_slice(array_column($repas, 'indicative_kcal'), 0, 3));
     }
 
     public function test_un_repas_du_menu_se_reprend_comme_repas_reel_ajustable(): void
