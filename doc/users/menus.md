@@ -34,8 +34,11 @@ libre par semaine.
 3. **Proposer**. Après une minute environ (deux au plus), les repas de la semaine s'affichent.
 
 L'assistant tient compte de votre objectif (budget et protéines), de vos allergies,
-préférences et habitudes, et de la saison. **La proposition remplace les repas déjà
+préférences et habitudes, des aliments que vous mangez souvent, et de la saison. **La proposition remplace les repas déjà
 prévus** dans ce menu. Relisez-la et modifiez ou supprimez ce qui ne vous convient pas.
+
+Si un jour s'écarte de plus de 10 % de votre budget, ou si le repas libre demandé manque,
+le message **Menu proposé, à ajuster** vous indique quoi corriger.
 
 Si l'assistant est indisponible ou propose un menu incomplet, un message en donne la raison et le menu reste
 inchangé : composez-le vous-même.

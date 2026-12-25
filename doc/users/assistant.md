@@ -25,9 +25,15 @@ zéro.
 - votre profil (âge, sexe, taille, activité, contraintes médicales, allergies,
   préférences) ;
 - votre objectif en vigueur et les précédents ;
-- vos dernières pesées et vos derniers repas, avec leurs aliments ;
-- votre table de référence, vos périodes de suspension, vos changements d'habitudes et
-  votre [analyse des habitudes](habitudes.md).
+- la tendance de votre poids sur 8 semaines, calculée par Miam, et vos 7 dernières pesées ;
+- votre budget restant du jour et de la semaine, vos calories des 14 derniers jours, et
+  vos 12 derniers repas avec leurs aliments ;
+- l'impact de vos [contextes](contexte.md), vos suspensions récentes, vos changements
+  d'habitudes et votre [analyse des habitudes](habitudes.md).
+
+Il ne reçoit ni vos données plus anciennes ni votre table de référence : pour qu'il en
+tienne compte, citez-les dans votre question. Dans une longue conversation, il oublie les
+premiers échanges.
 
 Plus ces données sont à jour, plus ses réponses sont pertinentes.
 

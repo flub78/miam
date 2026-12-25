@@ -2,39 +2,70 @@
 
 namespace App\Assistant;
 
+use App\Filament\App\Widgets\Tendance;
 use App\Models\AcquiredHabitChange;
 use App\Models\Goal;
+use App\Models\HabitAnalysis;
 use App\Models\Meal;
 use App\Models\MealItem;
 use App\Models\ReferenceFood;
 use App\Models\SuspensionPeriod;
 use App\Models\User;
 use App\Models\WeighIn;
+use App\Services\ContextImpact;
+use App\Services\DailyBalance;
+use App\Services\WeightTrend;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Str;
 
 /**
- * Contexte de l'utilisateur transmis à l'assistant (FR-45) : profil, objectif
- * courant et historique, dernières pesées, derniers repas, table de référence,
- * suspensions, changements d'habitudes acquis et analyse des habitudes.
+ * Données de l'utilisateur transmises à l'assistant (FR-45), réduites à ce que
+ * chaque demande exige : {@see self::pourCoaching()}, {@see self::pourMenu()}
+ * et {@see self::alimentsConnus()} pour l'estimation d'un repas.
  *
- * Les volumes sont bornés (`config/miam.php`, `assistant`). Les lectures
- * ciblent explicitement l'utilisateur passé, sans dépendre de l'utilisateur
- * connecté. Le journal de suivi s'y ajoutera avec le Lot 5.
- *
- * @phpstan-type Contexte array{
- *     date_du_jour: string,
- *     profil: ?array<string, mixed>,
- *     objectifs: list<array<string, mixed>>,
- *     pesees: list<array<string, mixed>>,
- *     suspensions: list<array<string, mixed>>,
- *     repas: list<array<string, mixed>>,
- *     table_reference: list<array<string, mixed>>,
- *     habitudes_acquises: list<array<string, mixed>>,
- *     analyse_des_habitudes: ?string,
- * }
+ * Ce que Miam sait calculer (tendance du poids, budget restant, totaux par
+ * jour, impact des contextes) est transmis calculé, pas à déduire de données
+ * brutes. Les valeurs absentes et les rubriques vides sont omises, et les
+ * volumes bornés (`config/miam.php`, `assistant`, et constantes ci-dessous).
+ * Les lectures ciblent explicitement l'utilisateur passé, sans dépendre de
+ * l'utilisateur connecté. Le journal de suivi s'y ajoutera avec le Lot 5.
  */
 final readonly class AssistantContext
 {
+    /**
+     * Période des synthèses (poids, contextes, suspensions), en semaines.
+     */
+    public const SEMAINES = 8;
+
+    /**
+     * Jours dont le total de calories est détaillé.
+     */
+    public const JOURS_CALORIES = 14;
+
+    public const AUTRES_OBJECTIFS = 3;
+
+    public const HABITUDES_ACQUISES = 20;
+
+    public const LONGUEUR_ANALYSE = 6000;
+
+    /**
+     * Aliments les plus fréquents transmis pour composer un menu, et période
+     * sur laquelle ils sont comptés, en jours.
+     */
+    public const ALIMENTS_FREQUENTS = 25;
+
+    public const JOURS_ALIMENTS_FREQUENTS = 90;
+
+    /**
+     * Aliments connus transmis au plus quand une description permet de les choisir.
+     */
+    public const ALIMENTS_PROCHES = 40;
+
+    /**
+     * Mots d'une description qui ne désignent pas un aliment, sans pluriel.
+     */
+    private const MOTS_IGNORES = ['avec', 'san', 'une', 'des', 'les', 'aux', 'sur', 'pour', 'dan', 'par', 'environ', 'piece', 'portion', 'tranche', 'assiette', 'petit', 'petite', 'grand', 'grande', 'gro', 'grosse', 'bol', 'verre', 'cuit', 'cuite', 'cru', 'crue'];
+
     public function __construct(
         public int $pesees,
         public int $repas,
@@ -44,81 +75,131 @@ final readonly class AssistantContext
     public static function depuisConfiguration(): self
     {
         return new self(
-            pesees: max(0, (int) config('miam.assistant.pesees', 30)),
-            repas: max(0, (int) config('miam.assistant.repas', 30)),
+            pesees: max(0, (int) config('miam.assistant.pesees', 7)),
+            repas: max(0, (int) config('miam.assistant.repas', 12)),
             aliments: max(0, (int) config('miam.assistant.aliments', 400)),
         );
     }
 
     /**
-     * @return Contexte
+     * Contexte du dialogue de coaching : profil, objectifs, synthèses calculées
+     * du poids et des calories, derniers repas, habitudes.
+     *
+     * @return array<string, mixed>
      */
-    public function pour(User $utilisateur): array
+    public function pourCoaching(User $utilisateur): array
     {
-        return [
-            'date_du_jour' => CarbonImmutable::today()->toDateString(),
-            'profil' => $this->profil($utilisateur),
-            'objectifs' => $this->objectifs($utilisateur),
-            'pesees' => $this->pesees($utilisateur),
+        $objectifs = $this->objectifs($utilisateur);
+
+        return self::sansVides([
+            'maintenant' => CarbonImmutable::now()->format('Y-m-d H:i'),
+            'profil' => $this->profil($utilisateur, avecDepart: true),
+            'objectif_en_vigueur' => $objectifs[0] ?? null,
+            'autres_objectifs' => array_slice($objectifs, 1, self::AUTRES_OBJECTIFS),
+            'poids' => $this->poids($utilisateur),
+            'calories' => $this->calories($utilisateur),
+            'impact_des_contextes' => $this->contextes($utilisateur),
+            'derniers_repas' => $this->derniersRepas($utilisateur),
             'suspensions' => $this->suspensions($utilisateur),
-            'repas' => $this->repas($utilisateur),
-            'table_reference' => $this->tableReference($utilisateur),
-            'habitudes_acquises' => $this->habitudesAcquises($utilisateur),
-            'analyse_des_habitudes' => $utilisateur->habitAnalysis()->withoutGlobalScope('utilisateur_courant')->value('body'),
-        ];
+            ...$this->habitudes($utilisateur),
+        ]);
     }
 
     /**
-     * Table de référence seule : ce dont l'estimation d'un repas a besoin
-     * pour réutiliser les valeurs connues (FR-25).
+     * Contexte d'une proposition de menu : ce qui guide le choix des plats.
+     * Ni pesées ni journal : le budget de l'objectif les résume.
      *
-     * @return list<array<string, mixed>>
+     * @return array<string, mixed>
      */
-    public function tableReference(User $utilisateur): array
+    public function pourMenu(User $utilisateur): array
     {
-        return $utilisateur->referenceFoods()
+        return self::sansVides([
+            'profil' => $this->profil($utilisateur),
+            'objectif_en_vigueur' => $this->objectifs($utilisateur)[0] ?? null,
+            'aliments_frequents' => $this->alimentsFrequents($utilisateur),
+            ...$this->habitudes($utilisateur),
+        ]);
+    }
+
+    /**
+     * Aliments de la table de référence à faire reconnaître par le modèle
+     * (FR-25), sans leurs valeurs : Miam les applique ensuite. Avec une
+     * description, seuls ceux qui partagent un mot avec elle, les plus proches
+     * d'abord ; sans (photo), les plus récemment modifiés.
+     *
+     * @return list<array{nom: string, pour_100: bool, portion: ?string}> `pour_100` : quantité en g ou ml admise ; `portion` : ce que vaut une pièce ou portion, `null` si non admise
+     */
+    public function alimentsConnus(User $utilisateur, ?string $description = null): array
+    {
+        $aliments = $utilisateur->referenceFoods()
             ->withoutGlobalScope('utilisateur_courant')
             ->latest('updated_at')
             ->latest('id')
-            ->limit($this->aliments)
-            ->get()
+            ->when($description === null, fn ($requete) => $requete->limit($this->aliments))
+            ->get();
+
+        if ($description !== null) {
+            $mots = self::mots($description);
+            $aliments = $aliments
+                ->map(fn (ReferenceFood $aliment): array => ['aliment' => $aliment, 'communs' => count(array_intersect(self::mots($aliment->label), $mots))])
+                ->filter(fn (array $candidat): bool => $candidat['communs'] > 0)
+                ->sortByDesc('communs')
+                ->take(min($this->aliments, self::ALIMENTS_PROCHES))
+                ->pluck('aliment');
+        }
+
+        return $aliments
             ->sortBy('normalized_label')
             ->map(fn (ReferenceFood $aliment): array => [
-                'aliment' => $aliment->label,
-                'kcal_pour_100' => self::nombre($aliment->kcal_per_100),
-                'kcal_par_portion' => self::nombre($aliment->kcal_per_unit),
-                'portion' => $aliment->unit_label,
+                'nom' => $aliment->label,
+                'pour_100' => $aliment->kcal_per_100 !== null,
+                'portion' => $aliment->kcal_per_unit === null ? null : ($aliment->unit_label ?? '1 portion'),
             ])
             ->values()
             ->all();
     }
 
     /**
-     * @return ?array<string, mixed>
+     * Mots significatifs d'un texte, sans accents ni pluriel.
+     *
+     * @return list<string>
      */
-    private function profil(User $utilisateur): ?array
+    private static function mots(string $texte): array
+    {
+        $mots = preg_split('/[^a-z]+/', Str::lower(Str::ascii($texte))) ?: [];
+        $mots = array_map(fn (string $mot): string => strlen($mot) > 3 ? rtrim($mot, 'sx') : $mot, $mots);
+
+        return array_values(array_unique(array_filter($mots, fn (string $mot): bool => strlen($mot) >= 3 && ! in_array($mot, self::MOTS_IGNORES, true))));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function profil(User $utilisateur, bool $avecDepart = false): array
     {
         $profil = $utilisateur->profile()->withoutGlobalScope('utilisateur_courant')->first();
 
         if ($profil === null) {
-            return null;
+            return [];
         }
 
         return [
             'age' => $profil->birthdate->age,
             'sexe' => $profil->sex?->libelle(),
             'taille_cm' => $profil->height_cm,
-            'poids_de_depart_kg' => self::nombre($profil->start_weight_kg),
-            'debut_du_suivi' => $profil->start_date?->toDateString(),
             'activite' => $profil->activity_level?->libelle(),
             'contraintes_medicales' => $profil->medical_constraints,
             'allergies' => $profil->allergies,
             'preferences_alimentaires' => $profil->food_preferences,
+            ...($avecDepart ? [
+                'debut_du_suivi' => $profil->start_date?->toDateString(),
+                'poids_de_depart_kg' => self::nombre($profil->start_weight_kg),
+            ] : []),
         ];
     }
 
     /**
-     * Tous les objectifs, du plus récent au plus ancien : le premier est en vigueur.
+     * Objectif en vigueur en tête, puis les précédents, bornés.
      *
      * @return list<array<string, mixed>>
      */
@@ -128,6 +209,7 @@ final readonly class AssistantContext
             ->withoutGlobalScope('utilisateur_courant')
             ->latest('effective_from')
             ->latest('id')
+            ->limit(1 + self::AUTRES_OBJECTIFS)
             ->get()
             ->map(fn (Goal $objectif): array => [
                 'depuis' => $objectif->effective_from->toDateString(),
@@ -140,9 +222,37 @@ final readonly class AssistantContext
     }
 
     /**
+     * Tendance calculée par {@see WeightTrend} (mêmes règles que le tableau de
+     * bord, suspensions exclues) et dernières pesées.
+     *
+     * @return array<string, mixed>
+     */
+    private function poids(User $utilisateur): array
+    {
+        $aujourdhui = CarbonImmutable::today();
+        $debut = $aujourdhui->subWeeks(self::SEMAINES);
+        $tendance = new WeightTrend(
+            $utilisateur->weighIns()->withoutGlobalScope('utilisateur_courant')->where('measured_on', '>=', $debut->toDateString())->get(),
+            $utilisateur->suspensionPeriods()->withoutGlobalScope('utilisateur_courant')->get(),
+        );
+        $moyennes = [];
+
+        for ($semaine = 0; $semaine < self::SEMAINES; $semaine++) {
+            $jour = $aujourdhui->subWeeks($semaine);
+            $moyennes[$jour->toDateString()] = $tendance->moyenneMobile($jour);
+        }
+
+        return [
+            'pente_kg_par_semaine_sur_'.Tendance::JOURS_PENTE.'_jours' => $tendance->pente($aujourdhui->subDays(Tendance::JOURS_PENTE - 1), $aujourdhui),
+            'moyenne_mobile_7_jours_kg' => $moyennes,
+            'dernieres_pesees' => $this->dernieresPesees($utilisateur),
+        ];
+    }
+
+    /**
      * @return list<array<string, mixed>>
      */
-    private function pesees(User $utilisateur): array
+    private function dernieresPesees(User $utilisateur): array
     {
         return $utilisateur->weighIns()
             ->withoutGlobalScope('utilisateur_courant')
@@ -150,23 +260,123 @@ final readonly class AssistantContext
             ->latest('id')
             ->limit($this->pesees)
             ->get()
-            ->map(fn (WeighIn $pesee): array => array_filter([
+            ->map(fn (WeighIn $pesee): array => [
                 'date' => $pesee->measured_on->toDateString(),
                 'poids_kg' => self::nombre($pesee->weight_kg),
                 'masse_grasse_pct' => self::nombre($pesee->body_fat_pct),
                 'masse_musculaire_pct' => self::nombre($pesee->muscle_mass_pct),
                 'note' => $pesee->note,
-            ], fn (mixed $valeur): bool => $valeur !== null))
+            ])
             ->all();
     }
 
     /**
+     * Budget et consommation du jour et de la semaine, totaux des derniers
+     * jours, calculés par {@see DailyBalance}.
+     *
+     * @return array<string, mixed>
+     */
+    private function calories(User $utilisateur): array
+    {
+        $aujourdhui = CarbonImmutable::today();
+        $bilan = new DailyBalance(
+            $utilisateur->goals()->withoutGlobalScope('utilisateur_courant')->get(),
+            $utilisateur->meals()
+                ->withoutGlobalScope('utilisateur_courant')
+                ->whereBetween('eaten_at', [$aujourdhui->subDays(self::JOURS_CALORIES), $aujourdhui->endOfDay()])
+                ->get(['id', 'user_id', 'eaten_at', 'estimated_kcal']),
+        );
+        $totaux = array_filter(
+            $bilan->caloriesParJour(),
+            fn (string $jour): bool => $jour < $aujourdhui->toDateString(),
+            ARRAY_FILTER_USE_KEY,
+        );
+
+        return [
+            'aujourd_hui' => [
+                'consommees' => $bilan->caloriesDuJour($aujourdhui),
+                'restantes' => $bilan->restantDuJour($aujourdhui),
+            ],
+            'semaine_en_cours' => [
+                'consommees' => $bilan->caloriesDeLaSemaine($aujourdhui),
+                'budget' => $bilan->budgetHebdomadaire($aujourdhui),
+                'restantes' => $bilan->restantDeLaSemaine($aujourdhui),
+            ],
+            'moyenne_des_jours_saisis' => $totaux === [] ? null : (int) round(array_sum($totaux) / count($totaux)),
+            'total_par_jour_saisi' => $totaux,
+        ];
+    }
+
+    /**
+     * Impact des contextes sociaux calculé par {@see ContextImpact} ; vide si
+     * aucun repas de la période n'en porte.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function contextes(User $utilisateur): array
+    {
+        $aujourdhui = CarbonImmutable::today();
+        $debut = $aujourdhui->subWeeks(self::SEMAINES);
+        $lignes = ContextImpact::parContexte(
+            $utilisateur->meals()
+                ->withoutGlobalScope('utilisateur_courant')
+                ->where('eaten_at', '>=', $debut)
+                ->get(['id', 'user_id', 'eaten_at', 'estimated_kcal', 'context_tag']),
+            $debut,
+            $aujourdhui,
+        );
+
+        unset($lignes[ContextImpact::cle(null)]);
+
+        return array_values(array_map(fn (array $ligne): array => [
+            'contexte' => $ligne['contexte'],
+            'repas_par_semaine' => $ligne['par_semaine'],
+            'kcal_moyennes_par_repas' => $ligne['moyenne_kcal'],
+            'ecart_avec_un_repas_sans_contexte' => $ligne['ecart_moyen'],
+        ], $lignes));
+    }
+
+    /**
+     * Les aliments d'un repas remplacent sa description, qu'ils détaillent.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function derniersRepas(User $utilisateur): array
+    {
+        return $utilisateur->meals()
+            ->withoutGlobalScope('utilisateur_courant')
+            ->with('items')
+            ->latest('eaten_at')
+            ->latest('id')
+            ->limit($this->repas)
+            ->get()
+            ->map(fn (Meal $repas): array => [
+                'quand' => $repas->eaten_at->format('Y-m-d H:i'),
+                'moment' => $repas->moment,
+                'kcal' => $repas->estimated_kcal,
+                'contexte' => $repas->context_tag,
+                'contenu' => $repas->items->isEmpty()
+                    ? $repas->description
+                    : $repas->items->map(fn (MealItem $ligne): string => trim(sprintf(
+                        '%s%s : %d kcal',
+                        $ligne->label,
+                        $ligne->quantity !== null ? ' ('.self::nombre($ligne->quantity).' '.$ligne->unit.')' : '',
+                        $ligne->kcal,
+                    )))->implode(' ; '),
+            ])
+            ->all();
+    }
+
+    /**
+     * Suspensions de la période des synthèses, en cours ou à venir.
+     *
      * @return list<array<string, mixed>>
      */
     private function suspensions(User $utilisateur): array
     {
         return $utilisateur->suspensionPeriods()
             ->withoutGlobalScope('utilisateur_courant')
+            ->where('ends_on', '>=', CarbonImmutable::today()->subWeeks(self::SEMAINES)->toDateString())
             ->latest('starts_on')
             ->limit(10)
             ->get()
@@ -179,47 +389,68 @@ final readonly class AssistantContext
     }
 
     /**
-     * @return list<array<string, mixed>>
+     * Libellés mangés au moins deux fois sur la période, les plus fréquents d'abord.
+     *
+     * @return list<string>
      */
-    private function repas(User $utilisateur): array
+    private function alimentsFrequents(User $utilisateur): array
     {
-        return $utilisateur->meals()
-            ->withoutGlobalScope('utilisateur_courant')
-            ->with('items')
-            ->latest('eaten_at')
-            ->latest('id')
-            ->limit($this->repas)
-            ->get()
-            ->map(fn (Meal $repas): array => array_filter([
-                'quand' => $repas->eaten_at->format('Y-m-d H:i'),
-                'moment' => $repas->moment,
-                'kcal' => $repas->estimated_kcal,
-                'description' => $repas->description,
-                'contexte' => $repas->context_tag,
-                'aliments' => $repas->items->map(fn (MealItem $ligne): string => trim(sprintf(
-                    '%s%s : %d kcal',
-                    $ligne->label,
-                    $ligne->quantity !== null ? ' ('.self::nombre($ligne->quantity).' '.$ligne->unit.')' : '',
-                    $ligne->kcal,
-                )))->all() ?: null,
-            ], fn (mixed $valeur): bool => $valeur !== null))
+        return MealItem::query()
+            ->whereIn('meal_id', $utilisateur->meals()
+                ->withoutGlobalScope('utilisateur_courant')
+                ->where('eaten_at', '>=', CarbonImmutable::today()->subDays(self::JOURS_ALIMENTS_FREQUENTS))
+                ->select('id'))
+            ->pluck('label')
+            ->groupBy(fn (string $libelle): string => ReferenceFood::normaliser($libelle))
+            ->filter(fn ($libelles): bool => $libelles->count() >= 2)
+            ->sortByDesc(fn ($libelles): int => $libelles->count())
+            ->take(self::ALIMENTS_FREQUENTS)
+            ->map(fn ($libelles): string => (string) $libelles->first())
+            ->values()
             ->all();
     }
 
     /**
-     * @return list<array<string, mixed>>
+     * Changements d'habitudes acquis et analyse des habitudes. L'analyse
+     * restée au plan proposé n'apprend rien : elle est omise.
+     *
+     * @return array<string, mixed>
      */
-    private function habitudesAcquises(User $utilisateur): array
+    private function habitudes(User $utilisateur): array
     {
-        return $utilisateur->acquiredHabitChanges()
-            ->withoutGlobalScope('utilisateur_courant')
-            ->latest('changed_on')
-            ->get()
-            ->map(fn (AcquiredHabitChange $changement): array => [
-                'depuis' => $changement->changed_on->toDateString(),
-                'changement' => $changement->description,
-            ])
-            ->all();
+        $analyse = trim((string) $utilisateur->habitAnalysis()->withoutGlobalScope('utilisateur_courant')->value('body'));
+        $sansEspaces = fn (string $texte): string => (string) preg_replace('/\s+/u', '', $texte);
+
+        return [
+            'habitudes_acquises' => $utilisateur->acquiredHabitChanges()
+                ->withoutGlobalScope('utilisateur_courant')
+                ->latest('changed_on')
+                ->limit(self::HABITUDES_ACQUISES)
+                ->get()
+                ->map(fn (AcquiredHabitChange $changement): array => [
+                    'depuis' => $changement->changed_on->toDateString(),
+                    'changement' => $changement->description,
+                ])
+                ->all(),
+            'analyse_des_habitudes' => $sansEspaces($analyse) === $sansEspaces(HabitAnalysis::MODELE)
+                ? null
+                : Str::limit($analyse, self::LONGUEUR_ANALYSE, ' […] (suite non transmise)'),
+        ];
+    }
+
+    /**
+     * Retire, à tous les niveaux, les valeurs `null`, les textes et les listes vides.
+     *
+     * @param  array<mixed>  $donnees
+     * @return array<mixed>
+     */
+    private static function sansVides(array $donnees): array
+    {
+        $donnees = array_map(fn (mixed $valeur): mixed => is_array($valeur) ? self::sansVides($valeur) : $valeur, $donnees);
+
+        $remplies = array_filter($donnees, fn (mixed $valeur): bool => $valeur !== null && $valeur !== '' && $valeur !== []);
+
+        return array_is_list($donnees) ? array_values($remplies) : $remplies;
     }
 
     /**

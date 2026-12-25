@@ -128,7 +128,7 @@ class MenusTest extends TestCase
 
         $this->repasDuMenu($menu)
             ->callAction(TestAction::make('proposer')->table(), ['avec_repas_libre' => true, 'consignes' => 'poisson deux fois'])
-            ->assertNotified('Menu proposé');
+            ->assertNotified('Menu proposé, à ajuster'); // journées très en dessous du budget
 
         $this->assertSame(
             [[1, 'Poulet 150 g, riz cuit 200 g, poireaux', 620, false], [2, 'Soupe', 400, false], [3, 'Soupe', 400, false], [4, 'Soupe', 400, false], [5, 'Soupe', 400, false], [6, 'Repas libre', null, true], [7, 'Rôti de porc, pommes de terre', 700, false]],
@@ -138,10 +138,58 @@ class MenusTest extends TestCase
             $this->assertStringContainsString('semaine du 7 décembre 2026 (hiver)', $requetes[0]->prompt());
             $this->assertStringContainsString('exactement un **repas libre**', $requetes[0]->prompt());
             $this->assertStringContainsString('poisson deux fois', $requetes[0]->prompt());
-            $this->assertStringContainsString('"budget_kcal_par_jour": 1900', $requetes[0]->systemPrompts()[0]->content);
+            $this->assertStringContainsString('"budget_kcal_par_jour":1900', $requetes[0]->systemPrompts()[0]->content);
             $this->assertSame(PropositionMenu::JETONS_MAX, $requetes[0]->maxTokens(), 'une semaine de repas ne tient pas dans le plafond par défaut');
         });
         $this->assertSame(PropositionMenu::CAS_USAGE, EchangeLlm::query()->sole()->cas_usage);
+    }
+
+    public function test_un_menu_conforme_au_budget_est_propose_sans_avertissement(): void
+    {
+        $this->simulerLeModele(['repas' => array_map(fn (int $jour): array => self::repasPropose($jour, 1850), range(1, 7))]);
+
+        $this->repasDuMenu($this->menu())
+            ->callAction(TestAction::make('proposer')->table(), ['avec_repas_libre' => false])
+            ->assertNotified('Menu proposé');
+    }
+
+    public function test_les_jours_hors_budget_et_le_repas_libre_absent_sont_signales(): void
+    {
+        // tolérance de 10 % autour de 2 000 kcal : 1 800 et 2 200 sont admis
+        $repas = PropositionMenu::depuisDonnees(['repas' => [
+            self::repasPropose(1, 1800),
+            self::repasPropose(2, 2200),
+            self::repasPropose(3, 1799),
+            self::repasPropose(4, 1000), self::repasPropose(4, 1201),
+            ...array_map(fn (int $jour): array => self::repasPropose($jour, 2000), [5, 6, 7]),
+        ]]);
+
+        [$libre, $budget] = PropositionMenu::avertissements($repas, 2000, true);
+
+        $this->assertStringContainsString('repas libre demandé n\'a pas été prévu', $libre);
+        $this->assertMatchesRegularExpression('/: mercredi \(1.799 kcal\), jeudi \(2.201 kcal\)\./u', $budget);
+        $this->assertSame([], PropositionMenu::avertissements($repas, null, false), 'sans objectif, rien à comparer');
+    }
+
+    public function test_le_jour_du_repas_libre_n_est_pas_compare_au_budget(): void
+    {
+        $repas = PropositionMenu::depuisDonnees(['repas' => [
+            ['jour' => 6, 'moment' => 'Dîner', 'description' => 'Repas libre', 'kcal' => 0, 'libre' => true],
+            ...array_map(fn (int $jour): array => self::repasPropose($jour, 2000), [1, 2, 3, 4, 5, 7]),
+        ]]);
+
+        $this->assertSame([], PropositionMenu::avertissements($repas, 2000, true));
+    }
+
+    public function test_un_repas_libre_non_demande_redevient_un_repas_ordinaire_sans_calories(): void
+    {
+        $repas = PropositionMenu::depuisDonnees(['repas' => [
+            ['jour' => 6, 'moment' => 'Dîner', 'description' => 'Repas libre', 'kcal' => 0, 'libre' => true],
+            ...array_map(self::repasPropose(...), [1, 2, 3, 4, 5, 7]),
+        ]], avecRepasLibre: false);
+
+        $this->assertFalse($repas[0]['is_free_meal']);
+        $this->assertNull($repas[0]['indicative_kcal']);
     }
 
     public function test_sans_assistant_le_menu_est_inchange_et_l_echec_explique(): void

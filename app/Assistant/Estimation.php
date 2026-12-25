@@ -9,7 +9,7 @@ namespace App\Assistant;
 final readonly class Estimation
 {
     /**
-     * @param  list<array{label: string, quantity: ?float, unit: string, kcal: int}>  $lignes  lignes du formulaire de repas
+     * @param  list<array{label: string, quantity: ?float, unit: string, kcal: ?int, kcal_reference: ?float}>  $lignes  lignes du formulaire de repas ; `kcal` est `null` quand ni la table de référence ni l'assistant ne permettent de les calculer ; `kcal_reference` : valeur pour 100 g / 100 ml, ou par pièce ou portion
      * @param  ?string  $remarque  ce qui rend l'estimation incertaine, selon l'assistant
      * @param  string  $mention  mention de transparence de la brique LLM (réponse générée ou simulée)
      */
@@ -19,4 +19,14 @@ final readonly class Estimation
         public ?string $remarque,
         public string $mention,
     ) {}
+
+    /**
+     * Aliments dont l'utilisateur doit saisir les calories.
+     *
+     * @return list<string>
+     */
+    public function alimentsACompleter(): array
+    {
+        return array_column(array_filter($this->lignes, fn (array $ligne): bool => $ligne['kcal'] === null), 'label');
+    }
 }

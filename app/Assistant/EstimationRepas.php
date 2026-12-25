@@ -15,13 +15,14 @@ use Prism\Prism\Schema\StringSchema;
 
 /**
  * Cas d'usage « estimer un repas » (FR-15, FR-16) : une description et/ou une
- * photo → les aliments identifiés, avec quantité, unité et calories, prêts à
+ * photo → les aliments identifiés, avec quantité et unité, prêts à
  * remplir les lignes du formulaire de repas, que l'utilisateur corrige avant
  * d'enregistrer.
  *
- * La table de référence de l'utilisateur est transmise au modèle et, pour un
- * aliment qu'elle connaît, ses calories sont recalculées à partir d'elle
- * (FR-25) : la valeur établie par l'utilisateur prime sur l'estimation.
+ * Le modèle identifie, Miam calcule. Un aliment de la table de référence, dont
+ * seuls les noms sont transmis, prend la valeur établie par l'utilisateur
+ * (FR-25) ; pour un autre, le modèle estime une valeur pour 100 g / 100 ml, ou
+ * par pièce ou portion. Miam en déduit les calories des lignes et le total.
  */
 final class EstimationRepas
 {
@@ -51,7 +52,8 @@ final class EstimationRepas
             ->gabarit('estimation-repas', [
                 'description' => $description,
                 'avecImage' => $cheminPhoto !== null,
-                'tableReference' => AssistantContext::depuisConfiguration()->tableReference($utilisateur),
+                // une photo peut montrer n'importe quel aliment connu ; un texte permet de les présélectionner
+                'alimentsConnus' => AssistantContext::depuisConfiguration()->alimentsConnus($utilisateur, $cheminPhoto === null ? $description : null),
             ])
             ->structure(self::schema());
 
@@ -71,7 +73,7 @@ final class EstimationRepas
     {
         return new ObjectSchema(
             name: 'estimation_repas',
-            description: 'Estimation calorique d\'un repas, aliment par aliment',
+            description: 'Aliments et quantités d\'un repas',
             properties: [
                 new ArraySchema('aliments', 'Aliments identifiés', new ObjectSchema(
                     name: 'aliment',
@@ -80,27 +82,28 @@ final class EstimationRepas
                         new StringSchema('libelle', 'Nom court de l\'aliment, en français'),
                         new NumberSchema('quantite', 'Quantité estimée, dans l\'unité indiquée'),
                         new EnumSchema('unite', 'Unité de la quantité', array_keys(MealItem::UNITES)),
-                        new NumberSchema('kcal', 'Kilocalories pour cette quantité'),
+                        new NumberSchema('kcal_reference', 'Aliment absent de la liste des aliments connus : kilocalories pour 100 g ou 100 ml, ou par pièce ou portion, selon l\'unité ; null pour un aliment connu', nullable: true),
                     ],
-                    requiredFields: ['libelle', 'quantite', 'unite', 'kcal'],
+                    requiredFields: ['libelle', 'quantite', 'unite', 'kcal_reference'],
                 )),
-                new NumberSchema('kcal_total', 'Total des kilocalories du repas'),
                 new StringSchema('remarque', 'Ce qui rend l\'estimation incertaine, en une phrase ; vide sinon'),
             ],
-            requiredFields: ['aliments', 'kcal_total', 'remarque'],
+            requiredFields: ['aliments', 'remarque'],
         );
     }
 
     /**
      * Traduit la réponse du modèle en lignes de repas. Une ligne sans libellé
      * est ignorée ; une unité inconnue devient « portion » ; une quantité nulle
-     * (une fois arrondie au dixième) ou négative est omise. Les calories d'un aliment de la table de référence sont
-     * recalculées à partir d'elle (utilisateur connecté). Le total est la
-     * somme des lignes, ou le total annoncé s'il n'y en a aucune.
+     * (une fois arrondie au dixième) ou négative est omise. Les calories sont
+     * calculées à partir de la table de référence (utilisateur connecté), à
+     * défaut de la valeur estimée par le modèle ; sans l'une ni l'autre, ou sans
+     * quantité, elles restent à saisir plutôt que d'être comptées pour zéro.
+     * Le total est la somme des lignes.
      *
      * @param  array<string, mixed>  $donnees
      *
-     * @throws EchecLlm réponse sans aliment ni total exploitable
+     * @throws EchecLlm réponse sans aliment exploitable
      */
     public static function depuisDonnees(array $donnees, string $mention): Estimation
     {
@@ -115,18 +118,19 @@ final class EstimationRepas
             $unite = is_string($aliment['unite'] ?? null) && array_key_exists($aliment['unite'], MealItem::UNITES) ? $aliment['unite'] : 'portion';
             $quantite = is_numeric($aliment['quantite'] ?? null) ? round((float) $aliment['quantite'], 1) : 0.0;
             $quantite = $quantite > 0 ? $quantite : null;
-            $kcal = is_numeric($aliment['kcal'] ?? null) ? max(0, (int) round((float) $aliment['kcal'])) : 0;
+            $estimee = is_numeric($aliment['kcal_reference'] ?? null) && $aliment['kcal_reference'] >= 0 ? (float) $aliment['kcal_reference'] : null;
+            $reference = ReferenceFood::valeurPour($libelle, $unite) ?? $estimee;
 
-            if ($quantite !== null) {
-                $kcal = ReferenceFood::caloriesPour($libelle, $quantite, $unite) ?? $kcal;
-            }
-
-            $lignes[] = ['label' => $libelle, 'quantity' => $quantite, 'unit' => $unite, 'kcal' => $kcal];
+            $lignes[] = [
+                'label' => $libelle,
+                'quantity' => $quantite,
+                'unit' => $unite,
+                'kcal' => $quantite === null || $reference === null ? null : MealItem::calories($reference, $quantite, $unite),
+                'kcal_reference' => $reference,
+            ];
         }
 
-        $totalAnnonce = is_numeric($donnees['kcal_total'] ?? null) ? max(0, (int) round((float) $donnees['kcal_total'])) : null;
-
-        if ($lignes === [] && $totalAnnonce === null) {
+        if ($lignes === []) {
             throw new EchecLlm('L\'assistant n\'a reconnu aucun aliment : précisez la description ou reprenez la photo, ou saisissez le repas à la main.');
         }
 
@@ -134,7 +138,7 @@ final class EstimationRepas
 
         return new Estimation(
             lignes: $lignes,
-            kcalTotal: $lignes === [] ? (int) $totalAnnonce : array_sum(array_column($lignes, 'kcal')),
+            kcalTotal: (int) array_sum(array_column($lignes, 'kcal')),
             remarque: $remarque,
             mention: $mention,
         );

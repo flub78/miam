@@ -79,4 +79,13 @@ class MealItem extends Model
     {
         return $this->quantity !== null && (float) $this->quantity > 0 && array_key_exists((string) $this->unit, self::UNITES);
     }
+
+    /**
+     * Calories d'une quantité à partir d'une valeur pour 100 g / 100 ml, ou par
+     * pièce ou portion, selon l'unité.
+     */
+    public static function calories(float $valeur, float $quantite, string $unite): int
+    {
+        return (int) round($valeur * $quantite / (in_array($unite, self::UNITES_POUR_100, true) ? 100 : 1));
+    }
 }

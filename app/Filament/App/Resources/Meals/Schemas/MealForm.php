@@ -13,6 +13,7 @@ use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -110,6 +111,8 @@ class MealForm
                             ->live()
                             ->afterStateUpdated(fn (Get $get, Set $set) => self::reporterLeTotal($get, $set))
                             ->schema([
+                                // valeur de l'estimation, pour recalculer les calories si la quantité est corrigée
+                                Hidden::make('kcal_reference')->dehydrated(false),
                                 TextInput::make('label')
                                     ->label('Aliment')
                                     ->datalist(fn (): array => self::libellesConnus()->all())
@@ -117,7 +120,7 @@ class MealForm
                                     ->maxLength(150)
                                     ->columnSpan(['default' => 2, 'md' => 1])
                                     ->live(onBlur: true)
-                                    ->afterStateUpdated(fn (Get $get, Set $set) => self::proposerLesCalories($get, $set)),
+                                    ->afterStateUpdated(fn (Get $get, Set $set) => self::oublierLaReference($get, $set)),
                                 TextInput::make('quantity')
                                     ->label('Quantité')
                                     ->numeric()
@@ -132,7 +135,7 @@ class MealForm
                                     ->default('g')
                                     ->requiredWith('quantity')
                                     ->live()
-                                    ->afterStateUpdated(fn (Get $get, Set $set) => self::proposerLesCalories($get, $set)),
+                                    ->afterStateUpdated(fn (Get $get, Set $set) => self::oublierLaReference($get, $set)),
                                 TextInput::make('kcal')
                                     ->label('Calories')
                                     ->suffix('kcal')
@@ -142,7 +145,11 @@ class MealForm
                                     ->maxValue(10000)
                                     ->required()
                                     ->live(onBlur: true)
-                                    ->afterStateUpdated(fn (Get $get, Set $set) => self::reporterLeTotal($get, $set, '../../')),
+                                    ->afterStateUpdated(function (Get $get, Set $set): void {
+                                        // les calories saisies à la main priment sur l'estimation
+                                        $set('kcal_reference', null);
+                                        self::reporterLeTotal($get, $set, '../../');
+                                    }),
                             ]),
                     ]),
                 Section::make('Total')
@@ -206,10 +213,13 @@ class MealForm
         $set('items', collect($estimation->lignes)->mapWithKeys(fn (array $ligne): array => [(string) Str::uuid() => $ligne])->all());
         $set('estimated_kcal', $estimation->kcalTotal);
 
+        $aCompleter = $estimation->alimentsACompleter();
+
         Notification::make()
-            ->success()
-            ->title(sprintf('Estimation : %s kcal', Nombre::entier($estimation->kcalTotal)))
+            ->status($aCompleter === [] ? 'success' : 'warning')
+            ->title(sprintf($aCompleter === [] ? 'Estimation : %s kcal' : 'Estimation incomplète : %s kcal', Nombre::entier($estimation->kcalTotal)))
             ->body(implode("\n", array_filter([
+                $aCompleter === [] ? null : 'Calories à saisir (non comptées dans le total) : '.implode(', ', $aCompleter).'.',
                 $estimation->remarque,
                 'Vérifiez les aliments et les quantités ci-dessous, retirez ou corrigez ce qui ne convient pas, puis enregistrez.',
                 $estimation->mention,
@@ -261,7 +271,9 @@ class MealForm
         $libelle = (string) $get('label');
         $quantite = (float) $get('quantity');
 
-        if ($libelle !== '' && $quantite > 0 && blank($get('kcal'))) {
+        if ($quantite > 0 && is_numeric($get('kcal_reference'))) {
+            $set('kcal', MealItem::calories((float) $get('kcal_reference'), $quantite, (string) $get('unit')));
+        } elseif ($libelle !== '' && $quantite > 0 && blank($get('kcal'))) {
             $kcal = ReferenceFood::caloriesPour($libelle, $quantite, (string) $get('unit'));
 
             if ($kcal !== null) {
@@ -270,6 +282,15 @@ class MealForm
         }
 
         self::reporterLeTotal($get, $set, '../../');
+    }
+
+    /**
+     * Aliment renommé ou unité changée : la valeur estimée ne vaut plus.
+     */
+    private static function oublierLaReference(Get $get, Set $set): void
+    {
+        $set('kcal_reference', null);
+        self::proposerLesCalories($get, $set);
     }
 
     /**

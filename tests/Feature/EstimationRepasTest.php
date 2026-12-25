@@ -45,8 +45,8 @@ class EstimationRepasTest extends TestCase
     }
 
     /**
-     * Réponse du modèle : riz (connu de la table, 130 kcal/100 g), poulet
-     * (inconnu), sauce en unité non reconnue, ligne sans libellé.
+     * Réponse du modèle : riz (connu de la table, 130 kcal/100 g), poulet et
+     * sauce (inconnus, valeur estimée), ligne sans libellé.
      *
      * @return array<string, mixed>
      */
@@ -54,12 +54,11 @@ class EstimationRepasTest extends TestCase
     {
         return [
             'aliments' => [
-                ['libelle' => 'riz basmati cuit', 'quantite' => 200, 'unite' => 'g', 'kcal' => 300],
-                ['libelle' => 'Poulet rôti', 'quantite' => 150, 'unite' => 'g', 'kcal' => 285],
-                ['libelle' => 'Sauce curry', 'quantite' => 0, 'unite' => 'cuillère', 'kcal' => 90.4],
-                ['libelle' => '  ', 'quantite' => 10, 'unite' => 'g', 'kcal' => 50],
+                ['libelle' => 'riz basmati cuit', 'quantite' => 200, 'unite' => 'g', 'kcal_reference' => null],
+                ['libelle' => 'Poulet rôti', 'quantite' => 150, 'unite' => 'g', 'kcal_reference' => 190],
+                ['libelle' => 'Sauce curry', 'quantite' => 2, 'unite' => 'cuillère', 'kcal_reference' => 45.2],
+                ['libelle' => '  ', 'quantite' => 10, 'unite' => 'g', 'kcal_reference' => 50],
             ],
-            'kcal_total' => 675,
             'remarque' => 'La quantité de sauce est difficile à juger sur la photo.',
         ];
     }
@@ -69,33 +68,42 @@ class EstimationRepasTest extends TestCase
         return Prism::fake([StructuredResponseFake::make()->withStructured($this->reponseDuModele())->withUsage(new Usage(800, 120))]);
     }
 
-    public function test_la_reponse_du_modele_devient_des_lignes_de_repas_et_la_table_de_reference_prime(): void
+    public function test_miam_calcule_les_calories_depuis_la_table_ou_la_valeur_estimee(): void
     {
         $estimation = EstimationRepas::depuisDonnees($this->reponseDuModele(), 'mention');
 
         $this->assertSame([
-            // 200 g × 130 kcal/100 g de la table de référence, au lieu des 300 estimées
-            ['label' => 'riz basmati cuit', 'quantity' => 200.0, 'unit' => 'g', 'kcal' => 260],
-            ['label' => 'Poulet rôti', 'quantity' => 150.0, 'unit' => 'g', 'kcal' => 285],
-            ['label' => 'Sauce curry', 'quantity' => null, 'unit' => 'portion', 'kcal' => 90],
+            ['label' => 'riz basmati cuit', 'quantity' => 200.0, 'unit' => 'g', 'kcal' => 260, 'kcal_reference' => 130.0],
+            ['label' => 'Poulet rôti', 'quantity' => 150.0, 'unit' => 'g', 'kcal' => 285, 'kcal_reference' => 190.0],
+            ['label' => 'Sauce curry', 'quantity' => 2.0, 'unit' => 'portion', 'kcal' => 90, 'kcal_reference' => 45.2],
         ], $estimation->lignes);
-        $this->assertSame(635, $estimation->kcalTotal, 'somme des lignes, pas le total annoncé');
+        $this->assertSame(635, $estimation->kcalTotal);
+        $this->assertSame([], $estimation->alimentsACompleter());
         $this->assertSame('La quantité de sauce est difficile à juger sur la photo.', $estimation->remarque);
     }
 
-    public function test_les_valeurs_hors_bornes_sont_omises_ou_ramenees_a_zero(): void
+    public function test_la_table_de_reference_prime_sur_une_valeur_donnee_malgre_la_consigne(): void
     {
-        $estimation = EstimationRepas::depuisDonnees(['aliments' => [
-            // arrondie à 0 : omise, sans annuler les calories par la table de référence
-            ['libelle' => 'Riz basmati cuit', 'quantite' => 0.04, 'unite' => 'g', 'kcal' => 5],
-            ['libelle' => 'Poulet rôti', 'quantite' => -3, 'unite' => 'g', 'kcal' => -10],
-        ]], 'mention');
+        $estimation = EstimationRepas::depuisDonnees(['aliments' => [['libelle' => 'Riz basmati cuit', 'quantite' => 100, 'unite' => 'g', 'kcal_reference' => 999]]], 'mention');
 
-        $this->assertSame([[null, 5], [null, 0]], array_map(fn (array $ligne): array => [$ligne['quantity'], $ligne['kcal']], $estimation->lignes));
-        $this->assertSame(0, EstimationRepas::depuisDonnees(['aliments' => [], 'kcal_total' => -200], 'mention')->kcalTotal);
+        $this->assertSame(130, $estimation->kcalTotal);
     }
 
-    public function test_une_reponse_sans_aliment_ni_total_est_refusee_avec_un_message_exploitable(): void
+    public function test_les_calories_incalculables_restent_a_saisir_au_lieu_de_compter_pour_zero(): void
+    {
+        $estimation = EstimationRepas::depuisDonnees(['aliments' => [
+            ['libelle' => 'Riz basmati cuit', 'quantite' => 1, 'unite' => 'portion', 'kcal_reference' => null], // valeur connue en g seulement
+            ['libelle' => 'Poulet rôti', 'quantite' => 0.04, 'unite' => 'g', 'kcal_reference' => 190], // quantité arrondie à 0
+            ['libelle' => 'Pain', 'quantite' => 50, 'unite' => 'g', 'kcal_reference' => -10],
+            ['libelle' => 'Eau', 'quantite' => 250, 'unite' => 'ml', 'kcal_reference' => 0], // vraie valeur nulle
+        ]], 'mention');
+
+        $this->assertSame([null, null, null, 0], array_column($estimation->lignes, 'kcal'));
+        $this->assertSame(['Riz basmati cuit', 'Poulet rôti', 'Pain'], $estimation->alimentsACompleter());
+        $this->assertSame(0, $estimation->kcalTotal);
+    }
+
+    public function test_une_reponse_sans_aliment_est_refusee_avec_un_message_exploitable(): void
     {
         $this->expectException(EchecLlm::class);
         $this->expectExceptionMessage('aucun aliment : précisez la description ou reprenez la photo');
@@ -103,13 +111,10 @@ class EstimationRepasTest extends TestCase
         EstimationRepas::depuisDonnees(['aliments' => [], 'remarque' => ''], 'mention');
     }
 
-    public function test_sans_aliment_detaille_le_total_annonce_est_repris(): void
+    public function test_l_estimation_envoie_la_description_et_les_seuls_noms_des_aliments_proches(): void
     {
-        $this->assertSame(450, EstimationRepas::depuisDonnees(['aliments' => [], 'kcal_total' => 450.2], 'mention')->kcalTotal);
-    }
-
-    public function test_l_estimation_envoie_la_description_et_la_table_de_reference_au_modele(): void
-    {
+        ReferenceFood::factory()->for($this->utilisateur)->create(['label' => 'Chocolat noir']);
+        ReferenceFood::factory()->for($this->utilisateur)->parPiece(120, '1 pilon')->create(['label' => 'Poulet fumé']);
         $modele = $this->simulerLeModele();
 
         app(EstimationRepas::class)->estimer($this->utilisateur, 'riz et poulet au curry', null);
@@ -118,7 +123,9 @@ class EstimationRepasTest extends TestCase
             $this->assertCount(1, $requetes);
             $prompt = $requetes[0]->prompt();
             $this->assertStringContainsString('Description : riz et poulet au curry', $prompt);
-            $this->assertStringContainsString('"aliment":"Riz basmati cuit","kcal_pour_100":130', $prompt);
+            $this->assertStringContainsString("\nPoulet fumé | pièce ou portion = 1 pilon\nRiz basmati cuit\n", $prompt."\n");
+            $this->assertStringNotContainsString('Chocolat noir', $prompt);
+            $this->assertStringNotContainsString('130', $prompt);
             $this->assertStringContainsString('diététicien', $requetes[0]->systemPrompts()[0]->content);
         });
         $this->assertSame(EstimationRepas::CAS_USAGE, EchangeLlm::query()->sole()->cas_usage);
@@ -156,6 +163,43 @@ class EstimationRepasTest extends TestCase
 
         // un aliment pesé inconnu entre dans la table de référence (FR-23)
         $this->assertEquals(126.7, (float) ReferenceFood::query()->where('normalized_label', 'poulet rôti')->value('kcal_per_100'));
+    }
+
+    public function test_corriger_une_quantite_estimee_recalcule_les_calories(): void
+    {
+        $this->simulerLeModele();
+        $formulaire = Livewire::test(CreateMeal::class)
+            ->fillForm(['description' => 'riz et poulet au curry'])
+            ->callAction(TestAction::make('estimer')->schemaComponent('assistant'));
+        $cles = array_keys($formulaire->get('data.items'));
+
+        $formulaire->set("data.items.{$cles[1]}.quantity", 100)
+            ->assertSet("data.items.{$cles[1]}.kcal", 190)
+            ->assertSet('data.estimated_kcal', 540)
+            // des calories saisies à la main ne sont plus écrasées
+            ->set("data.items.{$cles[1]}.kcal", 210)
+            ->set("data.items.{$cles[1]}.quantity", 120)
+            ->assertSet("data.items.{$cles[1]}.kcal", 210)
+            // un aliment renommé ne garde pas la valeur du précédent
+            ->set("data.items.{$cles[2]}.label", 'Sauce tomate')
+            ->set("data.items.{$cles[2]}.quantity", 4)
+            ->assertSet("data.items.{$cles[2]}.kcal", 90);
+    }
+
+    public function test_un_aliment_sans_calories_est_signale_et_doit_etre_complete_avant_l_enregistrement(): void
+    {
+        Prism::fake([StructuredResponseFake::make()->withStructured(['aliments' => [
+            ['libelle' => 'Riz basmati cuit', 'quantite' => 1, 'unite' => 'portion', 'kcal_reference' => null],
+        ], 'remarque' => ''])->withUsage(new Usage(800, 120))]);
+
+        Livewire::test(CreateMeal::class)
+            ->fillForm(['description' => 'riz'])
+            ->callAction(TestAction::make('estimer')->schemaComponent('assistant'))
+            ->assertNotified('Estimation incomplète : 0 kcal')
+            ->call('create')
+            ->assertHasFormErrors();
+
+        $this->assertSame(0, Meal::query()->count());
     }
 
     public function test_la_photo_de_l_assiette_est_transmise_au_modele(): void

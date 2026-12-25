@@ -402,17 +402,18 @@ configuration : `laraskel/doc/users/assistant-llm.md`).
       (brique), menu tronqué à 4 000 jetons (plafond porté à 16 000, troncature signalée
       par la brique). Après revue : coaching coupé à 1 024 jetons (plafond porté à 4 000),
       délai d'attente conseillé de 120 s, menu incomplet refusé.
-- [x] `App\Assistant\AssistantContext` : sérialise profil, objectifs (en vigueur en tête,
-      puis historique), N dernières pesées, N derniers repas avec leurs aliments, table de
-      référence, suspensions, changements d'habitudes acquis (FR-45) ; N dans
-      `config/miam.php` (`MIAM_ASSISTANT_*`). Analyse des habitudes et journal : à
-      ajouter avec leurs tables (ci-dessous, Lot 5).
+- [x] `App\Assistant\AssistantContext` : données de l'utilisateur réduites à chaque
+      demande (FR-45, design §5) — `pourCoaching()` (synthèses calculées, derniers repas
+      et pesées), `pourMenu()` (profil, objectif, aliments fréquents, habitudes),
+      `alimentsConnus()` (noms seuls) ; volumes dans `config/miam.php`
+      (`MIAM_ASSISTANT_*`). Journal : à ajouter avec sa table (Lot 5).
 - [x] Prompt système « diététicien / nutritionniste » repris des consignes de `pdp`
       (FR-44) : vue Blade versionnée `resources/views/prompts/dieteticien.blade.php`.
 - [x] Cas d'usage typé **estimer un repas** (texte ou photo) : `App\Assistant\EstimationRepas`,
-      réponse **structurée** `{ aliments: [{ libelle, quantite, unite, kcal }], kcal_total,
-      remarque }` traduite en lignes de repas ; table de référence transmise au modèle et
-      calories d'un aliment connu recalculées à partir d'elle (FR-25).
+      réponse **structurée** `{ aliments: [{ libelle, quantite, unite, kcal_reference }],
+      remarque }` traduite en lignes de repas ; calories calculées par Miam depuis la table
+      de référence (FR-25), ou depuis la valeur estimée d'un aliment inconnu ; quantité
+      corrigée → calories recalculées.
 - [x] **« Nouveau repas » assisté (CU-1)** : action **Estimer avec l'assistant** dans le
       formulaire du Lot 3 (section « Description et photo », en tête) → aliments et total
       remplis, ajustables (retrait, correction) avec **recalcul du total et du budget
@@ -422,7 +423,7 @@ configuration : `laraskel/doc/users/assistant-llm.md`).
       notification « Estimation impossible » avec la raison, formulaire manuel intact ;
       pas de rejeu différé.
 - [x] Cas d'usage **dialogue de coaching** texte + image (FR-46) : `App\Assistant\Coaching`,
-      page **Assistant** ; contexte complet (`AssistantContext`) dans les consignes, derniers
+      page **Assistant** ; synthèse du suivi (`AssistantContext`) dans les consignes, derniers
       échanges repris dans le gabarit `coaching` (`MIAM_ASSISTANT_ECHANGES`) ; conversation
       non conservée, photo effacée après l'envoi ; réponse en Markdown, HTML neutralisé.
 - [x] Migration `habit_analyses` : `user_id` unique, `body` + `auditColumns()` ; page
@@ -434,13 +435,14 @@ configuration : `laraskel/doc/users/assistant-llm.md`).
 - [x] *Resource* Filament « Menus de la semaine » : création manuelle (FR-52), repas
       libre hebdomadaire unique et non quantifié (FR-53), proposition par l'assistant à
       partir du profil / objectifs / préférences / saison puis édition (`PropositionMenu`,
-      FR-54), reprise d'un repas du menu dans « Nouveau repas » pré-rempli (FR-55).
+      FR-54 ; jours hors budget et repas libre absent signalés), reprise d'un repas du menu dans « Nouveau repas » pré-rempli (FR-55).
 
 **Tests.**
 - [x] Mapping d'une réponse structurée → lignes de repas (unité inconnue, quantité
       nulle, ligne vide, table de référence prioritaire, total) — `EstimationRepasTest`,
       pont **mocké** (`Prism::fake()`), aucun appel réseau.
-- [x] `AssistantContext` : bonnes données, bornées à N, utilisateur visé seul —
+- [x] `AssistantContext` : données utiles à chaque demande, synthèses exactes, rien de
+      vide, volumes bornés, utilisateur visé seul —
       `AssistantContextTest`.
 - [x] Feature : mode dégradé — modèle non configuré, simulation, rien à estimer →
       message + formulaire manuel fonctionnel.
@@ -451,7 +453,7 @@ configuration : `laraskel/doc/users/assistant-llm.md`).
       historique borné, photo transmise puis effacée, HTML neutralisé, assistant
       indisponible (question gardée), nouvelle conversation — `CoachingTest`.
 - [x] Feature : menus — semaine ramenée au lundi et unique, composition avec un seul
-      repas libre, proposition (réponse nettoyée, remplacement, contexte et consignes
+      repas libre, proposition (réponse nettoyée, budget contrôlé, remplacement, contexte et consignes
       transmis), assistant indisponible (menu inchangé), reprise ajustable d'un repas —
       `MenusTest`.
 - [x] Feature : analyse des habitudes — création, modification sans doublon, document
