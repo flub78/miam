@@ -1,0 +1,155 @@
+<?php
+
+namespace App\Filament\App\Pages;
+
+use App\Enums\TypeHistorique;
+use App\Exceptions\FichierRefuse;
+use App\Models\ImportBatch;
+use App\Models\User;
+use App\Services\ExportHistorique;
+use App\Services\ImportHistorique;
+use App\Services\Nombre;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Forms\Components\FileUpload;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use UnitEnum;
+
+/**
+ * Import et export de l'historique au format `pdp` (FR-56 à FR-58, FR-63),
+ * déclenchés par l'utilisateur, sur ses seules données (FR-5).
+ *
+ * @property-read Schema $form
+ */
+class ImportExport extends Page
+{
+    /**
+     * Rejets affichés au plus ; au-delà, la page donne leur nombre.
+     */
+    public const REJETS_AFFICHES = 100;
+
+    protected static ?string $slug = 'import-export';
+
+    protected static ?string $title = 'Import et export';
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowsUpDown;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Mon profil';
+
+    protected static ?string $navigationLabel = 'Import et export';
+
+    protected static ?int $navigationSort = 4;
+
+    protected string $view = 'filament.app.pages.import-export';
+
+    /** @var array<string, mixed>|null */
+    public ?array $data = [];
+
+    public function mount(): void
+    {
+        $this->form->fill();
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        return $schema
+            ->statePath('data')
+            ->components([
+                FileUpload::make('fichier')
+                    ->label('Fichier CSV')
+                    ->acceptedFileTypes(['text/csv', 'text/plain', 'application/csv', 'application/vnd.ms-excel'])
+                    ->maxSize(2048)
+                    ->storeFiles(false)
+                    ->required()
+                    ->validationMessages(['required' => 'Choisissez le fichier weight.csv ou food.csv à importer.'])
+                    ->helperText('weight.csv (pesées) ou food.csv (repas), un fichier à la fois, 2 Mo au plus. Miam reconnaît le type à la première ligne.'),
+            ]);
+    }
+
+    public function importer(): void
+    {
+        $fichier = $this->form->getState()['fichier'] ?? null;
+
+        if (! $fichier instanceof TemporaryUploadedFile) {
+            Notification::make()->danger()->title('Import impossible')->body('Le fichier n\'a pas été reçu. Déposez-le à nouveau.')->persistent()->send();
+
+            return;
+        }
+
+        try {
+            $rapport = ImportHistorique::importer($this->utilisateur(), (string) $fichier->get(), $fichier->getClientOriginalName());
+        } catch (FichierRefuse $refus) {
+            Notification::make()->danger()->title('Fichier refusé, rien n\'a été importé')->body($refus->getMessage())->persistent()->send();
+
+            return;
+        } finally {
+            $fichier->delete();
+            $this->form->fill();
+        }
+
+        Notification::make()
+            ->status($rapport->rows_rejected > 0 ? 'warning' : 'success')
+            ->title($rapport->rows_rejected > 0 ? 'Import terminé, des lignes sont à corriger' : 'Import terminé')
+            ->body(Nombre::entier($rapport->rows_imported).' importée(s), '.Nombre::entier($rapport->rows_skipped).' déjà présente(s), '.Nombre::entier($rapport->rows_rejected).' rejetée(s).')
+            ->send();
+    }
+
+    public function exporterPeseesAction(): Action
+    {
+        return $this->actionExporter('exporterPesees', TypeHistorique::Pesees);
+    }
+
+    public function exporterRepasAction(): Action
+    {
+        return $this->actionExporter('exporterRepas', TypeHistorique::Repas);
+    }
+
+    private function actionExporter(string $nom, TypeHistorique $type): Action
+    {
+        return Action::make($nom)
+            ->label('Exporter les '.mb_strtolower($type->libelle()))
+            ->icon(Heroicon::OutlinedArrowDownTray)
+            ->action(function () use ($type): ?StreamedResponse {
+                $utilisateur = $this->utilisateur();
+
+                if (ExportHistorique::nombre($utilisateur, $type) === 0) {
+                    Notification::make()->warning()->title('Rien à exporter')->body('Vous n\'avez encore rien enregistré : '.mb_strtolower($type->libelle()).'.')->send();
+
+                    return null;
+                }
+
+                $csv = ExportHistorique::csv($utilisateur, $type);
+
+                return response()->streamDownload(function () use ($csv): void {
+                    echo $csv;
+                }, $type->nomFichier(), ['Content-Type' => 'text/csv; charset=UTF-8']);
+            });
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getViewData(): array
+    {
+        $rapport = ImportBatch::query()->latest('id')->first();
+
+        return [
+            'rapport' => $rapport,
+            'rejets' => $rapport?->rejections()->orderBy('line_no')->limit(self::REJETS_AFFICHES)->get(),
+        ];
+    }
+
+    private function utilisateur(): User
+    {
+        $utilisateur = Auth::user();
+        abort_unless($utilisateur instanceof User, 403);
+
+        return $utilisateur;
+    }
+}

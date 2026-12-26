@@ -13,7 +13,8 @@ Menu **Alimentation → Repas → Nouveau repas** :
   déjà utilisés sont proposés ; saisi avec d'autres majuscules ou espaces (`Repas  AMIS`),
   un contexte existant garde son orthographe. Voir [Contextes](contexte.md) ;
 - **Calories du repas** : votre estimation globale, ou la somme des aliments si vous
-  les détaillez.
+  les détaillez ;
+- **Protéines** (facultatif) : en grammes, pour le repas entier.
 
 Le formulaire affiche le **budget restant ce jour-là** et ce qu'il restera après ce
 repas (ou le dépassement) : de quoi décider de retirer ou d'ajouter un aliment avant

@@ -6,6 +6,7 @@ use App\Filament\App\Widgets\Tendance;
 use App\Models\AcquiredHabitChange;
 use App\Models\Goal;
 use App\Models\HabitAnalysis;
+use App\Models\JournalEntry;
 use App\Models\Meal;
 use App\Models\MealItem;
 use App\Models\ReferenceFood;
@@ -28,7 +29,7 @@ use Illuminate\Support\Str;
  * brutes. Les valeurs absentes et les rubriques vides sont omises, et les
  * volumes bornés (`config/miam.php`, `assistant`, et constantes ci-dessous).
  * Les lectures ciblent explicitement l'utilisateur passé, sans dépendre de
- * l'utilisateur connecté. Le journal de suivi s'y ajoutera avec le Lot 5.
+ * l'utilisateur connecté.
  */
 final readonly class AssistantContext
 {
@@ -45,6 +46,14 @@ final readonly class AssistantContext
     public const AUTRES_OBJECTIFS = 3;
 
     public const HABITUDES_ACQUISES = 20;
+
+    /**
+     * Dernières entrées du journal de suivi, chacune tronquée à
+     * {@see self::LONGUEUR_ENTREE} caractères.
+     */
+    public const ENTREES_JOURNAL = 5;
+
+    public const LONGUEUR_ENTREE = 600;
 
     public const LONGUEUR_ANALYSE = 6000;
 
@@ -101,6 +110,7 @@ final readonly class AssistantContext
             'impact_des_contextes' => $this->contextes($utilisateur),
             'derniers_repas' => $this->derniersRepas($utilisateur),
             'suspensions' => $this->suspensions($utilisateur),
+            'journal_de_suivi' => $this->journal($utilisateur),
             ...$this->habitudes($utilisateur),
         ]);
     }
@@ -363,6 +373,26 @@ final readonly class AssistantContext
                         $ligne->quantity !== null ? ' ('.self::nombre($ligne->quantity).' '.$ligne->unit.')' : '',
                         $ligne->kcal,
                     )))->implode(' ; '),
+            ])
+            ->all();
+    }
+
+    /**
+     * Décisions et constats récents, dont les conclusions des bilans.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function journal(User $utilisateur): array
+    {
+        return $utilisateur->journalEntries()
+            ->withoutGlobalScope('utilisateur_courant')
+            ->latest('entered_on')
+            ->latest('id')
+            ->limit(self::ENTREES_JOURNAL)
+            ->get()
+            ->map(fn (JournalEntry $entree): array => [
+                'date' => $entree->entered_on->toDateString(),
+                'texte' => Str::limit($entree->body, self::LONGUEUR_ENTREE),
             ])
             ->all();
     }

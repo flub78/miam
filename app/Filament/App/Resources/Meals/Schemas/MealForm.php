@@ -170,6 +170,14 @@ class MealForm
                             ->validationMessages([
                                 'required' => 'Indiquez les calories du repas (ou détaillez les aliments) : elles alimentent le budget du jour.',
                             ]),
+                        TextInput::make('protein_g')
+                            ->label('Protéines')
+                            ->suffix('g')
+                            ->numeric()
+                            ->minValue(0)
+                            ->maxValue(1000)
+                            ->step(0.1)
+                            ->helperText('Facultatif.'),
                         Callout::make(fn (Get $get, ?Meal $record, Component $livewire): string => self::titreBudget(self::budget($get, $record, $livewire)))
                             ->description(fn (Get $get, ?Meal $record, Component $livewire): ?string => self::detailBudget(self::budget($get, $record, $livewire)))
                             ->color(fn (Get $get, ?Meal $record, Component $livewire): string => self::couleurBudget(self::budget($get, $record, $livewire))),

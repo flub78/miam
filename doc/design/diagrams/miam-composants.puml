@@ -14,7 +14,7 @@ package "Miam" {
   component "Parcours de saisie repas\n(page Filament dediee :\nphoto -> estimation -> ajustement)" as capture
   component "Visualisations\n(widgets graphiques)" as viz
   component "Constructeur de contexte\n+ prompts assistant" as ctx
-  component "Import historique\n(weight.csv / food.csv)" as import
+  component "Import / export historique\n(weight.csv / food.csv)" as import
   component "Panel d'administration\n(comptes, roles)" as adminpanel
 }
 

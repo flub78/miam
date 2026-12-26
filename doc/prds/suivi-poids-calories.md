@@ -88,7 +88,7 @@ visualisation graphique et l'interface LLM sont fournies par Laraskel. Ce PRD d�
 | Rôle | Description | Ce qu'il peut faire |
 |---|---|---|
 | **Administrateur** | Gère l'instance | Créer, activer/désactiver les comptes utilisateurs ; réinitialiser un mot de passe ; il n'accède pas aux données de suivi des autres |
-| **Utilisateur** | Personne qui suit son poids | Gérer son profil et ses objectifs ; saisir pesées et repas ; consulter ses visualisations et bilans ; dialoguer avec l'assistant ; importer un historique |
+| **Utilisateur** | Personne qui suit son poids | Gérer son profil et ses objectifs ; saisir pesées et repas ; consulter ses visualisations et bilans ; dialoguer avec l'assistant ; importer et exporter son historique |
 
 - Rôles plats (pas de hiérarchie), conformément à Laraskel.
 - Les comptes sont créés par l'administrateur (pas d'auto-inscription en v1).
@@ -108,14 +108,14 @@ visualisation graphique et l'interface LLM sont fournies par Laraskel. Ce PRD d�
 - Suivi de la régularité de saisie.
 - Tag de contexte sur les repas.
 - Menus indicatifs de la semaine.
-- Import d'un historique (poids, repas).
+- Import et export CSV de l'historique (poids, repas).
 - Périodes de suspension du suivi.
 
 ### 5.2 Exclu
 
 - Multi-tenant, moteur de formulaires, calendrier/réservations, gestion documentaire,
   messagerie interne.
-- Export CSV / PDF / Excel.
+- Export PDF / Excel, export complet du compte (photos, détail des aliments, contextes).
 - Sauvegarde/restauration hors-site (au-delà de ce que fournit Laraskel).
 - Médiathèque complète (seul l'attachement d'une photo à un repas est requis).
 - Application mobile native (le web responsive suffit).
@@ -131,7 +131,7 @@ Description fonctionnelle, sans schéma de base.
 | **Profil** | Données personnelles stables : date de naissance, sexe, taille, poids et date de départ, niveau d'activité physique, contraintes médicales, allergies/intolérances, préférences alimentaires. |
 | **Objectif** | Poids cible (sans date impérative), rythme visé (kg/semaine), budget calorique quotidien, apport protéique cible, date cible indicative. Historisé : un changement d'objectif conserve l'ancienne valeur et sa date. |
 | **Pesée** | Une mesure de poids : date, poids en kg, note libre. Plusieurs par semaine, fréquence non imposée. |
-| **Repas** | Une prise alimentaire : date, moment (petit-déjeuner, déjeuner, collation, dîner, apéro, dessert…), description en texte libre, calories estimées, note libre, tag de contexte optionnel, photo optionnelle. |
+| **Repas** | Une prise alimentaire : date, moment (petit-déjeuner, déjeuner, collation, dîner, apéro, dessert…), description en texte libre, calories estimées, protéines optionnelles, note libre, tag de contexte optionnel, photo optionnelle. |
 | **Aliment de référence** | Une entrée de la table de référence calorique : libellé, valeur en kcal/100 g (ou 100 ml) **ou** kcal par pièce/portion fixe. Sert à fiabiliser les estimations suivantes. |
 | **Bilan** | Un point périodique : date, pente de poids réelle observée, comparaison au rythme visé, décision (ajustement du budget, de l'estimation de maintenance, ou statu quo), texte de conclusion. Fixe la date du bilan suivant. |
 | **Entrée de journal de suivi** | Note datée de coaching/décision, la plus récente en premier ; inclut la régularité de saisie de la période. |
@@ -173,6 +173,7 @@ Description fonctionnelle, sans schéma de base.
 - **FR-19** — Une **photo** peut rester attachée au repas ; sa suppression est possible sans supprimer le repas.
 - **FR-20** — L'utilisateur peut corriger ou supprimer un repas, et saisir un repas à une date antérieure.
 - **FR-21** — L'estimation par photo est faite côté smartphone au moment du repas ; l'application n'impose pas d'être en ligne au domicile pour enregistrer.
+- **FR-62** — L'utilisateur peut noter les **protéines** d'un repas, en grammes (facultatif).
 
 ### 7.5 Table de référence calorique
 
@@ -226,11 +227,12 @@ Description fonctionnelle, sans schéma de base.
 - **FR-54** — L'assistant peut proposer un menu de semaine à partir du profil, des objectifs, des préférences et de la saison ; l'application signale les jours qui s'écartent du budget ; l'utilisateur l'édite.
 - **FR-55** — Un repas du menu peut être repris comme repas réel en un geste, avec ajustement éventuel.
 
-### 7.11 Import d'un historique
+### 7.11 Import et export d'un historique
 
-- **FR-56** — L'utilisateur importe un historique de pesées (date, poids, note) et de repas (date, moment, description, calories estimées, note) au format des fichiers `pdp` (`weight.csv`, `food.csv`).
+- **FR-56** — L'utilisateur importe un historique de pesées (date, poids, note) et de repas (date, moment, description, calories estimées, protéines, note) au format des fichiers `pdp` (`weight.csv`, `food.csv`). L'import est déclenché par l'utilisateur, pour son seul compte.
 - **FR-57** — L'import signale les lignes rejetées (format invalide, date manquante) avec un message permettant de corriger, sans interrompre l'import des lignes valides.
 - **FR-58** — L'import est rejouable sans créer de doublons pour des lignes identiques déjà présentes.
+- **FR-63** — L'utilisateur exporte ses pesées et ses repas au même format. Un fichier exporté puis réimporté ne crée ni perte ni doublon sur les données du format ; l'application indique ce que le format ne contient pas.
 
 ### 7.12 Suspension du suivi
 

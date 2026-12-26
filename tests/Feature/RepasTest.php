@@ -51,7 +51,7 @@ class RepasTest extends TestCase
 
         Livewire::test(CreateMeal::class)
             ->assertSchemaStateSet(['moment' => 'Déjeuner'])
-            ->fillForm(['estimated_kcal' => 650, 'context_tag' => 'repas amis', 'description' => 'Pizza'])
+            ->fillForm(['estimated_kcal' => 650, 'protein_g' => 28.5, 'context_tag' => 'repas amis', 'description' => 'Pizza'])
             ->call('create')
             ->assertHasNoFormErrors();
 
@@ -59,6 +59,7 @@ class RepasTest extends TestCase
         $this->assertSame($this->utilisateur->id, $repas->user_id);
         $this->assertSame('Déjeuner', $repas->moment);
         $this->assertSame(650, $repas->estimated_kcal);
+        $this->assertSame('28.5', $repas->protein_g);
         $this->assertSame('repas amis', $repas->context_tag);
         $this->assertSame('2026-12-03 13:00', $repas->eaten_at->format('Y-m-d H:i'));
     }
