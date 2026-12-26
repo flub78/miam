@@ -38,10 +38,11 @@ final class CalorieBudget
     /**
      * @param  float  $poidsKg  Poids actuel.
      * @param  float  $rythmeKgParSemaine  Perte visée (0 = maintien).
+     * @param  ?int  $maintenanceObservee  Maintenance adoptée lors d'un bilan (FR-40) ; remplace l'estimation théorique.
      *
      * @throws DonneesInsuffisantes si le profil ne permet pas le calcul.
      */
-    public static function calculer(?Profile $profil, float $poidsKg, float $rythmeKgParSemaine, ?CarbonInterface $aujourdhui = null): DetailBudget
+    public static function calculer(?Profile $profil, float $poidsKg, float $rythmeKgParSemaine, ?CarbonInterface $aujourdhui = null, ?int $maintenanceObservee = null): DetailBudget
     {
         $aujourdhui ??= CarbonImmutable::today();
         self::verifierProfil($profil);
@@ -51,10 +52,10 @@ final class CalorieBudget
         $constanteSexe = $profil->sex === Sex::Homme ? 5 : -161;
         $metabolisme = 10 * $poidsKg + 6.25 * $profil->height_cm - 5 * $age + $constanteSexe;
 
-        $maintenance = $metabolisme * $profil->activity_level->facteur();
+        $maintenance = $maintenanceObservee ?? $metabolisme * $profil->activity_level->facteur();
         $deficit = max(0.0, $rythmeKgParSemaine) * self::KCAL_PAR_KG / 7;
 
-        $plancher = $profil->sex === Sex::Homme ? self::PLANCHER_HOMME : self::PLANCHER_FEMME;
+        $plancher = self::plancher($profil->sex);
         $budget = self::arrondirA10($maintenance - $deficit);
 
         return new DetailBudget(
@@ -64,6 +65,15 @@ final class CalorieBudget
             budget: max($budget, $plancher),
             plancherApplique: $budget < $plancher,
         );
+    }
+
+    /**
+     * Budget minimal conseillé sans suivi médical ; le plus prudent si le sexe
+     * n'est pas renseigné.
+     */
+    public static function plancher(?Sex $sexe): int
+    {
+        return $sexe === Sex::Femme ? self::PLANCHER_FEMME : self::PLANCHER_HOMME;
     }
 
     /**

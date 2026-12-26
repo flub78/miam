@@ -5,6 +5,7 @@ namespace App\Filament\App\Pages;
 use App\Exceptions\DonneesInsuffisantes;
 use App\Models\Goal;
 use App\Models\Profile;
+use App\Models\TrackingSettings;
 use App\Services\CalorieBudget;
 use App\Services\DetailBudget;
 use App\Services\Nombre;
@@ -79,6 +80,16 @@ class Objectifs extends Page implements HasTable
                     ->description('Estimation de départ (Mifflin-St Jeor × niveau d\'activité − déficit du rythme visé), à ajuster sur vos données réelles lors des bilans.')
                     ->columns(4)
                     ->afterHeader([
+                        Action::make('oublierMaintenance')
+                            ->label('Revenir à l\'estimation théorique')
+                            ->color('gray')
+                            ->visible(fn (): bool => $this->maintenanceAdoptee() !== null)
+                            ->requiresConfirmation()
+                            ->modalDescription('La maintenance retenue lors d\'un bilan ne sera plus utilisée pour proposer un budget.')
+                            ->action(function (): void {
+                                TrackingSettings::courants()->fill(['estimated_maintenance_kcal' => null])->save();
+                                Notification::make()->success()->title('Estimation théorique rétablie')->send();
+                            }),
                         Action::make('utiliserBudgetPropose')
                             ->label('Utiliser ce budget')
                             ->disabled(fn (): bool => $this->propositionCourante() === null)
@@ -92,7 +103,8 @@ class Objectifs extends Page implements HasTable
                             ->state(fn (): string => $this->kcal($this->propositionCourante()?->metabolismeDeBase)),
                         TextEntry::make('maintenance')
                             ->label('Maintenance estimée')
-                            ->state(fn (): string => $this->kcal($this->propositionCourante()?->maintenance)),
+                            ->state(fn (): string => $this->kcal($this->propositionCourante()?->maintenance))
+                            ->helperText(fn (): ?string => $this->maintenanceAdoptee() === null ? null : 'Observée sur vos données, retenue lors d\'un bilan.'),
                         TextEntry::make('deficit')
                             ->label('Déficit (rythme visé)')
                             ->state(fn (): string => $this->kcal($this->propositionCourante()?->deficit, signe: '− ')),
@@ -247,7 +259,15 @@ class Objectifs extends Page implements HasTable
             throw new DonneesInsuffisantes('Le budget calorique ne peut pas être calculé : saisissez une pesée dans « Pesées », ou votre poids de départ dans « Mon profil ».');
         }
 
-        return CalorieBudget::calculer(Profile::query()->first(), $poids, $rythme);
+        return CalorieBudget::calculer(Profile::query()->first(), $poids, $rythme, maintenanceObservee: $this->maintenanceAdoptee());
+    }
+
+    /**
+     * Maintenance retenue lors d'un bilan (FR-40), `null` pour l'estimation théorique.
+     */
+    private function maintenanceAdoptee(): ?int
+    {
+        return TrackingSettings::courants()->estimated_maintenance_kcal;
     }
 
     /**

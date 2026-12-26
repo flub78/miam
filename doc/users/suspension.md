@@ -12,7 +12,8 @@ Pendant la suspension :
   moyenne sur 7 jours et de la pente ;
 - elles apparaissent en **gris** sur les courbes de poids et d'IMC ;
 - aucune relance de saisie ni alarme de régularité ne vous est adressée, et la date du
-  prochain bilan tient compte de la période (bilans : à venir).
+  prochain bilan est repoussée à une semaine après la fin de la période (voir
+  [Bilan](bilan.md)), le temps que le poids se stabilise.
 
 Une période se corrige ou se supprime depuis la liste ; la tendance est recalculée
 aussitôt.

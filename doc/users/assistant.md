@@ -30,6 +30,7 @@ zéro.
 - la tendance de votre poids sur 8 semaines, calculée par Miam, et vos 7 dernières pesées ;
 - votre budget restant du jour et de la semaine, vos calories des 14 derniers jours, et
   vos 12 derniers repas avec leurs aliments ;
+- les 5 dernières entrées de votre [journal de suivi](journal.md) ;
 - l'impact de vos [contextes](contexte.md), vos suspensions récentes, vos changements
   d'habitudes et votre [analyse des habitudes](habitudes.md).
 

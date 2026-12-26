@@ -17,8 +17,9 @@ et de votre dernière pesée (à défaut, du poids de départ du profil) :
 Le budget proposé ne descend jamais sous **1 200 kcal** (femme) ou **1 500 kcal**
 (homme) : la mention « relevé au minimum conseillé » l'indique.
 
-C'est une **estimation de départ** : les bilans périodiques l'ajusteront sur votre
-évolution réelle.
+C'est une **estimation de départ** : les [bilans](bilan.md) l'ajustent sur votre évolution
+réelle. Si vous y avez retenu une maintenance observée, elle remplace l'estimation ;
+**Revenir à l'estimation théorique** l'annule.
 
 Si le calcul est impossible, un message dit quoi compléter : date de naissance, taille,
 sexe et niveau d'activité dans **Mon profil**, et au moins une pesée (ou le poids de

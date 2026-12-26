@@ -469,12 +469,12 @@ configuration : `laraskel/doc/users/assistant-llm.md`).
 
 ---
 
-## Lot 5 — Bilan périodique, journal de suivi, régularité, import
+## Lot 5 — Bilan périodique, journal de suivi, régularité, import et export
 
 **Objectif.** Fermer la boucle de pilotage : bilan récurrent avec rappel et ajustement,
-journal de suivi, suivi de la régularité, reprise de l'historique `pdp`.
+journal de suivi, suivi de la régularité, reprise et export de l'historique `pdp`.
 
-**Couvre.** FR-37 à FR-43, FR-47, FR-48, FR-51, FR-56 à FR-58. CU-3, CU-5 (import),
+**Couvre.** FR-37 à FR-43, FR-47, FR-48, FR-51, FR-56 à FR-58, FR-62, FR-63. CU-3, CU-5 (import),
 CU-6 (croisement bilan / contexte).
 
 **Dépendances Laraskel — légères.**
@@ -484,21 +484,22 @@ CU-6 (croisement bilan / contexte).
 | Signalement « bilan dû » à la connexion (FR-37) | **Option A (retenue)** : contrôle dans Miam à l'entrée du panel + notification / bannière Filament, report sans blocage. **Option B** : s'appuyer sur un mécanisme générique de tableau de bord Laraskel (`prds/navigation-dashboards.md`) s'il est disponible. |
 
 **Étapes.**
-- [ ] Migration `reviews` : `user_id`, `reviewed_on`, `observed_slope_kg_per_week`,
-      `target_slope_kg_per_week`, `decision`, `conclusion`, `next_review_on` +
+- [x] Migration `reviews` : `user_id`, `reviewed_on`, `period_start`,
+      `observed_slope_kg_per_week`, `target_slope_kg_per_week`,
+      `observed_maintenance_kcal`, `decision`, `conclusion`, `next_review_on` +
       `auditColumns()`.
-- [ ] Migration `journal_entries` : `user_id`, `entered_on`, `body`,
+- [x] Migration `journal_entries` : `user_id`, `entered_on`, `body`,
       `weigh_in_count_7d`, `meal_count_7d`, `review_id` nullable + `auditColumns()`.
-- [ ] Modèles `Review`, `JournalEntry` (+ trait, factories).
-- [ ] Service `App\Services\LoggingRegularity` : nombre de pesées / repas sur 7 jours
+- [x] Modèles `Review`, `JournalEntry` (+ trait, factories).
+- [x] Service `App\Services\LoggingRegularity` : nombre de pesées / repas sur 7 jours
       glissants, détection d'une baisse marquée par rapport aux périodes précédentes,
       hors périodes de suspension (FR-48, FR-51).
-- [ ] Intervalle de bilan sur `tracking_settings` : **options de configuration** —
-      valeur libre en jours (**retenu**, défaut 18 j, plage conseillée 14–21) ; ou choix
+- [x] Intervalle de bilan sur `tracking_settings` : **options de configuration** —
+      valeur libre en jours (**retenu**, 7 à 90 j, défaut 21 j, 14–21 conseillés) ; ou choix
       contraint parmi 14 / 21 jours. `next_review_on` « active » y est maintenue.
-- [ ] Signalement à la connexion quand `next_review_on` est atteinte ou dépassée :
+- [x] Signalement à la connexion quand `next_review_on` est atteinte ou dépassée :
       proposition de faire le bilan tout de suite, report possible sans blocage (FR-37).
-- [ ] **Page Filament « Bilan » (CU-3)** : calcule la pente réelle (moyenne mobile 7 j
+- [x] **Page Filament « Bilan » (CU-3)** : calcule la pente réelle (moyenne mobile 7 j
       via `WeightTrend`) sur la période écoulée et la compare au rythme visé (FR-38) ;
       si l'écart est significatif et persistant, propose un **ajustement du budget
       quotidien** — accepté / modifié / refusé, l'acceptation crée une **nouvelle ligne
@@ -507,40 +508,42 @@ CU-6 (croisement bilan / contexte).
       (FR-43) ; à la clôture, consigne une **entrée de journal** rattachée au bilan avec
       la régularité figée, et fixe `next_review_on` (typiquement +2 à 3 semaines)
       (FR-41).
-- [ ] *Resource* Filament « Journal de suivi » : entrées datées, la plus récente en
+- [x] *Resource* Filament « Journal de suivi » : entrées datées, la plus récente en
       premier, création manuelle ou issue d'un bilan (FR-47).
-- [ ] Indicateur de régularité de saisie visible + alarme sur baisse marquée, hors
+- [x] Indicateur de régularité de saisie visible + alarme sur baisse marquée, hors
       suspension (FR-51).
-- [ ] **Import d'historique `pdp`** :
-      - [ ] migrations `import_batches` (`user_id`, `kind`, `source_filename`,
-            `imported_at`, `rows_total`, `rows_imported`, `rows_rejected`) et
-            `import_rejections` (`import_batch_id`, `line_no`, `raw`, `reason`) +
-            `auditColumns()` ;
-      - [ ] parseurs `weight.csv` (date, poids, note) et `food.csv` (date, moment,
-            description, calories estimées, note) au format `pdp` (FR-56) ;
-      - [ ] lignes rejetées tracées avec un motif exploitable (format invalide, date
-            manquante), sans interrompre l'import des lignes valides (FR-57) ;
-      - [ ] idempotence par **clé naturelle** (utilisateur + date + type + charge utile
-            normalisée) vérifiée avant insertion : un ré-import ne crée pas de doublon
-            (FR-58) ;
-      - [ ] écran Filament d'import : dépôt du fichier, rapport (totaux + liste des
-            rejets), possibilité de corriger et relancer.
+- [x] **Import et export de l'historique au format `pdp`** (livrés en premier) :
+      - [x] migration `meals.protein_g` et champ facultatif « Protéines » du repas (FR-62) ;
+      - [x] migrations `import_batches` (`user_id`, `kind`, `source_filename`,
+            `rows_total`, `rows_imported`, `rows_skipped`, `rows_rejected`,
+            `rows_rounded`) et `import_rejections` (`import_batch_id`, `line_no`, `raw`,
+            `reason`) + `auditColumns()` ;
+      - [x] lecture de `weight.csv` et `food.csv` : type reconnu aux en-têtes, virgule ou
+            point-virgule, UTF-8 ou Windows-1252 (FR-56) ;
+      - [x] lignes rejetées tracées avec un motif exploitable, sans interrompre l'import
+            des lignes valides (FR-57) ;
+      - [x] réimport sans doublon par **clé naturelle** et nombre d'occurrences (FR-58) ;
+      - [x] export `weight.csv` et `food.csv` (FR-63) ;
+      - [x] page Filament « Import et export » : dépôt du fichier, rapport du dernier
+            import (totaux + lignes rejetées), téléchargement des exports.
+      - Non repris : `bodyfat.csv` et `waist.csv` de `pdp`.
 
 **Tests.**
-- [ ] Unitaire `LoggingRegularity` : comptes sur 7 jours, détection de baisse,
+- [x] Unitaire `LoggingRegularity` : comptes sur 7 jours, détection de baisse,
       neutralisation pendant une suspension.
-- [ ] Feature : bilan complet (CU-3) — pente calculée, ajustement accepté → nouvelle
+- [x] Feature : bilan complet (CU-3) — pente calculée, ajustement accepté → nouvelle
       ligne `goals`, entrée de journal créée avec régularité figée, `next_review_on`
       fixée.
-- [ ] Feature : signalement d'un bilan dû à la connexion ; report sans blocage.
-- [ ] Feature import : lignes valides importées, lignes sans date rejetées avec motif,
-      ré-import sans doublon (FR-58), isolation par utilisateur.
-- [ ] Feature : entrée de journal manuelle ; ordre antéchronologique.
+- [x] Feature : signalement d'un bilan dû à la connexion ; report sans blocage.
+- [x] Feature import / export : lignes valides importées, lignes invalides rejetées avec
+      motif, réimport sans doublon (FR-58), export réimporté sans perte (FR-63), isolation
+      par utilisateur.
+- [x] Feature : entrée de journal manuelle ; ordre antéchronologique.
 
 **Documentation utilisateur.**
-- [ ] `doc/users/bilan.md` — faire un bilan, accepter ou refuser un ajustement.
-- [ ] `doc/users/journal.md` — tenir le journal de suivi, lire la régularité.
-- [ ] `doc/users/import.md` — importer un historique `pdp`, corriger les rejets.
+- [x] `doc/users/bilan.md` — faire un bilan, accepter ou refuser un ajustement.
+- [x] `doc/users/journal.md` — tenir le journal de suivi, lire la régularité.
+- [x] `doc/users/import.md` — importer un historique, corriger les rejets, exporter.
 
 ---
 
@@ -553,4 +556,4 @@ CU-6 (croisement bilan / contexte).
 | 2 | Objectifs, budget, pesées, courbes | Brique visualisation graphique | **Fait** (2026-11-27) |
 | 3 | Journal alimentaire + table de référence (manuel) | Stockage image (léger) ; ligne de repère sur barres (`laraskel-charts`) | **Fait** (2026-12-04) |
 | 4 | Assistant : estimation, coaching, menus | Brique `laraskel-llm` | **Fait** |
-| 5 | Bilan, journal, régularité, import | Signalement connexion (léger) | À faire (dépend Lot 2, 3) |
+| 5 | Bilan, journal, régularité, import et export | Signalement connexion (léger) | **Fait** (2026-12-26) |

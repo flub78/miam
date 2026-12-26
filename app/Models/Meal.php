@@ -29,6 +29,7 @@ use Laraskel\Users\Models\Concerns\TracksAuthor;
  * @property string $moment
  * @property ?string $description
  * @property int $estimated_kcal
+ * @property ?string $protein_g
  * @property ?string $context_tag
  * @property ?string $note
  * @property ?string $photo_path
@@ -62,7 +63,7 @@ class Meal extends Model
         return 'repas/'.$idUtilisateur;
     }
 
-    protected $fillable = ['eaten_at', 'moment', 'description', 'estimated_kcal', 'context_tag', 'note', 'photo_path'];
+    protected $fillable = ['eaten_at', 'moment', 'description', 'estimated_kcal', 'protein_g', 'context_tag', 'note', 'photo_path'];
 
     protected static function booted(): void
     {
@@ -100,6 +101,7 @@ class Meal extends Model
         return [
             'eaten_at' => 'datetime',
             'estimated_kcal' => 'integer',
+            'protein_g' => 'decimal:1',
         ];
     }
 
