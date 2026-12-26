@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\App\Charte;
 use App\Models\User;
 use App\Providers\Filament\AppPanelProvider;
 use Filament\Facades\Filament;
@@ -75,5 +76,41 @@ class HabillageTest extends TestCase
 
         $this->assertSame(1, preg_match('/--miam-principale:\s*(#[0-9a-f]{6});/i', $charte, $couleur));
         $this->assertSame(strtolower($couleur[1]), strtolower((string) config('laraskel-users.admin_panel.primary_color')));
+    }
+
+    public function test_les_couleurs_des_graphiques_sont_celles_de_la_charte(): void
+    {
+        $charte = (string) file_get_contents(resource_path('css/charte.css'));
+
+        foreach (['teinte-1' => Charte::TEINTE_1, 'teinte-2' => Charte::TEINTE_2, 'teinte-3' => Charte::TEINTE_3, 'teinte-4' => Charte::TEINTE_4, 'neutre' => Charte::NEUTRE] as $nom => $couleur) {
+            $this->assertStringContainsString("--miam-{$nom}-vif: {$couleur};", $charte);
+        }
+    }
+
+    public function test_le_texte_blanc_reste_lisible_sur_les_degrades(): void
+    {
+        $charte = (string) file_get_contents(resource_path('css/charte.css'));
+
+        foreach (['teinte-1', 'teinte-2', 'teinte-3', 'teinte-4', 'neutre'] as $nom) {
+            $this->assertSame(1, preg_match("/--miam-{$nom}: linear-gradient\(120deg, (#[0-9a-f]{6}), (#[0-9a-f]{6})\);/", $charte, $bouts), "Dégradé {$nom}");
+
+            foreach ([$bouts[1], $bouts[2]] as $couleur) {
+                $this->assertGreaterThanOrEqual(4.5, $this->contrasteAvecLeBlanc($couleur), "{$nom} {$couleur}");
+            }
+        }
+    }
+
+    /**
+     * Rapport de contraste WCAG entre une couleur hexadécimale et le blanc.
+     */
+    private function contrasteAvecLeBlanc(string $couleur): float
+    {
+        [$rouge, $vert, $bleu] = array_map(function (int $canal): float {
+            $part = $canal / 255;
+
+            return $part <= 0.04045 ? $part / 12.92 : (($part + 0.055) / 1.055) ** 2.4;
+        }, sscanf($couleur, '#%02x%02x%02x'));
+
+        return 1.05 / (0.2126 * $rouge + 0.7152 * $vert + 0.0722 * $bleu + 0.05);
     }
 }

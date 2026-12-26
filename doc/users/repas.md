@@ -40,12 +40,12 @@ voir [Repas par photo](repas-photo.md).
 Dans **Description et photo**, déposez une photo (10 Mo au plus). Elle n'est visible que de
 vous.
 
-Pour la retirer sans supprimer le repas : **Retirer la photo** sur la ligne du repas
+Pour la retirer sans supprimer le repas : **Retirer la photo** sur la carte du repas
 (icône d'image sur smartphone), ou supprimez-la dans le formulaire du repas.
 
 ## Corriger ou supprimer un repas
 
-Dans la liste, **Modifier** ou **Supprimer** sur la ligne du repas (icônes sur
+Dans la liste, **Modifier** ou **Supprimer** sur la carte du repas (icônes sur
 smartphone). Supprimer un repas efface aussi sa photo.
 
 ## Lire son budget
@@ -62,5 +62,14 @@ En haut de la page **Repas** et sur le **Tableau de bord** :
   pointillés marquent le budget et la maintenance. Celle-ci est estimée d'après votre
   profil et votre poids actuel.
 
+Sur le **Tableau de bord** seulement :
+
+- **Aujourd'hui** : l'anneau se remplit avec vos repas ; au centre, ce qu'il reste ou le
+  dépassement ;
+- **Calories de la semaine** : une ligne par jour depuis lundi, découpée par moment de repas.
+
 La liste des repas est groupée par jour, le plus récent en premier, avec le total du
-jour. Elle se filtre par contexte et par moment.
+jour. Chaque repas est une carte ; sa barre blanche montre la part du budget du jour qu'il
+a prise. La couleur suit le moment : corail pour le petit-déjeuner, violet pour le déjeuner,
+ambre pour les en-cas et desserts, bleu pour le dîner, gris pour un moment que vous avez
+inventé. La liste se filtre par contexte et par moment.

@@ -109,7 +109,7 @@ return [
         'brand_logo' => 'images/logo-miam.svg',
         'dark_brand_logo' => null,
         'favicon' => null,
-        'primary_color' => '#C2410C',
+        'primary_color' => '#0369a1',
         'vite_theme' => AppPanelProvider::THEME,
     ],
 

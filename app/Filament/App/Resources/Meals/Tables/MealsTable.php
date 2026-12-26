@@ -2,6 +2,7 @@
 
 namespace App\Filament\App\Resources\Meals\Tables;
 
+use App\Enums\FamilleMoment;
 use App\Models\Meal;
 use App\Services\DailyBalance;
 use App\Services\Nombre;
@@ -9,8 +10,12 @@ use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Notifications\Notification;
+use Filament\Support\Enums\FontWeight;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
+use Filament\Tables\Columns\Layout\View;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Grouping\Group;
@@ -20,7 +25,7 @@ use Laraskel\Charts\Widgets\Graphique;
 use Livewire\Component;
 
 /**
- * Liste des repas groupée par jour, du plus récent au plus ancien, le total du
+ * Repas en cartes, de la couleur de leur moment, groupés par jour, du plus récent au plus ancien, le total du
  * jour dans le titre du groupe. Toute suppression rafraîchit les graphiques de
  * la page (FR-32).
  */
@@ -43,25 +48,38 @@ class MealsTable
             ->groupingSettingsHidden()
             ->emptyStateHeading('Aucun repas')
             ->emptyStateDescription('Enregistrez votre premier repas : le budget du jour et les graphiques de calories se calculent à partir d\'eux.')
+            ->contentGrid(['default' => 1, 'xl' => 2])
+            ->recordClasses(fn (Meal $repas): string => 'miam-carte '.FamilleMoment::duMoment($repas->moment)->classe())
             ->columns([
-                TextColumn::make('eaten_at')
-                    ->label('Heure')
-                    ->dateTime('H:i')
-                    ->sortable()
-                    ->description(fn (Meal $repas): string => $repas->moment),
-                TextColumn::make('estimated_kcal')
-                    ->label('Calories')
-                    ->suffix(' kcal')
-                    ->numeric(0, ',', ' ')
-                    ->sortable(),
-                TextColumn::make('description')->label('Description')->limit(60)->wrap()->visibleFrom('md'),
-                TextColumn::make('context_tag')->label('Contexte')->badge()->placeholder('—')->visibleFrom('md'),
-                ImageColumn::make('photo_path')
-                    ->label('Photo')
-                    ->disk(Meal::DISQUE_PHOTOS)
-                    ->visibility('private')
-                    ->square()
-                    ->visibleFrom('md'),
+                Stack::make([
+                    Split::make([
+                        TextColumn::make('eaten_at')
+                            ->label('Heure')
+                            ->formatStateUsing(fn (Meal $repas): string => $repas->eaten_at->format('H:i').' '.$repas->moment)
+                            ->weight(FontWeight::Bold)
+                            ->sortable(),
+                        TextColumn::make('estimated_kcal')
+                            ->label('Calories')
+                            ->suffix(' kcal')
+                            ->numeric(0, ',', ' ')
+                            ->weight(FontWeight::Bold)
+                            ->alignEnd()
+                            ->grow(false)
+                            ->sortable(),
+                    ]),
+                    Split::make([
+                        TextColumn::make('description')->label('Description')->limit(120)->wrap(),
+                        ImageColumn::make('photo_path')
+                            ->label('Photo')
+                            ->disk(Meal::DISQUE_PHOTOS)
+                            ->visibility('private')
+                            ->square()
+                            ->grow(false),
+                    ]),
+                    TextColumn::make('context_tag')->label('Contexte')->badge(),
+                    View::make('filament.app.tables.part-du-budget')
+                        ->viewData(['part' => fn (Meal $repas): ?int => self::partDuBudget($repas)]),
+                ])->space(2),
             ])
             ->filters([
                 SelectFilter::make('context_tag')
@@ -99,12 +117,26 @@ class MealsTable
      */
     public static function titreDuJour(Meal $repas): string
     {
-        $totaux = once(fn (): array => DailyBalance::utilisateurCourant()->caloriesParJour());
-
         return sprintf(
             '%s — %s kcal',
             ucfirst($repas->eaten_at->translatedFormat('l j F Y')),
-            Nombre::entier($totaux[$repas->eaten_at->toDateString()] ?? 0),
+            Nombre::entier(self::bilan()->caloriesDuJour($repas->eaten_at)),
         );
+    }
+
+    /**
+     * Part du budget du jour prise par le repas, en % (100 au plus), `null` sans
+     * objectif ce jour-là.
+     */
+    public static function partDuBudget(Meal $repas): ?int
+    {
+        $budget = self::bilan()->budgetDuJour($repas->eaten_at);
+
+        return $budget === null || $budget <= 0 ? null : (int) min(100, round(100 * $repas->estimated_kcal / $budget));
+    }
+
+    private static function bilan(): DailyBalance
+    {
+        return once(fn (): DailyBalance => DailyBalance::utilisateurCourant());
     }
 }

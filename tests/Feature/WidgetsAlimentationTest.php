@@ -3,9 +3,13 @@
 namespace Tests\Feature;
 
 use App\Enums\ActivityLevel;
+use App\Enums\FamilleMoment;
 use App\Enums\Sex;
 use App\Filament\App\Pages\Contextes;
+use App\Filament\App\Resources\Meals\Pages\ListMeals;
+use App\Filament\App\Widgets\BudgetDuJour;
 use App\Filament\App\Widgets\BudgetHebdomadaire;
+use App\Filament\App\Widgets\CaloriesDeLaSemaine;
 use App\Filament\App\Widgets\CaloriesParJour;
 use App\Models\Goal;
 use App\Models\Meal;
@@ -117,5 +121,67 @@ class WidgetsAlimentationTest extends TestCase
             ->assertSee('Sans contexte')
             ->assertSee('+400 kcal')
             ->assertDontSee('secret');
+    }
+
+    public function test_l_anneau_du_jour_montre_le_reste_ou_le_depassement(): void
+    {
+        Livewire::test(BudgetDuJour::class)->assertSeeInOrder(['Dépassé de', '800', '2 600 kcal consommées sur 1 800']);
+
+        Meal::query()->whereDate('eaten_at', '2026-12-03')->update(['estimated_kcal' => 600]);
+
+        Livewire::test(BudgetDuJour::class)
+            ->assertSeeInOrder(['Il reste', '1 200', '600 kcal consommées sur 1 800'])
+            ->assertSeeHtml('stroke-dasharray="33 100"');
+    }
+
+    public function test_sans_objectif_l_anneau_invite_a_en_fixer_un(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        Livewire::test(BudgetDuJour::class)->assertSee('Fixez un objectif');
+        Livewire::test(CaloriesDeLaSemaine::class)->assertSee('Aucun repas noté depuis lundi.');
+    }
+
+    public function test_les_calories_de_la_semaine_sont_reparties_par_moment_pour_l_utilisateur_seul(): void
+    {
+        Meal::query()->update(['moment' => 'Déjeuner']);
+        // dimanche précédent : hors de la semaine
+        Meal::factory()->for($this->utilisateur)->create(['eaten_at' => '2026-11-29 12:00', 'estimated_kcal' => 999, 'moment' => 'Dîner']);
+        Meal::factory()->for($this->utilisateur)->create(['eaten_at' => '2026-12-03 08:00', 'estimated_kcal' => 300, 'moment' => 'Petit-déjeuner']);
+
+        $widget = Livewire::test(CaloriesDeLaSemaine::class)
+            ->assertSee('Petit-déjeuner : 300 kcal')
+            ->assertSee('2 900 kcal')
+            ->assertDontSee('Dîner')
+            ->instance();
+        $this->assertInstanceOf(CaloriesDeLaSemaine::class, $widget);
+        $jours = $widget->jours();
+
+        $this->assertSame([1700, 2000, 0, 2900], array_column($jours, 'total'));
+        $this->assertSame(['teinte-4' => 300, 'teinte-3' => 2600, 'teinte-2' => 0, 'teinte-1' => 0, 'neutre' => 0], $jours[3]['parts']);
+    }
+
+    public function test_un_moment_libre_trouve_sa_famille(): void
+    {
+        $attendus = [
+            'Petit-déjeuner' => FamilleMoment::PetitDejeuner, 'Déjeuner' => FamilleMoment::Dejeuner, 'DINER' => FamilleMoment::Diner,
+            'Goûter' => FamilleMoment::EnCas, 'Collation' => FamilleMoment::EnCas, 'Apéro' => FamilleMoment::EnCas, 'Dessert' => FamilleMoment::EnCas,
+            'dessert-déjeuner' => FamilleMoment::EnCas, 'collation 17h00' => FamilleMoment::EnCas, 'Dîner' => FamilleMoment::Diner,
+            'ravitaillement' => FamilleMoment::Autre,
+        ];
+
+        foreach ($attendus as $moment => $famille) {
+            $this->assertSame($famille, FamilleMoment::duMoment($moment), $moment);
+        }
+    }
+
+    public function test_la_carte_d_un_repas_porte_la_couleur_du_moment_et_sa_part_du_budget(): void
+    {
+        Meal::query()->whereDate('eaten_at', '2026-12-01')->update(['estimated_kcal' => 450, 'moment' => 'Goûter']);
+
+        Livewire::test(ListMeals::class)
+            ->assertSee('12:00 Goûter')
+            ->assertSeeHtml('miam-carte miam-teinte-2')
+            ->assertSee('25 % du budget du jour');
     }
 }

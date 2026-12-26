@@ -5,18 +5,43 @@
  *
  * Polices : leurs fichiers sont déclarés dans vite.config.js (option `fonts`).
  * Logo : public/images/logo-miam.svg.
+ * Couleurs des courbes : App\Filament\App\Charte (PHP) reprend les teintes `-vif`,
+ * un test vérifie qu'elles restent identiques.
  */
 :root {
     /* Couleurs, nommées par rôle : changer de palette ne demande pas de les renommer. */
-    --miam-principale: #c2410c; /* titres, boutons, liens (contraste suffisant sur blanc) */
-    --miam-accent: #fb923c; /* filet d'en-tête, contours */
-    --miam-accent-pale: #fed7aa; /* pastilles */
-    --miam-fond: #fff7ed;
-    --miam-encre: #424242;
+    --miam-principale: #0369a1; /* liens, nom de l'application (contraste suffisant sur blanc) */
+    --miam-accent: #0ea5d8; /* contours */
+    --miam-accent-pale: #d6f1ff; /* pastilles */
+    --miam-fond: #f0fbff; /* fond des pages, sous les cartes */
+    --miam-encre: #0b2a4a;
     --miam-blanc: #ffffff;
     --miam-succes: #2e7d32;
     --miam-succes-fond: #e8f5e9;
     --miam-erreur: #c62828;
+
+    /* Dégradé vif autour de l'application */
+    --miam-decor: linear-gradient(135deg, #6ff0e0, #22b8e6 50%, #2563eb);
+
+    /*
+     * Quatre teintes (1 lagon, 2 ambre, 3 violet, 4 corail), chacune en dégradé (texte blanc par-dessus : contraste d'au
+     * moins 4,5 aux deux bouts), en teinte vive (courbes, barres) et pâle (pastilles).
+     */
+    --miam-teinte-1: linear-gradient(120deg, #0369a1, #0a7b9d);
+    --miam-teinte-1-vif: #0ea5d8;
+    --miam-teinte-1-pale: #d6f1ff;
+    --miam-teinte-2: linear-gradient(120deg, #b45309, #b85a04);
+    --miam-teinte-2-vif: #ffb81f;
+    --miam-teinte-2-pale: #fff0c7;
+    --miam-teinte-3: linear-gradient(120deg, #6d28d9, #4f46e5);
+    --miam-teinte-3-vif: #7a5af5;
+    --miam-teinte-3-pale: #e8e3ff;
+    --miam-teinte-4: linear-gradient(120deg, #d6336c, #d43a3a);
+    --miam-teinte-4-vif: #ff5c77;
+    --miam-teinte-4-pale: #ffe1e6;
+    --miam-neutre: linear-gradient(120deg, #475569, #5b6779);
+    --miam-neutre-vif: #9ca3af;
+    --miam-neutre-pale: #e8edf2;
 
     /* Polices */
     --miam-police-texte: 'Inter', ui-sans-serif, system-ui, sans-serif;
@@ -24,7 +49,7 @@
 
     /* Formes */
     --miam-rayon-carte: 1.5rem;
-    --miam-rayon-bouton: 0.75rem;
+    --miam-rayon-bouton: 0.75rem; /* champs et menus ; les boutons sont en pilule */
     --miam-bordure-carte: color-mix(in srgb, var(--miam-accent) 35%, transparent);
-    --miam-ombre-carte: 0 10px 25px -5px rgb(194 65 12 / 0.14), 0 4px 10px -6px rgb(0 0 0 / 0.08);
+    --miam-ombre-carte: 0 10px 25px -5px rgb(11 42 74 / 0.12), 0 4px 10px -6px rgb(0 0 0 / 0.08);
 }

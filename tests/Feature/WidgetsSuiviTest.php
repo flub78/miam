@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\App\Charte;
 use App\Filament\App\Widgets\CourbeImc;
 use App\Filament\App\Widgets\CourbePoids;
 use App\Filament\App\Widgets\JaugeImc;
@@ -73,7 +74,7 @@ class WidgetsSuiviTest extends TestCase
         $index = array_search('24/11', $donnees['labels'], true);
 
         $this->assertSame(Palette::NEUTRE, $donnees['datasets'][0]['pointBackgroundColor'][$index]);
-        $this->assertSame(Palette::couleur(0), $donnees['datasets'][0]['pointBackgroundColor'][$index + 3]);
+        $this->assertSame(Charte::TEINTE_1, $donnees['datasets'][0]['pointBackgroundColor'][$index + 3]);
     }
 
     public function test_la_courbe_d_imc_porte_les_zones_oms_et_l_imc_cible(): void

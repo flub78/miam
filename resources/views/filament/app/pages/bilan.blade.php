@@ -21,23 +21,23 @@
             :description="$prochain?->isAfter($bilan->fin) ? 'Prochain bilan prévu le '.$prochain->format('d/m/Y').' ; vous pouvez le faire dès maintenant.' : null"
         >
             <dl class="grid grid-cols-2 gap-4 text-sm lg:grid-cols-4">
-                <div>
-                    <dt class="text-gray-600 dark:text-gray-400">Pente réelle</dt>
+                <div class="miam-pastille miam-pastille-teinte-1">
+                    <dt>Pente réelle</dt>
                     <dd class="text-xl font-semibold">{{ $bilan->pente === null ? '—' : Nombre::decimal($bilan->pente, 2, signe: true).' kg/sem.' }}</dd>
                 </div>
-                <div>
-                    <dt class="text-gray-600 dark:text-gray-400">Pente visée</dt>
+                <div class="miam-pastille miam-pastille-teinte-2">
+                    <dt>Pente visée</dt>
                     <dd class="text-xl font-semibold">{{ Nombre::decimal($bilan->penteVisee, 2, signe: true) }} kg/sem.</dd>
                 </div>
-                <div>
-                    <dt class="text-gray-600 dark:text-gray-400">Calories moyennes par jour</dt>
+                <div class="miam-pastille miam-pastille-teinte-4">
+                    <dt>Calories moyennes par jour</dt>
                     <dd class="text-xl font-semibold">{{ $bilan->consommationMoyenne === null ? '—' : Nombre::entier($bilan->consommationMoyenne).' kcal' }}</dd>
                     @if ($bilan->consommationMoyenne === null)
-                        <dd class="text-xs text-gray-600 dark:text-gray-400">Trop de jours sans repas noté</dd>
+                        <dd class="text-xs">Trop de jours sans repas noté</dd>
                     @endif
                 </div>
-                <div>
-                    <dt class="text-gray-600 dark:text-gray-400">Saisies sur 7 jours</dt>
+                <div class="miam-pastille miam-pastille-teinte-3">
+                    <dt>Saisies sur 7 jours</dt>
                     <dd class="text-xl font-semibold">{{ $comptes['pesees'] }} pesée(s), {{ $comptes['repas'] }} repas</dd>
                 </div>
             </dl>

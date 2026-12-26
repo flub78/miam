@@ -34,7 +34,7 @@ class JaugeImc extends Graphique
 
     protected int|string|array $columnSpan = 'full';
 
-    protected static ?int $sort = 3;
+    protected static ?int $sort = 5;
 
     protected ?string $emptyStateDescription = 'Saisissez votre première pesée dans « Pesées » pour voir votre IMC.';
 
