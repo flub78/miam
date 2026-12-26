@@ -5,9 +5,12 @@ namespace Database\Seeders;
 use App\Enums\ActivityLevel;
 use App\Enums\Sex;
 use App\Models\Goal;
+use App\Models\JournalEntry;
 use App\Models\Meal;
 use App\Models\Profile;
+use App\Models\Review;
 use App\Models\SuspensionPeriod;
+use App\Models\TrackingSettings;
 use App\Models\User;
 use App\Models\WeighIn;
 use App\Services\CalorieBudget;
@@ -129,6 +132,11 @@ class DonneesDemoSeeder extends Seeder
             $this->creerObjectif($utilisateur, $profil, $reajustement, $poids[$reajustement->toDateString()] ?? self::POIDS_DE_DEPART, 0.75);
 
             $this->creerRepas($utilisateur, $aujourdhui->subDays(self::JOURS_DE_REPAS - 1), $aujourdhui, $vacances);
+
+            // un bilan est dû depuis deux jours, pour montrer le rappel
+            $this->creer($utilisateur, new TrackingSettings(['next_review_on' => $aujourdhui->subDays(2)->toDateString()]));
+            $this->creer($utilisateur, new JournalEntry(['entered_on' => $reajustement->toDateString(), 'body' => 'Rythme visé porté à 0,75 kg par semaine : les vacances sont passées, la perte a repris.']));
+            $this->creer($utilisateur, new JournalEntry(['entered_on' => $aujourdhui->subDays(10)->toDateString(), 'body' => 'Je remplace le chocolat du goûter par un fruit et des amandes.']));
         });
     }
 
@@ -137,7 +145,7 @@ class DonneesDemoSeeder extends Seeder
      */
     private function effacer(User $utilisateur): void
     {
-        foreach ([Meal::class, WeighIn::class, Goal::class, SuspensionPeriod::class, Profile::class] as $modele) {
+        foreach ([JournalEntry::class, Review::class, TrackingSettings::class, Meal::class, WeighIn::class, Goal::class, SuspensionPeriod::class, Profile::class] as $modele) {
             $modele::query()->withoutGlobalScope('utilisateur_courant')->where('user_id', $utilisateur->id)->delete();
         }
 

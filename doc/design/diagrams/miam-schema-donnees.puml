@@ -46,6 +46,7 @@ class Goal <<historise>> {
 class TrackingSettings {
   review_interval_days
   next_review_on
+  estimated_maintenance_kcal
 }
 
 class WeighIn {
@@ -83,8 +84,10 @@ class ReferenceFood {
 
 class Review {
   reviewed_on
+  period_start
   observed_slope_kg_per_week
   target_slope_kg_per_week
+  observed_maintenance_kcal
   decision
   conclusion
   next_review_on

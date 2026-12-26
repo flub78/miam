@@ -93,13 +93,14 @@ Décisions de modélisation :
   absent de la table y est ajouté à l'enregistrement du repas, sans confirmation
   (FR-23) ; une entrée existante recevant une estimation nettement différente est
   **ajustée**, jamais dupliquée (FR-24).
-- **Bilan** (`reviews`). Chaque bilan fixe la date du suivant (`next_review_on`) ; la
-  date de prochain bilan « active » vit sur `tracking_settings` (avec l'intervalle
-  configurable, FR-42) pour être lisible sans recharger le dernier bilan.
+- **Bilan** (`reviews`, un par jour au plus). Fige la période, les pentes réelle et visée,
+  la maintenance observée, la décision et la conclusion. La date du bilan suivant
+  « active » vit sur `tracking_settings`, avec l'intervalle (FR-42) et la maintenance
+  retenue par l'utilisateur (FR-40).
 - **Journal de suivi** (`journal_entries`). Entrées datées, plus récente en premier ;
-  chacune fige la régularité de saisie de la période (`weigh_in_count_7d`,
-  `meal_count_7d`, FR-48). Une entrée peut être rattachée au bilan qui l'a produite
-  (FR-41).
+  chacune fige la régularité de saisie des 7 jours finissant à sa date
+  (`weigh_in_count_7d`, `meal_count_7d`, FR-48). Une entrée peut être rattachée au bilan
+  qui l'a produite (FR-41).
 - **Documents « vivants ».** `HabitAnalysis` (une par utilisateur) et `WeeklyMenu` +
   `MenuItem` sont des contenus éditables, distincts du journal réel (FR-49, FR-52).
 - **Import et export** (`import_batches` + `import_rejections`). Chaque import trace son
@@ -132,6 +133,8 @@ matérialisée.
 | Budget calorique initial : Mifflin-St Jeor × facteur d'activité − déficit (FR-6, FR-7) | `CalorieBudget` | profil, rythme visé |
 | Budget restant du jour (FR-17), budget hebdomadaire (FR-31) | `DailyBalance` | objectif courant, repas de la période |
 | Régularité de saisie, détection de baisse (FR-51) | `LoggingRegularity` | pesées, repas, suspensions |
+| Pente réelle et visée, ajustement, maintenance observée (FR-38 à FR-40) | `PeriodicReview` | objectif, pesées, repas, suspensions |
+| Date du prochain bilan, bilan dû (FR-37, FR-43) | `ReviewSchedule` | réglages, premier objectif, suspensions |
 
 Choix retenus au Lot 2 :
 
@@ -177,6 +180,29 @@ Choix retenus au Lot 3 :
   dossier `repas/{id}` est effacé (la cascade SQL ne déclenche pas les évènements des repas).
 - **Moment** : chaîne libre avec liste de suggestions (pas d'énumération fermée).
 
+Choix retenus au Lot 5 :
+
+- **Période d'un bilan** : depuis le bilan précédent (à défaut, un intervalle), jamais
+  moins de 14 jours. Pas de pente sans 5 jours pesés, étalés sur la moitié de la période.
+- **Écart « significatif et persistant » (FR-39)** : au moins 0,15 kg/semaine sur la
+  période, et encore du même côté sur sa seconde moitié. Écarté : comparer deux bilans
+  successifs (retarderait tout ajustement de trois semaines).
+- **Ajustement** : écart × 7 700 ÷ 7, arrondi à 50 kcal, **150 kcal au plus** par bilan et
+  jamais sous le plancher. Pas de baisse proposée si la consommation moyenne dépasse déjà
+  le budget de plus de 100 kcal : c'est alors le respect du budget qui est en cause.
+- **Maintenance observée (FR-40)** : consommation moyenne − pente × 7 700 ÷ 7, si au moins
+  70 % des jours ont des repas. Retenue sur choix de l'utilisateur, elle remplace
+  l'estimation théorique dans les budgets proposés ; il peut y revenir. Écarté :
+  l'adopter d'office (des repas oubliés la fausseraient).
+- **Date de bilan et suspension (FR-43, FR-60)** : une date tombant pendant une
+  suspension, ou dans les 7 jours qui suivent, est repoussée au-delà ; aucun rappel
+  pendant ce temps. Calculé à la lecture par `ReviewSchedule`. Écarté : réécrire la date
+  enregistrée (elle ne suivrait plus une suspension corrigée).
+- **Rappel (FR-37)** : encart en tête du tableau de bord, où mène la connexion, et badge
+  du menu. Écarté : fenêtre bloquante.
+- **Baisse de régularité (FR-51)** : 7 derniers jours révolus hors suspension, sous la
+  moitié de la moyenne des 28 jours suivis d'avant ; rien avant deux semaines de suivi.
+
 Le **facteur d'activité** (PRD §9, à définir) est une échelle fermée de niveaux
 (p. ex. sédentaire 1,2 · léger 1,375 · modéré 1,55 · soutenu 1,725 · intense 1,9),
 portée par une énumération `ActivityLevel` ; le profil stocke le niveau, pas le facteur.
@@ -207,7 +233,7 @@ données brutes à dépouiller ; valeurs absentes et rubriques vides sont omises
 | Demande | Données transmises | Calculé par Miam |
 |---|---|---|
 | Estimation | description ou photo ; **noms** des aliments connus (texte : ceux qui partagent un mot avec la description ; photo : tous, bornés) | calories des lignes et total |
-| Coaching | profil, objectifs, derniers repas et pesées, habitudes, suspensions récentes, derniers échanges | tendance du poids (`WeightTrend`), budgets restants et totaux par jour (`DailyBalance`), impact des contextes (`ContextImpact`) |
+| Coaching | profil, objectifs, derniers repas et pesées, habitudes, suspensions récentes, 5 dernières entrées du journal, derniers échanges | tendance du poids (`WeightTrend`), budgets restants et totaux par jour (`DailyBalance`), impact des contextes (`ContextImpact`) |
 | Menu | profil, objectif en vigueur, aliments fréquents, habitudes, saison, consignes | total de chaque jour comparé au budget (± 10 %), repas libre |
 
 Mise en œuvre (`app/Assistant`) : `AssistantContext` (volumes dans `config/miam.php`),

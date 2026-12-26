@@ -34,7 +34,7 @@ ci-dessous s'étoffe lot par lot.
 - [Menus de la semaine](menus.md) — planifier une semaine, repas libre, proposition assistée
 - [Analyse des habitudes](habitudes.md) — tenir l'analyse des habitudes
 
-### Bilan et suivi — _Lot 5, à venir_
+### Bilan et suivi
 
-- `bilan.md` — faire un bilan, accepter ou refuser un ajustement
-- `journal.md` — tenir le journal de suivi, lire la régularité
+- [Bilan](bilan.md) — faire un bilan, accepter ou refuser un ajustement, régler les rappels
+- [Journal de suivi](journal.md) — noter ses décisions, lire sa régularité de saisie

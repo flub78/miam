@@ -484,21 +484,22 @@ CU-6 (croisement bilan / contexte).
 | Signalement « bilan dû » à la connexion (FR-37) | **Option A (retenue)** : contrôle dans Miam à l'entrée du panel + notification / bannière Filament, report sans blocage. **Option B** : s'appuyer sur un mécanisme générique de tableau de bord Laraskel (`prds/navigation-dashboards.md`) s'il est disponible. |
 
 **Étapes.**
-- [ ] Migration `reviews` : `user_id`, `reviewed_on`, `observed_slope_kg_per_week`,
-      `target_slope_kg_per_week`, `decision`, `conclusion`, `next_review_on` +
+- [x] Migration `reviews` : `user_id`, `reviewed_on`, `period_start`,
+      `observed_slope_kg_per_week`, `target_slope_kg_per_week`,
+      `observed_maintenance_kcal`, `decision`, `conclusion`, `next_review_on` +
       `auditColumns()`.
-- [ ] Migration `journal_entries` : `user_id`, `entered_on`, `body`,
+- [x] Migration `journal_entries` : `user_id`, `entered_on`, `body`,
       `weigh_in_count_7d`, `meal_count_7d`, `review_id` nullable + `auditColumns()`.
-- [ ] Modèles `Review`, `JournalEntry` (+ trait, factories).
-- [ ] Service `App\Services\LoggingRegularity` : nombre de pesées / repas sur 7 jours
+- [x] Modèles `Review`, `JournalEntry` (+ trait, factories).
+- [x] Service `App\Services\LoggingRegularity` : nombre de pesées / repas sur 7 jours
       glissants, détection d'une baisse marquée par rapport aux périodes précédentes,
       hors périodes de suspension (FR-48, FR-51).
-- [ ] Intervalle de bilan sur `tracking_settings` : **options de configuration** —
-      valeur libre en jours (**retenu**, défaut 18 j, plage conseillée 14–21) ; ou choix
+- [x] Intervalle de bilan sur `tracking_settings` : **options de configuration** —
+      valeur libre en jours (**retenu**, 7 à 90 j, défaut 21 j, 14–21 conseillés) ; ou choix
       contraint parmi 14 / 21 jours. `next_review_on` « active » y est maintenue.
-- [ ] Signalement à la connexion quand `next_review_on` est atteinte ou dépassée :
+- [x] Signalement à la connexion quand `next_review_on` est atteinte ou dépassée :
       proposition de faire le bilan tout de suite, report possible sans blocage (FR-37).
-- [ ] **Page Filament « Bilan » (CU-3)** : calcule la pente réelle (moyenne mobile 7 j
+- [x] **Page Filament « Bilan » (CU-3)** : calcule la pente réelle (moyenne mobile 7 j
       via `WeightTrend`) sur la période écoulée et la compare au rythme visé (FR-38) ;
       si l'écart est significatif et persistant, propose un **ajustement du budget
       quotidien** — accepté / modifié / refusé, l'acceptation crée une **nouvelle ligne
@@ -507,9 +508,9 @@ CU-6 (croisement bilan / contexte).
       (FR-43) ; à la clôture, consigne une **entrée de journal** rattachée au bilan avec
       la régularité figée, et fixe `next_review_on` (typiquement +2 à 3 semaines)
       (FR-41).
-- [ ] *Resource* Filament « Journal de suivi » : entrées datées, la plus récente en
+- [x] *Resource* Filament « Journal de suivi » : entrées datées, la plus récente en
       premier, création manuelle ou issue d'un bilan (FR-47).
-- [ ] Indicateur de régularité de saisie visible + alarme sur baisse marquée, hors
+- [x] Indicateur de régularité de saisie visible + alarme sur baisse marquée, hors
       suspension (FR-51).
 - [x] **Import et export de l'historique au format `pdp`** (livrés en premier) :
       - [x] migration `meals.protein_g` et champ facultatif « Protéines » du repas (FR-62) ;
@@ -528,20 +529,20 @@ CU-6 (croisement bilan / contexte).
       - Non repris : `bodyfat.csv` et `waist.csv` de `pdp`.
 
 **Tests.**
-- [ ] Unitaire `LoggingRegularity` : comptes sur 7 jours, détection de baisse,
+- [x] Unitaire `LoggingRegularity` : comptes sur 7 jours, détection de baisse,
       neutralisation pendant une suspension.
-- [ ] Feature : bilan complet (CU-3) — pente calculée, ajustement accepté → nouvelle
+- [x] Feature : bilan complet (CU-3) — pente calculée, ajustement accepté → nouvelle
       ligne `goals`, entrée de journal créée avec régularité figée, `next_review_on`
       fixée.
-- [ ] Feature : signalement d'un bilan dû à la connexion ; report sans blocage.
+- [x] Feature : signalement d'un bilan dû à la connexion ; report sans blocage.
 - [x] Feature import / export : lignes valides importées, lignes invalides rejetées avec
       motif, réimport sans doublon (FR-58), export réimporté sans perte (FR-63), isolation
       par utilisateur.
-- [ ] Feature : entrée de journal manuelle ; ordre antéchronologique.
+- [x] Feature : entrée de journal manuelle ; ordre antéchronologique.
 
 **Documentation utilisateur.**
-- [ ] `doc/users/bilan.md` — faire un bilan, accepter ou refuser un ajustement.
-- [ ] `doc/users/journal.md` — tenir le journal de suivi, lire la régularité.
+- [x] `doc/users/bilan.md` — faire un bilan, accepter ou refuser un ajustement.
+- [x] `doc/users/journal.md` — tenir le journal de suivi, lire la régularité.
 - [x] `doc/users/import.md` — importer un historique, corriger les rejets, exporter.
 
 ---
@@ -555,4 +556,4 @@ CU-6 (croisement bilan / contexte).
 | 2 | Objectifs, budget, pesées, courbes | Brique visualisation graphique | **Fait** (2026-11-27) |
 | 3 | Journal alimentaire + table de référence (manuel) | Stockage image (léger) ; ligne de repère sur barres (`laraskel-charts`) | **Fait** (2026-12-04) |
 | 4 | Assistant : estimation, coaching, menus | Brique `laraskel-llm` | **Fait** |
-| 5 | Bilan, journal, régularité, import et export | Signalement connexion (léger) | **En cours** : import et export faits (2026-12-26) ; reste bilan, journal, régularité |
+| 5 | Bilan, journal, régularité, import et export | Signalement connexion (léger) | **Fait** (2026-12-26) |
