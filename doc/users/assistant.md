@@ -12,8 +12,10 @@ Menu **Assistant** :
 1. Écrivez votre question : « ma perte ralentit depuis deux semaines, que faut-il en
    penser ? », « que manger ce soir pour rester dans mon budget ? »…
 2. Au besoin, joignez une **photo** (une assiette, une étiquette).
-3. **Envoyer**. La réponse s'affiche sous votre question ; posez la suivante, l'assistant
-   tient compte de la conversation en cours.
+3. **Envoyer**. Un indicateur tourne dans le bouton et un message signale que l'assistant
+   prépare sa réponse, ce qui peut prendre une minute ou plus. La réponse s'affiche
+   ensuite sous votre question ; posez la suivante, l'assistant tient compte de la
+   conversation en cours.
 
 **Nouvelle conversation** (en haut de la page) efface les échanges pour repartir de
 zéro.

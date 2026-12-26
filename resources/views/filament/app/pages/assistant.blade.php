@@ -29,10 +29,17 @@
     <form wire:submit="envoyer" class="grid gap-y-4">
         {{ $this->form }}
 
-        <div>
-            <x-filament::button type="submit" icon="heroicon-o-paper-airplane">
+        {{-- wire:target est nécessaire au bouton pour afficher son indicateur d'attente --}}
+        <div class="flex flex-wrap items-center gap-3">
+            <x-filament::button type="submit" icon="heroicon-o-paper-airplane" wire:target="envoyer">
                 Envoyer
             </x-filament::button>
+
+            <p role="status" class="text-sm text-gray-600 dark:text-gray-400">
+                <span wire:loading wire:target="envoyer" class="animate-pulse">
+                    L'assistant prépare sa réponse… Cela peut prendre une minute ou plus.
+                </span>
+            </p>
         </div>
     </form>
 </x-filament-panels::page>
