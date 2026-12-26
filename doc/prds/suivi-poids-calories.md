@@ -208,7 +208,7 @@ Description fonctionnelle, sans schéma de base.
 ### 7.8 Assistant de coaching et journal de suivi
 
 - **FR-44** — L'utilisateur dialogue avec un assistant qui adopte une **posture de diététicien/nutritionniste** : analyses fondées sur des données établies (physiologie, littérature sur la perte de poids, apports de référence), et non sur des régimes à la mode. En cas de données insuffisantes, l'assistant le dit plutôt que d'extrapoler.
-- **FR-45** — L'assistant dispose du **contexte de l'utilisateur** : profil, objectifs (et historique), pesées, repas, table de référence, analyse des habitudes, entrées de journal.
+- **FR-45** — L'assistant dispose des données de l'utilisateur **utiles à la demande**, et d'elles seules, parmi : profil, objectifs (et historique), pesées, repas, table de référence, analyse des habitudes, entrées de journal. Ce que l'application sait calculer (tendance, budget restant, totaux, calories d'un aliment connu) lui est donné calculé ou est calculé après sa réponse.
 - **FR-46** — L'assistant peut recevoir texte et image (photo d'assiette).
 - **FR-47** — L'utilisateur tient un **journal de suivi** : entrées datées, la plus récente en premier, consignant décisions et ajustements. Une entrée peut être créée manuellement ou lors d'un bilan.
 - **FR-48** — Chaque entrée de journal note la **régularité de saisie** de la période (nombre de pesées et de repas enregistrés sur les 7 derniers jours).
@@ -223,7 +223,7 @@ Description fonctionnelle, sans schéma de base.
 
 - **FR-52** — L'utilisateur crée, pour une semaine donnée, un **menu indicatif** (repas proposés, quantités et calories indicatives), distinct du journal réel.
 - **FR-53** — Un menu peut prévoir un **repas libre** par semaine (pas de quantification).
-- **FR-54** — L'assistant peut proposer un menu de semaine à partir du profil, des objectifs, des préférences et de la saison ; l'utilisateur l'édite.
+- **FR-54** — L'assistant peut proposer un menu de semaine à partir du profil, des objectifs, des préférences et de la saison ; l'application signale les jours qui s'écartent du budget ; l'utilisateur l'édite.
 - **FR-55** — Un repas du menu peut être repris comme repas réel en un geste, avec ajustement éventuel.
 
 ### 7.11 Import d'un historique

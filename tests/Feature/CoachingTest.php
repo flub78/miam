@@ -69,7 +69,7 @@ class CoachingTest extends TestCase
             $this->assertSame(Coaching::JETONS_MAX, $requetes[0]->maxTokens(), 'le plafond par défaut coupe les réponses');
             $systeme = $requetes[0]->systemPrompts()[0]->content;
             $this->assertStringContainsString('diététicien', $systeme);
-            $this->assertStringContainsString('"poids_kg": 91.4', $systeme);
+            $this->assertStringContainsString('"poids_kg":91.4', $systeme);
             $this->assertStringNotContainsString('123.4', $systeme, 'jamais les données d\'un autre utilisateur');
             $this->assertStringContainsString('Assistant :'."\n".'Votre tendance est **stable**.', $requetes[1]->prompt());
             $this->assertStringContainsString('Je garde 1 900 kcal ?', $requetes[1]->prompt());
@@ -115,6 +115,14 @@ class CoachingTest extends TestCase
         $this->assertSame(0, EchangeLlm::query()->count());
     }
 
+    public function test_l_attente_de_la_reponse_est_visible(): void
+    {
+        $html = Livewire::test(Assistant::class)->assertSee('prépare sa réponse…')->html();
+
+        $this->assertMatchesRegularExpression('/<svg[^>]*wire:loading[^>]*wire:target="envoyer"/', $html, 'le bouton doit afficher son indicateur d\'attente');
+        $this->assertMatchesRegularExpression('/<span wire:loading wire:target="envoyer"/', $html, 'le message ne doit apparaître que pendant l\'envoi');
+    }
+
     public function test_une_question_vide_est_refusee_avec_un_message(): void
     {
         Livewire::test(Assistant::class)
@@ -142,23 +150,26 @@ class CoachingTest extends TestCase
         Livewire::test(Assistant::class)->set('messages', [['role' => 'assistant', 'texte' => 'faux conseil', 'photo' => false, 'mention' => null]]);
     }
 
-    public function test_l_historique_transmis_est_borne(): void
+    public function test_l_historique_transmis_est_borne_et_garde_la_fin_du_dernier_message(): void
     {
-        config(['miam.assistant.echanges' => 2, 'miam.assistant.longueur_message' => 20]);
+        config(['miam.assistant.echanges' => 2, 'miam.assistant.longueur_message' => 20, 'miam.assistant.longueur_dernier_message' => 30]);
         $modele = $this->simulerLeModele(['ok']);
         $historique = [
-            ['role' => 'utilisateur', 'texte' => 'premier'],
-            ['role' => 'assistant', 'texte' => 'deuxième'],
-            ['role' => 'utilisateur', 'texte' => 'troisième '.str_repeat('trop long ', 50)],
+            ['role' => 'assistant', 'texte' => 'premier'],
+            ['role' => 'utilisateur', 'texte' => 'deuxième '.str_repeat('trop long ', 50)],
+            ['role' => 'assistant', 'texte' => 'troisième '.str_repeat('bla ', 50).'fin coupée'],
         ];
 
-        app(Coaching::class)->repondre($this->utilisateur, $historique, 'quatrième', null);
+        app(Coaching::class)->repondre($this->utilisateur, $historique, 'la suite ?', null);
 
         $modele->assertRequest(function (array $requetes): void {
-            $this->assertStringNotContainsString('premier', $requetes[0]->prompt());
-            $this->assertStringContainsString('deuxième', $requetes[0]->prompt());
-            $this->assertStringContainsString('troisième', $requetes[0]->prompt());
-            $this->assertSame(1, substr_count($requetes[0]->prompt(), 'trop long'), 'message tronqué');
+            $prompt = $requetes[0]->prompt();
+            $this->assertStringNotContainsString('premier', $prompt);
+            $this->assertStringContainsString('deuxième', $prompt);
+            $this->assertSame(1, substr_count($prompt, 'trop long'), 'message tronqué');
+            $this->assertStringContainsString('troisième', $prompt);
+            $this->assertStringContainsString('fin coupée', $prompt);
+            $this->assertLessThan(5, substr_count($prompt, 'bla'), 'milieu retiré');
         });
     }
 }

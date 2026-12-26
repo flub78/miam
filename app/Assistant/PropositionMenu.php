@@ -5,6 +5,7 @@ namespace App\Assistant;
 use App\Models\MenuItem;
 use App\Models\User;
 use App\Models\WeeklyMenu;
+use App\Services\Nombre;
 use Illuminate\Support\Facades\DB;
 use Laraskel\Llm\Assistant;
 use Laraskel\Llm\EchecLlm;
@@ -15,10 +16,11 @@ use Prism\Prism\Schema\ObjectSchema;
 use Prism\Prism\Schema\StringSchema;
 
 /**
- * Cas d'usage « proposer un menu de semaine » (FR-54) : à partir du contexte de
- * l'utilisateur (profil, objectifs, préférences, habitudes) et de la saison,
- * l'assistant propose les repas de la semaine, que l'utilisateur édite ensuite.
- * La proposition remplace les repas déjà prévus dans le menu.
+ * Cas d'usage « proposer un menu de semaine » (FR-54) : à partir du profil,
+ * de l'objectif, des aliments fréquents et des habitudes de l'utilisateur, et de
+ * la saison, l'assistant propose les repas de la semaine, que l'utilisateur édite ensuite.
+ * La proposition remplace les repas déjà prévus dans le menu ; Miam contrôle
+ * lui-même le budget de chaque jour et le repas libre, et signale les écarts.
  */
 final class PropositionMenu
 {
@@ -33,37 +35,93 @@ final class PropositionMenu
      */
     public const JETONS_MAX = 16000;
 
+    /**
+     * Écart admis entre les calories d'un jour et le budget quotidien (± 10 %).
+     */
+    public const TOLERANCE_BUDGET = 0.10;
+
     public function __construct(private readonly Assistant $assistant) {}
 
     /**
-     * @return string mention de transparence à afficher avec le résultat
-     *
      * @throws EchecLlm assistant indisponible ou réponse inexploitable (le menu est alors inchangé)
      */
-    public function proposer(User $utilisateur, WeeklyMenu $menu, bool $avecRepasLibre, ?string $consignes): string
+    public function proposer(User $utilisateur, WeeklyMenu $menu, bool $avecRepasLibre, ?string $consignes): MenuPropose
     {
         ModeleBranche::verifier($this->assistant);
 
         $reponse = $this->assistant->pour(self::CAS_USAGE)
-            ->systeme('dieteticien', ['contexte' => AssistantContext::depuisConfiguration()->pour($utilisateur)])
+            ->systeme('dieteticien', ['contexte' => AssistantContext::depuisConfiguration()->pourMenu($utilisateur)])
             ->gabarit('proposition-menu', [
                 'semaine' => $menu->libelle(),
                 'saison' => self::saison((int) $menu->week_start->month),
                 'avecRepasLibre' => $avecRepasLibre,
+                'tolerancePct' => (int) (self::TOLERANCE_BUDGET * 100),
                 'consignes' => filled($consignes) ? trim((string) $consignes) : null,
             ])
             ->structure(self::schema())
             ->jetonsMax(self::JETONS_MAX)
             ->executer();
 
-        $repas = self::depuisDonnees($reponse->donnees ?? []);
+        $repas = self::depuisDonnees($reponse->donnees ?? [], $avecRepasLibre);
 
         DB::transaction(function () use ($menu, $repas): void {
             $menu->items()->delete();
             $menu->items()->createMany($repas);
         });
 
-        return $reponse->mentionTransparence();
+        $budget = $utilisateur->goals()
+            ->withoutGlobalScope('utilisateur_courant')
+            ->latest('effective_from')
+            ->latest('id')
+            ->first()
+            ?->daily_calorie_budget;
+
+        return new MenuPropose(self::avertissements($repas, $budget, $avecRepasLibre), $reponse->mentionTransparence());
+    }
+
+    /**
+     * Écarts entre la proposition et la demande : jours hors du budget à
+     * {@see self::TOLERANCE_BUDGET} près, repas libre demandé mais absent. Le
+     * jour du repas libre, non quantifié, n'est pas comparé au budget. Le menu
+     * est gardé malgré eux : l'utilisateur le corrige plus vite qu'il n'attend
+     * une nouvelle proposition.
+     *
+     * @param  list<array{day: int, moment: string, description: string, indicative_kcal: ?int, is_free_meal: bool}>  $repas
+     * @return list<string>
+     */
+    public static function avertissements(array $repas, ?int $budget, bool $avecRepasLibre): array
+    {
+        $avertissements = [];
+        $joursLibres = array_column(array_filter($repas, fn (array $unRepas): bool => $unRepas['is_free_meal']), 'day');
+
+        if ($avecRepasLibre && $joursLibres === []) {
+            $avertissements[] = 'Le repas libre demandé n\'a pas été prévu : cochez « Repas libre » sur le repas de votre choix.';
+        }
+
+        if ($budget === null) {
+            return $avertissements;
+        }
+
+        $horsBudget = [];
+
+        foreach (array_diff_key(MenuItem::JOURS, array_flip($joursLibres)) as $jour => $nom) {
+            $total = array_sum(array_column(array_filter($repas, fn (array $unRepas): bool => $unRepas['day'] === $jour), 'indicative_kcal'));
+
+            if (abs($total - $budget) > $budget * self::TOLERANCE_BUDGET) {
+                $horsBudget[] = mb_strtolower($nom).' ('.Nombre::entier($total).' kcal)';
+            }
+        }
+
+        if ($horsBudget !== []) {
+            $avertissements[] = sprintf(
+                'Jours à plus de %d %% de votre budget de %s kcal : %s. Ajustez les quantités de ces jours.',
+                self::TOLERANCE_BUDGET * 100,
+                Nombre::entier($budget),
+                implode(', ', $horsBudget),
+            );
+        }
+
+        return $avertissements;
     }
 
     /**
@@ -95,7 +153,8 @@ final class PropositionMenu
     /**
      * Traduit la réponse en repas du menu. Un repas sans jour valide (1 à 7) ou
      * sans description est ignoré ; seul le premier repas libre le reste, sans
-     * calories ; les suivants redeviennent des repas ordinaires. Une proposition
+     * calories ; les suivants, ou tous si aucun n'est demandé, redeviennent des
+     * repas ordinaires, sans calories s'il n'en annonce pas. Une proposition
      * qui laisse un jour sans repas est refusée : elle remplacerait un menu
      * complet par un menu à trous.
      *
@@ -104,7 +163,7 @@ final class PropositionMenu
      *
      * @throws EchecLlm aucun repas exploitable, ou jours sans repas
      */
-    public static function depuisDonnees(array $donnees): array
+    public static function depuisDonnees(array $donnees, bool $avecRepasLibre = true): array
     {
         $repas = [];
         $libreDejaPrevu = false;
@@ -122,7 +181,8 @@ final class PropositionMenu
             }
 
             $moment = is_string($ligne['moment'] ?? null) && trim($ligne['moment']) !== '' ? mb_substr(trim($ligne['moment']), 0, 40) : 'Repas';
-            $libre = ($ligne['libre'] ?? false) === true && ! $libreDejaPrevu;
+            $annonceLibre = ($ligne['libre'] ?? false) === true;
+            $libre = $annonceLibre && $avecRepasLibre && ! $libreDejaPrevu;
             $libreDejaPrevu = $libreDejaPrevu || $libre;
             $kcal = is_numeric($ligne['kcal'] ?? null) ? min(65535, max(0, (int) round((float) $ligne['kcal']))) : null;
 
@@ -130,7 +190,7 @@ final class PropositionMenu
                 'day' => $jour,
                 'moment' => $moment,
                 'description' => $description,
-                'indicative_kcal' => $libre ? null : $kcal,
+                'indicative_kcal' => $libre || ($annonceLibre && $kcal === 0) ? null : $kcal,
                 'is_free_meal' => $libre,
             ];
         }

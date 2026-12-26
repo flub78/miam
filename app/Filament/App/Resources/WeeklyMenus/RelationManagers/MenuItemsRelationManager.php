@@ -152,14 +152,19 @@ class MenuItemsRelationManager extends RelationManager
                         throw new EchecLlm('Session expirée : reconnectez-vous pour demander une proposition.');
                     }
 
-                    $mention = $proposition->proposer($utilisateur, $this->menu(), (bool) ($data['avec_repas_libre'] ?? false), $data['consignes'] ?? null);
+                    $propose = $proposition->proposer($utilisateur, $this->menu(), (bool) ($data['avec_repas_libre'] ?? false), $data['consignes'] ?? null);
                 } catch (EchecLlm $echec) {
                     Notification::make()->danger()->title('Proposition impossible')->body($echec->getMessage()."\nVous pouvez composer le menu vous-même.")->persistent()->send();
 
                     return;
                 }
 
-                Notification::make()->success()->title('Menu proposé')->body('Relisez-le et modifiez les repas qui ne vous conviennent pas. '.$mention)->persistent()->send();
+                Notification::make()
+                    ->status($propose->avertissements === [] ? 'success' : 'warning')
+                    ->title($propose->avertissements === [] ? 'Menu proposé' : 'Menu proposé, à ajuster')
+                    ->body(implode("\n", [...$propose->avertissements, 'Relisez-le et modifiez les repas qui ne vous conviennent pas. '.$propose->mention]))
+                    ->persistent()
+                    ->send();
             });
     }
 

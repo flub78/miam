@@ -70,16 +70,20 @@ class ReferenceFood extends Model
      */
     public static function caloriesPour(string $libelle, float $quantite, string $unite): ?int
     {
+        $valeur = $quantite > 0 ? self::valeurPour($libelle, $unite) : null;
+
+        return $valeur === null ? null : MealItem::calories($valeur, $quantite, $unite);
+    }
+
+    /**
+     * Valeur connue de l'utilisateur connecté pour cette unité : kcal pour
+     * 100 g / 100 ml, ou par pièce ou portion ; `null` si la table ne l'a pas.
+     */
+    public static function valeurPour(string $libelle, string $unite): ?float
+    {
         $entree = self::query()->where('normalized_label', self::normaliser($libelle))->first();
+        $valeur = in_array($unite, MealItem::UNITES_POUR_100, true) ? $entree?->kcal_per_100 : $entree?->kcal_per_unit;
 
-        if ($entree === null || $quantite <= 0) {
-            return null;
-        }
-
-        if (in_array($unite, MealItem::UNITES_POUR_100, true)) {
-            return $entree->kcal_per_100 === null ? null : (int) round((float) $entree->kcal_per_100 * $quantite / 100);
-        }
-
-        return $entree->kcal_per_unit === null ? null : (int) round((float) $entree->kcal_per_unit * $quantite);
+        return $valeur === null ? null : (float) $valeur;
     }
 }

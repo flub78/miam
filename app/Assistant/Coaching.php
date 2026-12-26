@@ -10,8 +10,8 @@ use Laraskel\Llm\ReponseLlm;
 
 /**
  * Cas d'usage « dialogue de coaching » (FR-44 à FR-46) : une question, avec
- * une photo facultative, posée à l'assistant diététicien qui reçoit le contexte
- * de l'utilisateur (FR-45) et les derniers échanges de la conversation.
+ * une photo facultative, posée à l'assistant diététicien qui reçoit une synthèse
+ * du suivi de l'utilisateur (FR-45) et les derniers échanges de la conversation.
  *
  * La brique envoie un seul message par appel : les échanges précédents sont
  * repris dans le gabarit, bornés à `miam.assistant.echanges` messages pour
@@ -45,7 +45,7 @@ final class Coaching
         ModeleBranche::verifier($this->assistant);
 
         $requete = $this->assistant->pour(self::CAS_USAGE)
-            ->systeme('dieteticien', ['contexte' => AssistantContext::depuisConfiguration()->pour($utilisateur)])
+            ->systeme('dieteticien', ['contexte' => AssistantContext::depuisConfiguration()->pourCoaching($utilisateur)])
             ->gabarit('coaching', [
                 'historique' => self::historiqueBorne($historique),
                 'question' => $question,
@@ -62,18 +62,42 @@ final class Coaching
 
     /**
      * Derniers messages de la conversation, chacun tronqué : la taille de
-     * l'appel reste bornée quelle que soit la longueur des échanges.
+     * l'appel reste bornée quelle que soit la longueur des échanges. Le tout
+     * dernier, auquel la question fait suite, garde plus de texte, et sa fin :
+     * une réponse coupée doit pouvoir être poursuivie.
      *
      * @param  list<array{role: string, texte: string}>  $historique
      * @return list<array{role: string, texte: string}>
      */
     private static function historiqueBorne(array $historique): array
     {
-        $longueur = max(1, (int) config('miam.assistant.longueur_message', 4000));
+        $nombre = max(0, (int) config('miam.assistant.echanges', 6));
 
-        return array_map(
-            fn (array $message): array => ['role' => $message['role'], 'texte' => Str::limit($message['texte'], $longueur)],
-            array_slice($historique, -max(0, (int) config('miam.assistant.echanges', 10))),
-        );
+        if ($nombre === 0 || $historique === []) {
+            return [];
+        }
+
+        $longueur = max(1, (int) config('miam.assistant.longueur_message', 1000));
+        $messages = array_slice($historique, -$nombre);
+        $dernier = array_pop($messages);
+
+        return [
+            ...array_map(fn (array $message): array => ['role' => $message['role'], 'texte' => Str::limit($message['texte'], $longueur)], $messages),
+            ['role' => $dernier['role'], 'texte' => self::sansMilieu($dernier['texte'], max(2, (int) config('miam.assistant.longueur_dernier_message', 4000)))],
+        ];
+    }
+
+    /**
+     * Texte réduit à son début et à sa fin s'il dépasse la longueur donnée.
+     */
+    private static function sansMilieu(string $texte, int $longueur): string
+    {
+        if (mb_strlen($texte) <= $longueur) {
+            return $texte;
+        }
+
+        $moitie = intdiv($longueur, 2);
+
+        return mb_substr($texte, 0, $moitie)."\n[…]\n".mb_substr($texte, -$moitie);
     }
 }

@@ -16,8 +16,9 @@ une seule fois.
 4. Lisez le **budget restant ce jour-là** sous le total. Si le repas vous fait
    dépasser, retirez un aliment (icône de corbeille) : le total et le budget se
    recalculent.
-5. Corrigez ce qui est faux : un aliment mal reconnu (renommez-le), une quantité ou des
-   calories mal jugées.
+5. Corrigez ce qui est faux : un aliment mal reconnu (renommez-le et revoyez ses
+   calories), une quantité (les calories suivent) ou des calories mal jugées. Si
+   l'estimation est **incomplète**, saisissez les calories des aliments signalés.
 6. Choisissez le **Moment** et, au besoin, le **Contexte** (`repas amis`…), puis
    **Créer**.
 
@@ -27,9 +28,11 @@ enrichissent votre [table de référence](table-reference.md).
 
 ## Ce que l'assistant sait de vous
 
-Pour un aliment déjà dans votre [table de référence](table-reference.md), l'assistant
-reprend votre valeur plutôt que la sienne : les calories sont recalculées à partir de
-la table et de la quantité. Corriger la table améliore donc les estimations suivantes.
+L'assistant reçoit la photo, la description et les noms des aliments de votre
+[table de référence](table-reference.md). Quand il en reconnaît un, Miam calcule les
+calories avec votre valeur : corriger la table améliore donc les estimations suivantes.
+Avec une description seule, nommez l'aliment comme dans la table (« riz basmati ») pour
+qu'il soit reconnu.
 
 ## Quand l'assistant ne répond pas
 

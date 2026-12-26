@@ -7,12 +7,13 @@ return [
     | Assistant (Lot 4)
     |--------------------------------------------------------------------------
     |
-    | Volume du contexte transmis à l'assistant (FR-45) : nombre de pesées, de
-    | repas et d'aliments de la table de référence, les plus récents (ou, pour la
-    | table, les plus récemment modifiés), et nombre de messages précédents de
-    | la conversation repris à chaque question de coaching (chacun tronqué à
-    | `longueur_message` caractères). Plus de contexte =
-    | réponses mieux informées, mais appels plus longs et plus coûteux.
+    | Volume des données transmises à l'assistant (FR-45). Coaching : nombre de
+    | dernières pesées et de derniers repas détaillés, en plus des synthèses
+    | calculées par Miam, et nombre de messages précédents repris (chacun
+    | tronqué à `longueur_message` caractères, le dernier à
+    | `longueur_dernier_message`). Estimation d'une photo : nombre de noms
+    | d'aliments de la table de référence, les plus récemment modifiés. Plus de
+    | données = appels plus longs et plus coûteux.
     |
     | Le fournisseur et le modèle se règlent dans la brique laraskel-llm
     | (LARASKEL_LLM_FOURNISSEUR, LARASKEL_LLM_MODELE) ; sans eux, Miam refuse
@@ -22,11 +23,12 @@ return [
     */
 
     'assistant' => [
-        'pesees' => (int) env('MIAM_ASSISTANT_PESEES', 30),
-        'repas' => (int) env('MIAM_ASSISTANT_REPAS', 30),
+        'pesees' => (int) env('MIAM_ASSISTANT_PESEES', 7),
+        'repas' => (int) env('MIAM_ASSISTANT_REPAS', 12),
         'aliments' => (int) env('MIAM_ASSISTANT_ALIMENTS', 400),
-        'echanges' => (int) env('MIAM_ASSISTANT_ECHANGES', 10),
-        'longueur_message' => (int) env('MIAM_ASSISTANT_LONGUEUR_MESSAGE', 4000),
+        'echanges' => (int) env('MIAM_ASSISTANT_ECHANGES', 6),
+        'longueur_message' => (int) env('MIAM_ASSISTANT_LONGUEUR_MESSAGE', 1000),
+        'longueur_dernier_message' => (int) env('MIAM_ASSISTANT_LONGUEUR_DERNIER_MESSAGE', 4000),
         'disque_photos' => env('MIAM_ASSISTANT_DISQUE_PHOTOS', 'local'),
     ],
 

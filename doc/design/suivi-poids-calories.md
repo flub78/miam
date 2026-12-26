@@ -181,32 +181,42 @@ directement à un fournisseur**.
 
 Miam apporte :
 
-1. **Un constructeur de contexte** (`AssistantContext`) : sérialise profil, objectif
-   courant + historique, N dernières pesées, N derniers repas, table de référence,
-   analyse des habitudes, dernières entrées de journal (FR-45).
+1. **Un constructeur de contexte** (`AssistantContext`) : un contexte **par demande**,
+   réduit à ce qu'elle exige (FR-45, tableau ci-dessous).
 2. **Le prompt système « diététicien / nutritionniste »** (repris des consignes de
    `pdp`) : analyses fondées sur des données établies, aveu d'incertitude plutôt
    qu'extrapolation (FR-44).
 3. **Des cas d'usage typés** :
    - *estimer un repas* (texte ou photo) → réponse **structurée**
-     `{ aliments: [{ libellé, quantité, unité, kcal }], kcal_total }` que Miam mappe en
+     `{ aliments: [{ libellé, quantité, unité, kcal_reference }] }` que Miam mappe en
      `MealItem` ; l'utilisateur corrige avant enregistrement (FR-15, FR-16) ;
    - *proposer un menu de semaine* (FR-54) ;
    - *dialogue de coaching* texte + image (FR-46).
+
+**Le modèle comprend et rédige, Miam calcule.** Le contexte porte des résultats, pas des
+données brutes à dépouiller ; valeurs absentes et rubriques vides sont omises.
+
+| Demande | Données transmises | Calculé par Miam |
+|---|---|---|
+| Estimation | description ou photo ; **noms** des aliments connus (texte : ceux qui partagent un mot avec la description ; photo : tous, bornés) | calories des lignes et total |
+| Coaching | profil, objectifs, derniers repas et pesées, habitudes, suspensions récentes, derniers échanges | tendance du poids (`WeightTrend`), budgets restants et totaux par jour (`DailyBalance`), impact des contextes (`ContextImpact`) |
+| Menu | profil, objectif en vigueur, aliments fréquents, habitudes, saison, consignes | total de chaque jour comparé au budget (± 10 %), repas libre |
 
 Mise en œuvre (`app/Assistant`) : `AssistantContext` (volumes dans `config/miam.php`),
 prompts Blade versionnés `resources/views/prompts/` (`dieteticien`, `estimation-repas`),
 `EstimationRepas` (schéma de sortie, traduction en lignes de repas). L'estimation est
 une action du formulaire **Nouveau repas** du Lot 3 : elle remplit les aliments et le
 total, que l'utilisateur corrige ; l'enregistrement reste celui du Lot 3 (total
-recalculé, apprentissage de la table). Pour un aliment connu de la table, Miam
-recalcule ses calories à partir d'elle après la réponse (FR-25), en plus de la
-transmettre au modèle. Sans modèle branché (fournisseur « simulation » de la brique),
+recalculé, apprentissage de la table). Un aliment connu prend la valeur de la table
+(FR-25) ; pour un autre, le modèle estime une valeur pour 100 g / 100 ml, ou par pièce ou
+portion, que Miam multiplie par la quantité et réapplique si l'utilisateur la corrige.
+Si le calcul est impossible (unité que la table ne connaît pas, quantité absente), les
+calories restent à saisir, avec un avertissement. Sans modèle branché (fournisseur « simulation » de la brique),
 l'estimation est refusée comme en mode dégradé plutôt que de proposer des aliments
 fictifs.
 
 Le **dialogue de coaching** (`Coaching`, page **Assistant**) envoie à chaque question
-le contexte complet dans les consignes système et les derniers échanges dans le
+la synthèse du suivi dans les consignes système et les derniers échanges dans le
 message (la brique n'envoie qu'un message par appel ; `miam.assistant.echanges` les
 borne). La conversation vit dans la page, sans table : ce sont des données de santé,
 et les décisions à garder vont au journal de suivi (FR-47). Sans modèle branché, les
@@ -217,22 +227,28 @@ champ de fichier. Les champs photo activent `preventFilePathTampering()` de Fila
 limité au dossier de l'utilisateur (`PhotoPrivee`) ; le même contrôle précède tout envoi
 à l'assistant, et le modèle `Meal` refuse une photo hors du dossier de son propriétaire.
 La conversation de coaching est une propriété Livewire verrouillée, chaque message repris
-est tronqué (`miam.assistant.longueur_message`), et les appels sont limités par
+est tronqué (`miam.assistant.longueur_message` ; le dernier garde son début et sa fin,
+`longueur_dernier_message`), et les appels sont limités par
 utilisateur dans la brique (`LARASKEL_LLM_LIMITE_MINUTE` / `_JOUR`).
 
 Les **menus** (`WeeklyMenuResource`) : un menu par semaine, repéré par son lundi ; ses
 repas (jour 1 à 7, moment, description, calories indicatives, repas libre unique et
 sans calories) se gèrent dans la page du menu. `PropositionMenu` demande au modèle une
-sortie structurée (contexte complet, saison, consignes ; plafond de jetons relevé par
+sortie structurée (contexte du menu, saison, consignes ; plafond de jetons relevé par
 `jetonsMax()`, une semaine dépassant le défaut de la brique) et **remplace** les repas du
-menu, sauf si elle laisse un jour sans repas : elle est alors refusée. Le délai d'attente
+menu, sauf si elle laisse un jour sans repas : elle est alors refusée. Un jour hors budget ou un repas
+libre manquant est signalé sans refus : corriger un repas est plus rapide que relancer la
+proposition. Le délai d'attente
 (`LARASKEL_LLM_DELAI`, 120 s conseillées) doit suivre ce plafond. La reprise d'un repas du menu (FR-55) ouvre « Nouveau repas » pré-rempli
 (moment, description, calories) : le journal reste alimenté par le seul formulaire de
 repas, le menu n'est pas modifié.
 
 *Écartés* : une page « Nouveau repas assisté » distincte (dupliquerait le formulaire,
 le budget et l'apprentissage du Lot 3) ; laisser au seul modèle l'usage de la table de
-référence (rien ne garantit qu'il la respecte) ; conserver les conversations en base
+référence (rien ne garantit qu'il la respecte) ; transmettre la table entière avec ses
+valeurs (les deux tiers du contexte, pour des aliments rarement mangés) ; ne demander au
+modèle que l'identification (les aliments inconnus, majoritaires, resteraient sans
+calories) ; analyser sans modèle une description en texte libre (fragile, gain faible) ; conserver les conversations en base
 (données de santé à protéger et à effacer, sans besoin exprimé) ; faire évoluer la
 brique pour un dialogue multi-messages natif (le gabarit suffit à ce volume) ; créer le
 repas réel directement depuis le menu, sans formulaire (pas d'ajustement possible, et
