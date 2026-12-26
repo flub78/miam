@@ -82,7 +82,7 @@ class HabillageTest extends TestCase
     {
         $charte = (string) file_get_contents(resource_path('css/charte.css'));
 
-        foreach (['vert' => Charte::VERT, 'bleu' => Charte::BLEU, 'rose' => Charte::ROSE, 'orange' => Charte::ORANGE, 'neutre' => Charte::NEUTRE] as $nom => $couleur) {
+        foreach (['teinte-1' => Charte::TEINTE_1, 'teinte-2' => Charte::TEINTE_2, 'teinte-3' => Charte::TEINTE_3, 'teinte-4' => Charte::TEINTE_4, 'neutre' => Charte::NEUTRE] as $nom => $couleur) {
             $this->assertStringContainsString("--miam-{$nom}-vif: {$couleur};", $charte);
         }
     }
@@ -91,7 +91,7 @@ class HabillageTest extends TestCase
     {
         $charte = (string) file_get_contents(resource_path('css/charte.css'));
 
-        foreach (['vert', 'bleu', 'rose', 'orange', 'neutre'] as $nom) {
+        foreach (['teinte-1', 'teinte-2', 'teinte-3', 'teinte-4', 'neutre'] as $nom) {
             $this->assertSame(1, preg_match("/--miam-{$nom}: linear-gradient\(120deg, (#[0-9a-f]{6}), (#[0-9a-f]{6})\);/", $charte, $bouts), "Dégradé {$nom}");
 
             foreach ([$bouts[1], $bouts[2]] as $couleur) {

@@ -63,7 +63,7 @@ class CourbeImc extends Graphique
             fn (CarbonImmutable $jour): ?float => isset($poids[$jour->toDateString()]) ? Bmi::calculer($poids[$jour->toDateString()], (int) $taille) : null,
             $jours,
         );
-        $series = [new Serie('IMC', $imc, couleur: Charte::BLEU, couleursParPoint: $this->couleursDesPoints($tendance, $jours, Charte::BLEU), unite: 'kg/m²')];
+        $series = [new Serie('IMC', $imc, couleur: Charte::TEINTE_3, couleursParPoint: $this->couleursDesPoints($tendance, $jours, Charte::TEINTE_3), unite: 'kg/m²')];
         $valeurs = array_filter($imc, fn (?float $valeur): bool => $valeur !== null);
 
         $objectif = Goal::courant();

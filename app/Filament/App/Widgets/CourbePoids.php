@@ -68,14 +68,14 @@ class CourbePoids extends Graphique
             new Serie(
                 'Pesée',
                 array_map(fn (CarbonImmutable $jour): ?float => $poids[$jour->toDateString()] ?? null, $jours),
-                couleur: Charte::VERT,
-                couleursParPoint: $this->couleursDesPoints($tendance, $jours, Charte::VERT),
+                couleur: Charte::TEINTE_1,
+                couleursParPoint: $this->couleursDesPoints($tendance, $jours, Charte::TEINTE_1),
                 unite: 'kg',
             ),
             new Serie(
                 'Moyenne mobile 7 j',
                 array_map(fn (CarbonImmutable $jour): ?float => $tendance->moyenneMobile($jour), $jours),
-                couleur: Charte::BLEU,
+                couleur: Charte::TEINTE_3,
                 unite: 'kg',
             ),
         ];
@@ -83,7 +83,7 @@ class CourbePoids extends Graphique
         $objectif = Goal::courant();
 
         if ($objectif !== null) {
-            $series[] = new Serie('Poids cible', array_fill(0, count($jours), (float) $objectif->target_weight_kg), couleur: Charte::ROSE, pointilles: true, unite: 'kg');
+            $series[] = new Serie('Poids cible', array_fill(0, count($jours), (float) $objectif->target_weight_kg), couleur: Charte::TEINTE_4, pointilles: true, unite: 'kg');
         }
 
         return new JeuDeDonnees($this->etiquettes($jours), $series, axeY: 'kg');

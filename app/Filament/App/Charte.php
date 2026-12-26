@@ -9,13 +9,13 @@ namespace App\Filament\App;
  */
 final class Charte
 {
-    public const VERT = '#10b99a';
+    public const TEINTE_1 = '#0ea5d8';
 
-    public const BLEU = '#3f6bff';
+    public const TEINTE_2 = '#ffb81f';
 
-    public const ROSE = '#e83e9c';
+    public const TEINTE_3 = '#7a5af5';
 
-    public const ORANGE = '#ff9a2e';
+    public const TEINTE_4 = '#ff5c77';
 
     public const NEUTRE = '#9ca3af';
 }

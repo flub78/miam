@@ -10,7 +10,7 @@
 
     @foreach ($messages as $message)
         @if ($message['role'] === 'utilisateur')
-            <div class="miam-carte miam-vert ms-auto max-w-3xl px-4 py-3 text-sm">
+            <div class="miam-carte miam-teinte-1 ms-auto max-w-3xl px-4 py-3 text-sm">
                 <p class="whitespace-pre-line">{{ $message['texte'] }}</p>
                 @if ($message['photo'])
                     <p class="mt-1 text-xs">Photo jointe</p>

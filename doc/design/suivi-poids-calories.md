@@ -344,7 +344,7 @@ l'application partout (`laraskel-users.brand_with_name`). Les polices sont décl
 *render hook* Filament (panels). Le mode sombre des panels garde le rendu Filament, avec
 la couleur principale de la charte.
 
-**Quatre familles de couleurs** (vert, bleu, rose, orange) portent l'information : chiffres
+**Quatre teintes**, numérotées pour changer de palette sans les renommer, portent l'information : chiffres
 clés, groupes du menu, moments de repas (`FamilleMoment`, qui classe aussi les moments
 libres). Chacune existe en dégradé (texte blanc, contraste d'au moins 4,5, testé), en
 teinte vive et en teinte pâle. Chart.js ne lisant pas les variables CSS, `App\Filament\App\Charte`

@@ -158,7 +158,7 @@ class WidgetsAlimentationTest extends TestCase
         $jours = $widget->jours();
 
         $this->assertSame([1700, 2000, 0, 2900], array_column($jours, 'total'));
-        $this->assertSame(['orange' => 300, 'rose' => 2600, 'bleu' => 0, 'vert' => 0, 'neutre' => 0], $jours[3]['parts']);
+        $this->assertSame(['teinte-4' => 300, 'teinte-3' => 2600, 'teinte-2' => 0, 'teinte-1' => 0, 'neutre' => 0], $jours[3]['parts']);
     }
 
     public function test_un_moment_libre_trouve_sa_famille(): void
@@ -181,7 +181,7 @@ class WidgetsAlimentationTest extends TestCase
 
         Livewire::test(ListMeals::class)
             ->assertSee('12:00 Goûter')
-            ->assertSeeHtml('miam-carte miam-bleu')
+            ->assertSeeHtml('miam-carte miam-teinte-2')
             ->assertSee('25 % du budget du jour');
     }
 }

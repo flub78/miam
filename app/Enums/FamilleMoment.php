@@ -10,10 +10,10 @@ use Illuminate\Support\Str;
  */
 enum FamilleMoment: string
 {
-    case PetitDejeuner = 'orange';
-    case Dejeuner = 'rose';
-    case EnCas = 'bleu';
-    case Diner = 'vert';
+    case PetitDejeuner = 'teinte-4';
+    case Dejeuner = 'teinte-3';
+    case EnCas = 'teinte-2';
+    case Diner = 'teinte-1';
     case Autre = 'neutre';
 
     public static function duMoment(string $moment): self

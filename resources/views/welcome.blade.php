@@ -25,7 +25,7 @@
                 <nav class="flex items-center gap-3 text-sm">
                     @auth
                         <a href="{{ url('/app') }}"
-                           class="inline-flex items-center rounded-bouton bg-miam-vert px-4 py-2 font-medium text-white transition hover:brightness-110">
+                           class="inline-flex items-center rounded-bouton bg-miam-teinte-1 px-4 py-2 font-medium text-white transition hover:brightness-110">
                             Tableau de bord
                         </a>
                     @else
@@ -37,7 +37,7 @@
                         @endif
                         @if (Route::has('register'))
                             <a href="{{ route('register') }}"
-                               class="inline-flex items-center rounded-bouton bg-miam-vert px-4 py-2 font-medium text-white transition hover:brightness-110">
+                               class="inline-flex items-center rounded-bouton bg-miam-teinte-1 px-4 py-2 font-medium text-white transition hover:brightness-110">
                                 Créer un compte
                             </a>
                         @endif
@@ -58,7 +58,7 @@
 
                         <div class="mt-8 flex flex-wrap items-center gap-4">
                             <a href="{{ route('laraskel.sante') }}"
-                               class="inline-flex items-center justify-center rounded-bouton bg-miam-vert px-6 py-3 font-medium text-white shadow-sm transition hover:brightness-110">
+                               class="inline-flex items-center justify-center rounded-bouton bg-miam-teinte-1 px-6 py-3 font-medium text-white shadow-sm transition hover:brightness-110">
                                 Vérifier l'installation
                             </a>
                         </div>

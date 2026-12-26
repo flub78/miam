@@ -13,16 +13,16 @@
                 <svg viewBox="0 0 200 200" class="block w-full" aria-hidden="true">
                     <defs>
                         <linearGradient id="miam-anneau">
-                            <stop style="stop-color: var(--miam-bleu-vif)" />
-                            <stop offset="1" style="stop-color: var(--miam-vert-vif)" />
+                            <stop style="stop-color: var(--miam-teinte-2-vif)" />
+                            <stop offset="1" style="stop-color: var(--miam-teinte-1-vif)" />
                         </linearGradient>
                     </defs>
-                    <circle cx="100" cy="100" r="88" fill="none" stroke-width="16" style="stroke: var(--miam-vert-pale)" />
+                    <circle cx="100" cy="100" r="88" fill="none" stroke-width="16" style="stroke: color-mix(in srgb, var(--miam-teinte-1-vif) 20%, transparent)" />
                     @if ($part > 0)
                         <circle
                             cx="100" cy="100" r="88" fill="none" stroke-width="16" stroke-linecap="round"
                             pathLength="100" stroke-dasharray="{{ $part }} 100" transform="rotate(-90 100 100)"
-                            style="stroke: {{ $restant < 0 ? 'var(--miam-rose-vif)' : 'url(#miam-anneau)' }}"
+                            style="stroke: {{ $restant < 0 ? 'var(--miam-teinte-4-vif)' : 'url(#miam-anneau)' }}"
                         />
                     @endif
                 </svg>

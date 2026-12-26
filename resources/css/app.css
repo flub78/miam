@@ -18,6 +18,6 @@
     --radius-carte: var(--miam-rayon-carte);
     --radius-bouton: 9999px;
     --background-image-miam-decor: var(--miam-decor);
-    --background-image-miam-vert: var(--miam-vert);
+    --background-image-miam-teinte-1: var(--miam-teinte-1);
     --shadow-carte: var(--miam-ombre-carte);
 }

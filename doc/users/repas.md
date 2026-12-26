@@ -70,6 +70,6 @@ Sur le **Tableau de bord** seulement :
 
 La liste des repas est groupée par jour, le plus récent en premier, avec le total du
 jour. Chaque repas est une carte ; sa barre blanche montre la part du budget du jour qu'il
-a prise. La couleur suit le moment : orange pour le petit-déjeuner, rose pour le déjeuner,
-bleu pour les en-cas et desserts, vert pour le dîner, gris pour un moment que vous avez
+a prise. La couleur suit le moment : corail pour le petit-déjeuner, violet pour le déjeuner,
+ambre pour les en-cas et desserts, bleu pour le dîner, gris pour un moment que vous avez
 inventé. La liste se filtre par contexte et par moment.

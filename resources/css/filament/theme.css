@@ -57,7 +57,7 @@
 }
 
 .fi-btn.fi-color-primary:not(.fi-outlined) {
-    background: var(--miam-vert);
+    background: var(--miam-teinte-1);
     color: var(--miam-blanc);
 
     &:hover {
@@ -71,19 +71,19 @@
 
 /* Chiffres clés : une carte en dégradé par indicateur. */
 .fi-wi-stats-overview-stat {
-    background: var(--miam-vert);
+    background: var(--miam-teinte-1);
     color: var(--miam-blanc);
 
     .fi-wi-stats-overview .fi-grid-col:nth-child(4n + 2) > .fi-sc-component > & {
-        background: var(--miam-bleu);
+        background: var(--miam-teinte-2);
     }
 
     .fi-wi-stats-overview .fi-grid-col:nth-child(4n + 3) > .fi-sc-component > & {
-        background: var(--miam-rose);
+        background: var(--miam-teinte-3);
     }
 
     .fi-wi-stats-overview .fi-grid-col:nth-child(4n + 4) > .fi-sc-component > & {
-        background: var(--miam-orange);
+        background: var(--miam-teinte-4);
     }
 
     .fi-wi-stats-overview-stat-label,
@@ -103,24 +103,24 @@
 }
 
 /* Carte de couleur d'un repas ou d'un message (voir App\Enums\FamilleMoment). */
-.miam-vert {
-    --miam-famille: var(--miam-vert);
-    --miam-famille-vif: var(--miam-vert-vif);
+.miam-teinte-1 {
+    --miam-famille: var(--miam-teinte-1);
+    --miam-famille-vif: var(--miam-teinte-1-vif);
 }
 
-.miam-bleu {
-    --miam-famille: var(--miam-bleu);
-    --miam-famille-vif: var(--miam-bleu-vif);
+.miam-teinte-2 {
+    --miam-famille: var(--miam-teinte-2);
+    --miam-famille-vif: var(--miam-teinte-2-vif);
 }
 
-.miam-rose {
-    --miam-famille: var(--miam-rose);
-    --miam-famille-vif: var(--miam-rose-vif);
+.miam-teinte-3 {
+    --miam-famille: var(--miam-teinte-3);
+    --miam-famille-vif: var(--miam-teinte-3-vif);
 }
 
-.miam-orange {
-    --miam-famille: var(--miam-orange);
-    --miam-famille-vif: var(--miam-orange-vif);
+.miam-teinte-4 {
+    --miam-famille: var(--miam-teinte-4);
+    --miam-famille-vif: var(--miam-teinte-4-vif);
 }
 
 .miam-neutre {
@@ -186,20 +186,20 @@
     color: var(--miam-encre);
 }
 
-.miam-pastille-vert {
-    background: var(--miam-vert-pale);
+.miam-pastille-teinte-1 {
+    background: var(--miam-teinte-1-pale);
 }
 
-.miam-pastille-bleu {
-    background: var(--miam-bleu-pale);
+.miam-pastille-teinte-2 {
+    background: var(--miam-teinte-2-pale);
 }
 
-.miam-pastille-rose {
-    background: var(--miam-rose-pale);
+.miam-pastille-teinte-3 {
+    background: var(--miam-teinte-3-pale);
 }
 
-.miam-pastille-orange {
-    background: var(--miam-orange-pale);
+.miam-pastille-teinte-4 {
+    background: var(--miam-teinte-4-pale);
 }
 
 .miam-barre {
@@ -223,7 +223,7 @@ html:not(.dark) {
         margin: 0.5rem;
         border-radius: var(--miam-rayon-carte);
         background: var(--miam-fond);
-        box-shadow: 0 24px 60px rgb(5 46 58 / 0.24);
+        box-shadow: 0 24px 60px rgb(11 42 74 / 0.24);
 
         @variant lg {
             margin: 1.25rem;
@@ -259,19 +259,19 @@ html:not(.dark) {
     }
 
     .fi-sidebar-group {
-        --miam-groupe: var(--miam-vert);
+        --miam-groupe: var(--miam-teinte-1);
     }
 
     .fi-sidebar-group[data-group-label='Alimentation'] {
-        --miam-groupe: var(--miam-rose);
+        --miam-groupe: var(--miam-teinte-3);
     }
 
     .fi-sidebar-group[data-group-label='Suivi'] {
-        --miam-groupe: var(--miam-bleu);
+        --miam-groupe: var(--miam-teinte-2);
     }
 
     .fi-sidebar-group[data-group-label='Mon profil'] {
-        --miam-groupe: var(--miam-orange);
+        --miam-groupe: var(--miam-teinte-4);
     }
 
     .fi-sidebar-item > .fi-sidebar-item-btn > .fi-icon {
