@@ -8,16 +8,16 @@
 
 :root:root {
     color-scheme: light;
-    --lu-fond: var(--miam-menthe);
+    --lu-fond: var(--miam-fond);
     --lu-carte: var(--miam-blanc);
     --lu-texte: var(--miam-encre);
     --lu-doux: color-mix(in srgb, var(--miam-encre) 70%, transparent);
-    --lu-bordure: color-mix(in srgb, var(--miam-vert) 18%, transparent);
+    --lu-bordure: color-mix(in srgb, var(--miam-principale) 18%, transparent);
     --lu-champ: var(--miam-blanc);
-    --lu-accent: var(--miam-vert);
+    --lu-accent: var(--miam-principale);
     --lu-accent-texte: var(--miam-blanc);
-    --lu-ok-fond: var(--miam-menthe);
-    --lu-ok-texte: var(--miam-vert);
+    --lu-ok-fond: var(--miam-succes-fond);
+    --lu-ok-texte: var(--miam-succes);
     --lu-err-fond: color-mix(in srgb, var(--miam-erreur) 10%, var(--miam-blanc));
     --lu-err-texte: var(--miam-erreur);
 }
@@ -44,7 +44,7 @@ body {
 .lu-h1,
 .lu-section h2 {
     font-family: var(--miam-police-titres);
-    color: var(--miam-vert);
+    color: var(--miam-principale);
 }
 
 .lu-brand {

@@ -9,13 +9,11 @@
     --font-sans: var(--miam-police-texte);
     --font-display: var(--miam-police-titres);
 
-    --color-miam-green: var(--miam-vert);
-    --color-miam-green-light: var(--miam-vert-clair);
-    --color-miam-green-pale: var(--miam-vert-pale);
-    --color-miam-mint: var(--miam-menthe);
-    --color-miam-orange: var(--miam-orange);
-    --color-miam-cream: var(--miam-creme);
-    --color-miam-ink: var(--miam-encre);
+    --color-miam-principale: var(--miam-principale);
+    --color-miam-accent: var(--miam-accent);
+    --color-miam-accent-pale: var(--miam-accent-pale);
+    --color-miam-fond: var(--miam-fond);
+    --color-miam-encre: var(--miam-encre);
 
     --radius-carte: var(--miam-rayon-carte);
     --radius-bouton: var(--miam-rayon-bouton);

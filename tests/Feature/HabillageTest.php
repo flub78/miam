@@ -68,4 +68,12 @@ class HabillageTest extends TestCase
             ->assertSee('images/logo-miam.svg', false)
             ->assertSee('rounded-carte', false);
     }
+
+    public function test_la_couleur_du_panel_admin_est_celle_de_la_charte(): void
+    {
+        $charte = (string) file_get_contents(resource_path('css/charte.css'));
+
+        $this->assertSame(1, preg_match('/--miam-principale:\s*(#[0-9a-f]{6});/i', $charte, $couleur));
+        $this->assertSame(strtolower($couleur[1]), strtolower((string) config('laraskel-users.admin_panel.primary_color')));
+    }
 }

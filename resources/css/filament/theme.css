@@ -22,17 +22,17 @@
 :root:root {
     --font-family: var(--miam-police-texte);
 
-    --primary-50: color-mix(in oklab, var(--miam-vert) 8%, white);
-    --primary-100: color-mix(in oklab, var(--miam-vert) 16%, white);
-    --primary-200: color-mix(in oklab, var(--miam-vert) 30%, white);
-    --primary-300: color-mix(in oklab, var(--miam-vert) 48%, white);
-    --primary-400: color-mix(in oklab, var(--miam-vert) 70%, white);
-    --primary-500: color-mix(in oklab, var(--miam-vert) 88%, white);
-    --primary-600: var(--miam-vert);
-    --primary-700: color-mix(in oklab, var(--miam-vert) 85%, black);
-    --primary-800: color-mix(in oklab, var(--miam-vert) 70%, black);
-    --primary-900: color-mix(in oklab, var(--miam-vert) 55%, black);
-    --primary-950: color-mix(in oklab, var(--miam-vert) 40%, black);
+    --primary-50: color-mix(in oklab, var(--miam-principale) 8%, white);
+    --primary-100: color-mix(in oklab, var(--miam-principale) 16%, white);
+    --primary-200: color-mix(in oklab, var(--miam-principale) 30%, white);
+    --primary-300: color-mix(in oklab, var(--miam-principale) 48%, white);
+    --primary-400: color-mix(in oklab, var(--miam-principale) 70%, white);
+    --primary-500: color-mix(in oklab, var(--miam-principale) 88%, white);
+    --primary-600: var(--miam-principale);
+    --primary-700: color-mix(in oklab, var(--miam-principale) 85%, black);
+    --primary-800: color-mix(in oklab, var(--miam-principale) 70%, black);
+    --primary-900: color-mix(in oklab, var(--miam-principale) 55%, black);
+    --primary-950: color-mix(in oklab, var(--miam-principale) 40%, black);
 }
 
 .fi-logo,
@@ -49,17 +49,34 @@
     font-weight: 700;
 }
 
-/* Mode clair : fond menthe, cartes blanches ombrées, titres verts, comme la page d'accueil. */
+/*
+ * Boutons principaux : couleur de la charte et texte blanc, comme l'accueil et la
+ * connexion ; sinon Filament choisit les nuances d'après sa propre couleur par défaut.
+ */
+.fi-btn.fi-color-primary:not(.fi-outlined) {
+    background-color: var(--primary-600);
+    color: var(--miam-blanc);
+
+    &:hover {
+        background-color: var(--primary-700);
+    }
+
+    > .fi-icon {
+        color: inherit;
+    }
+}
+
+/* Mode clair : fond clair, cartes blanches ombrées, titres et filet d'en-tête colorés, comme la page d'accueil. */
 html:not(.dark) {
     .fi-body {
-        background-color: var(--miam-menthe);
+        background-color: var(--miam-fond);
         color: var(--miam-encre);
     }
 
     .fi-logo,
     .fi-header-heading,
     .fi-simple-header-heading {
-        color: var(--miam-vert);
+        color: var(--miam-principale);
     }
 
     .fi-section,
@@ -72,5 +89,6 @@ html:not(.dark) {
 
     .fi-topbar {
         --tw-ring-color: var(--miam-bordure-carte);
+        border-bottom: 3px solid var(--miam-accent);
     }
 }
