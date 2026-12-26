@@ -278,7 +278,7 @@ grisés, FR-36).
 **Objectif.** Enregistrer des repas et gérer la table de référence calorique **sans
 assistant** : les calories sont saisies à la main. L'estimation LLM arrive au Lot 4.
 
-**Couvre.** FR-17, FR-18, FR-19, FR-20, FR-22 à FR-27, FR-30, FR-31, FR-50.
+**Couvre.** FR-17, FR-18, FR-19, FR-20, FR-22 à FR-27, FR-30, FR-31, FR-50, FR-64.
 
 **Dépendances Laraskel — légères.**
 
@@ -326,6 +326,8 @@ assistant** : les calories sont saisies à la main. L'estimation LLM arrive au L
 - [x] Widget « Budget hebdomadaire » : cumul de la semaine face à la somme des budgets des jours (FR-31).
 - [x] Vue « Contexte » : sur une période choisie, fréquence et impact calorique cumulé
       des repas par `context_tag` (FR-50).
+- [x] Widget « Calories de la semaine » : total de chaque jour par moment de repas (FR-64).
+- [x] Anneau du budget du jour (FR-17) et repas en cartes colorées par moment.
 - [x] Rafraîchissement automatique des widgets après écriture d'un repas (FR-32).
 - [x] Rendu vérifié sur smartphone et PC (FR-33) — émulation 390×844 et 1 280 px.
 - [x] Données de démonstration : `Database\Seeders\DonneesDemoSeeder`, inscrit au catalogue

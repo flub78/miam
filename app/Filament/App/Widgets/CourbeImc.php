@@ -4,6 +4,7 @@ namespace App\Filament\App\Widgets;
 
 use App\Enums\ZoneCorpulence;
 use App\Exceptions\DonneesInsuffisantes;
+use App\Filament\App\Charte;
 use App\Filament\App\Widgets\Concerns\JoursSuivis;
 use App\Models\Goal;
 use App\Models\Profile;
@@ -13,7 +14,6 @@ use Carbon\CarbonImmutable;
 use Laraskel\Charts\Donnees\Bande;
 use Laraskel\Charts\Donnees\JeuDeDonnees;
 use Laraskel\Charts\Donnees\Serie;
-use Laraskel\Charts\Palette;
 use Laraskel\Charts\Periode;
 use Laraskel\Charts\TypeGraphique;
 use Laraskel\Charts\Widgets\Graphique;
@@ -34,7 +34,7 @@ class CourbeImc extends Graphique
 
     protected int|string|array $columnSpan = 'full';
 
-    protected static ?int $sort = 4;
+    protected static ?int $sort = 6;
 
     protected ?string $emptyStateDescription = 'Saisissez votre première pesée dans « Pesées » pour voir apparaître la courbe.';
 
@@ -63,7 +63,7 @@ class CourbeImc extends Graphique
             fn (CarbonImmutable $jour): ?float => isset($poids[$jour->toDateString()]) ? Bmi::calculer($poids[$jour->toDateString()], (int) $taille) : null,
             $jours,
         );
-        $series = [new Serie('IMC', $imc, couleursParPoint: $this->couleursDesPoints($tendance, $jours, Palette::couleur(0)), unite: 'kg/m²')];
+        $series = [new Serie('IMC', $imc, couleur: Charte::BLEU, couleursParPoint: $this->couleursDesPoints($tendance, $jours, Charte::BLEU), unite: 'kg/m²')];
         $valeurs = array_filter($imc, fn (?float $valeur): bool => $valeur !== null);
 
         $objectif = Goal::courant();

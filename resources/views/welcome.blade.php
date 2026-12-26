@@ -11,8 +11,9 @@
         @fonts
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="min-h-screen bg-miam-fond font-sans text-miam-encre antialiased">
-        <div class="mx-auto flex min-h-screen max-w-6xl flex-col px-6 py-8">
+    <body class="min-h-screen bg-miam-decor bg-fixed font-sans text-miam-encre antialiased">
+        <div class="flex min-h-screen p-2 sm:p-5">
+        <div class="mx-auto flex w-full max-w-6xl flex-col rounded-carte bg-miam-fond px-6 py-8 shadow-2xl">
             <header class="flex items-center justify-between">
                 <a href="/" class="flex items-center gap-2.5">
                     <span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white shadow-sm ring-1 ring-miam-accent/35">
@@ -24,7 +25,7 @@
                 <nav class="flex items-center gap-3 text-sm">
                     @auth
                         <a href="{{ url('/app') }}"
-                           class="inline-flex items-center rounded-bouton bg-miam-principale px-4 py-2 font-medium text-white transition hover:bg-miam-principale/90">
+                           class="inline-flex items-center rounded-bouton bg-miam-vert px-4 py-2 font-medium text-white transition hover:brightness-110">
                             Tableau de bord
                         </a>
                     @else
@@ -36,7 +37,7 @@
                         @endif
                         @if (Route::has('register'))
                             <a href="{{ route('register') }}"
-                               class="inline-flex items-center rounded-bouton bg-miam-principale px-4 py-2 font-medium text-white transition hover:bg-miam-principale/90">
+                               class="inline-flex items-center rounded-bouton bg-miam-vert px-4 py-2 font-medium text-white transition hover:brightness-110">
                                 Créer un compte
                             </a>
                         @endif
@@ -47,7 +48,7 @@
             <main class="flex flex-1 items-center py-12">
                 <div class="grid w-full items-center gap-10 lg:grid-cols-2 lg:gap-16">
                     <div>
-                        <h1 class="font-display text-5xl font-bold leading-tight text-miam-principale sm:text-6xl">
+                        <h1 class="font-display text-5xl font-bold leading-tight text-miam-encre sm:text-6xl">
                             {{ config('app.name', 'Miam...') }}
                         </h1>
                         <p class="mt-4 max-w-md text-lg leading-relaxed text-miam-encre/80">
@@ -57,7 +58,7 @@
 
                         <div class="mt-8 flex flex-wrap items-center gap-4">
                             <a href="{{ route('laraskel.sante') }}"
-                               class="inline-flex items-center justify-center rounded-bouton bg-miam-principale px-6 py-3 font-medium text-white shadow-sm transition hover:bg-miam-principale/90">
+                               class="inline-flex items-center justify-center rounded-bouton bg-miam-vert px-6 py-3 font-medium text-white shadow-sm transition hover:brightness-110">
                                 Vérifier l'installation
                             </a>
                         </div>
@@ -89,6 +90,7 @@
             <footer class="border-t border-miam-accent/35 pt-6 text-center text-sm text-miam-encre/60">
                 {{ config('app.name', 'Miam...') }} — suivi de poids &amp; de calories · propulsé par Laraskel
             </footer>
+        </div>
         </div>
     </body>
 </html>

@@ -344,6 +344,14 @@ l'application partout (`laraskel-users.brand_with_name`). Les polices sont décl
 *render hook* Filament (panels). Le mode sombre des panels garde le rendu Filament, avec
 la couleur principale de la charte.
 
+**Quatre familles de couleurs** (vert, bleu, rose, orange) portent l'information : chiffres
+clés, groupes du menu, moments de repas (`FamilleMoment`, qui classe aussi les moments
+libres). Chacune existe en dégradé (texte blanc, contraste d'au moins 4,5, testé), en
+teinte vive et en teinte pâle. Chart.js ne lisant pas les variables CSS, `App\Filament\App\Charte`
+reprend les teintes vives ; un test garantit l'égalité avec `charte.css`. L'IMC et les
+calories par jour gardent la palette de `laraskel-charts`, lisible par les daltoniens : la
+couleur y a un sens (zone, écart au budget).
+
 *Écartés* : publier et restyler les vues de laraskel-users (copie à maintenir à chaque
 évolution de la brique) ; reprendre les couleurs dans `->colors()` des panels (seconde
 source de vérité, en PHP) ; une feuille par panel (deux thèmes à tenir identiques).

@@ -23,6 +23,7 @@
 }
 
 body {
+    background: var(--miam-decor) fixed;
     font-family: var(--miam-police-texte);
 }
 
@@ -37,6 +38,10 @@ body {
 .lu-input,
 .lu-alert {
     border-radius: var(--miam-rayon-bouton);
+}
+
+.lu-btn {
+    border-radius: 9999px;
 }
 
 .lu-brand,

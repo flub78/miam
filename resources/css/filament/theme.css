@@ -1,7 +1,8 @@
 /*
  * Thème Filament des panels /app et /admin : applique la charte (../charte.css),
  * à ne pas modifier pour changer une couleur, une police ou un arrondi.
- * Le mode sombre garde le rendu Filament, avec la couleur principale de la charte.
+ * Le mode sombre garde le rendu Filament, avec les couleurs de la charte pour les
+ * boutons, les chiffres clés et les repas.
  */
 @import '../../../vendor/filament/filament/resources/css/theme.css';
 @import '../charte.css';
@@ -40,7 +41,8 @@
 .fi-section-header-heading,
 .fi-simple-header-heading,
 .fi-modal-heading,
-.fi-wi-stats-overview-stat-value {
+.fi-wi-stats-overview-stat-value,
+.miam-chiffre {
     font-family: var(--miam-police-titres);
 }
 
@@ -49,16 +51,17 @@
     font-weight: 700;
 }
 
-/*
- * Boutons principaux : couleur de la charte et texte blanc, comme l'accueil et la
- * connexion ; sinon Filament choisit les nuances d'après sa propre couleur par défaut.
- */
+/* Boutons en pilule ; les principaux portent le dégradé de la charte et un texte blanc. */
+.fi-btn {
+    border-radius: 9999px;
+}
+
 .fi-btn.fi-color-primary:not(.fi-outlined) {
-    background-color: var(--primary-600);
+    background: var(--miam-vert);
     color: var(--miam-blanc);
 
     &:hover {
-        background-color: var(--primary-700);
+        filter: brightness(1.1);
     }
 
     > .fi-icon {
@@ -66,29 +69,230 @@
     }
 }
 
-/* Mode clair : fond clair, cartes blanches ombrées, titres et filet d'en-tête colorés, comme la page d'accueil. */
-html:not(.dark) {
-    .fi-body {
-        background-color: var(--miam-fond);
+/* Chiffres clés : une carte en dégradé par indicateur. */
+.fi-wi-stats-overview-stat {
+    background: var(--miam-vert);
+    color: var(--miam-blanc);
+
+    .fi-wi-stats-overview .fi-grid-col:nth-child(4n + 2) > .fi-sc-component > & {
+        background: var(--miam-bleu);
+    }
+
+    .fi-wi-stats-overview .fi-grid-col:nth-child(4n + 3) > .fi-sc-component > & {
+        background: var(--miam-rose);
+    }
+
+    .fi-wi-stats-overview .fi-grid-col:nth-child(4n + 4) > .fi-sc-component > & {
+        background: var(--miam-orange);
+    }
+
+    .fi-wi-stats-overview-stat-label,
+    .fi-wi-stats-overview-stat-value,
+    .fi-wi-stats-overview-stat-description {
+        color: inherit;
+    }
+
+    /* Un écart à surveiller reste signalé, en pastille blanche. */
+    .fi-wi-stats-overview-stat-description:is(.fi-color-warning, .fi-color-danger) {
+        border-radius: 0.75rem;
+        background: var(--miam-blanc);
+        padding: 0.25rem 0.625rem;
+        color: var(--miam-erreur);
+        font-weight: 500;
+    }
+}
+
+/* Carte de couleur d'un repas ou d'un message (voir App\Enums\FamilleMoment). */
+.miam-vert {
+    --miam-famille: var(--miam-vert);
+    --miam-famille-vif: var(--miam-vert-vif);
+}
+
+.miam-bleu {
+    --miam-famille: var(--miam-bleu);
+    --miam-famille-vif: var(--miam-bleu-vif);
+}
+
+.miam-rose {
+    --miam-famille: var(--miam-rose);
+    --miam-famille-vif: var(--miam-rose-vif);
+}
+
+.miam-orange {
+    --miam-famille: var(--miam-orange);
+    --miam-famille-vif: var(--miam-orange-vif);
+}
+
+.miam-neutre {
+    --miam-famille: var(--miam-neutre);
+    --miam-famille-vif: var(--miam-neutre-vif);
+}
+
+.miam-carte.miam-carte {
+    border-radius: var(--miam-rayon-carte);
+    background: var(--miam-famille);
+    color: var(--miam-blanc);
+    --tw-ring-color: transparent;
+
+    &:hover {
+        filter: brightness(1.06);
+    }
+
+    .fi-ta-text-item,
+    .fi-ta-text-description,
+    .fi-ta-placeholder {
+        color: inherit;
+    }
+
+    .fi-badge {
+        background: rgb(255 255 255 / 0.94);
         color: var(--miam-encre);
     }
 
-    .fi-logo,
-    .fi-header-heading,
-    .fi-simple-header-heading {
+    /* réduits à leur icône sur smartphone (.fi-icon-btn) */
+    .fi-icon-btn {
+        margin: 0;
+        border-radius: 9999px;
+        background: rgb(255 255 255 / 0.94);
+        color: var(--miam-principale);
+
+        &.fi-color-danger {
+            color: var(--miam-erreur);
+        }
+    }
+
+    .fi-btn {
+        background: rgb(255 255 255 / 0.94);
+        color: var(--miam-encre);
+
+        &:hover {
+            background: var(--miam-blanc);
+        }
+
+        &.fi-color-danger {
+            color: var(--miam-erreur);
+        }
+
+        > .fi-icon {
+            color: inherit;
+        }
+    }
+}
+
+/* Pastille pâle d'un chiffre, texte sombre dans les deux modes. */
+.miam-pastille {
+    border-radius: 1.25rem;
+    padding: 0.875rem 1rem;
+    color: var(--miam-encre);
+}
+
+.miam-pastille-vert {
+    background: var(--miam-vert-pale);
+}
+
+.miam-pastille-bleu {
+    background: var(--miam-bleu-pale);
+}
+
+.miam-pastille-rose {
+    background: var(--miam-rose-pale);
+}
+
+.miam-pastille-orange {
+    background: var(--miam-orange-pale);
+}
+
+.miam-barre {
+    background: var(--miam-famille-vif);
+}
+
+/* Titre d'un jour, aligné sur les cartes. */
+.fi-ta-content-grid .fi-ta-group-header {
+    padding-inline: 1rem;
+}
+
+/* Mode clair : application posée sur un dégradé vif, cartes blanches ombrées. */
+html:not(.dark) {
+    .fi-body {
+        background: var(--miam-decor) fixed;
+        color: var(--miam-encre);
+    }
+
+    .fi-body-has-navigation .fi-layout {
+        width: auto;
+        margin: 0.5rem;
+        border-radius: var(--miam-rayon-carte);
+        background: var(--miam-fond);
+        box-shadow: 0 24px 60px rgb(5 46 58 / 0.24);
+
+        @variant lg {
+            margin: 1.25rem;
+            border-radius: 2rem;
+        }
+    }
+
+    .fi-logo {
         color: var(--miam-principale);
     }
 
-    .fi-section,
-    .fi-wi-stats-overview-stat,
-    .fi-ta-ctn,
-    .fi-simple-main {
-        --tw-ring-color: var(--miam-bordure-carte);
-        box-shadow: var(--miam-ombre-carte), 0 0 0 1px var(--miam-bordure-carte);
+    .fi-header-heading,
+    .fi-simple-header-heading,
+    .fi-section-header-heading {
+        color: var(--miam-encre);
     }
 
-    .fi-topbar {
-        --tw-ring-color: var(--miam-bordure-carte);
-        border-bottom: 3px solid var(--miam-accent);
+    .fi-section:not(.fi-section-not-contained),
+    .fi-ta-ctn,
+    .fi-simple-main {
+        --tw-ring-color: transparent;
+        box-shadow: var(--miam-ombre-carte);
+    }
+
+    /* Menu : blanc, une pastille de couleur par groupe, entrée active en dégradé. */
+    .fi-sidebar {
+        background: var(--miam-blanc);
+
+        @variant lg {
+            border-start-start-radius: 2rem;
+            border-end-start-radius: 2rem;
+        }
+    }
+
+    .fi-sidebar-group {
+        --miam-groupe: var(--miam-vert);
+    }
+
+    .fi-sidebar-group[data-group-label='Alimentation'] {
+        --miam-groupe: var(--miam-rose);
+    }
+
+    .fi-sidebar-group[data-group-label='Suivi'] {
+        --miam-groupe: var(--miam-bleu);
+    }
+
+    .fi-sidebar-group[data-group-label='Mon profil'] {
+        --miam-groupe: var(--miam-orange);
+    }
+
+    .fi-sidebar-item > .fi-sidebar-item-btn > .fi-icon {
+        box-sizing: border-box;
+        width: 2rem;
+        height: 2rem;
+        padding: 0.375rem;
+        border-radius: 0.625rem;
+        background: var(--miam-groupe);
+        color: var(--miam-blanc);
+    }
+
+    .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+        background: var(--miam-groupe);
+
+        > .fi-icon {
+            background: rgb(255 255 255 / 0.22);
+        }
+
+        > .fi-sidebar-item-label {
+            color: var(--miam-blanc);
+        }
     }
 }

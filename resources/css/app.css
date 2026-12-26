@@ -16,6 +16,8 @@
     --color-miam-encre: var(--miam-encre);
 
     --radius-carte: var(--miam-rayon-carte);
-    --radius-bouton: var(--miam-rayon-bouton);
+    --radius-bouton: 9999px;
+    --background-image-miam-decor: var(--miam-decor);
+    --background-image-miam-vert: var(--miam-vert);
     --shadow-carte: var(--miam-ombre-carte);
 }
