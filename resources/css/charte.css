@@ -7,15 +7,15 @@
  * Logo : public/images/logo-miam.svg.
  */
 :root {
-    /* Couleurs */
-    --miam-vert: #2e7d32;
-    --miam-vert-clair: #66bb6a;
-    --miam-vert-pale: #a5d6a7;
-    --miam-menthe: #e8f5e9;
-    --miam-orange: #ffb74d;
-    --miam-creme: #fff3e0;
+    /* Couleurs, nommées par rôle : changer de palette ne demande pas de les renommer. */
+    --miam-principale: #c2410c; /* titres, boutons, liens (contraste suffisant sur blanc) */
+    --miam-accent: #fb923c; /* filet d'en-tête, contours */
+    --miam-accent-pale: #fed7aa; /* pastilles */
+    --miam-fond: #fff7ed;
     --miam-encre: #424242;
     --miam-blanc: #ffffff;
+    --miam-succes: #2e7d32;
+    --miam-succes-fond: #e8f5e9;
     --miam-erreur: #c62828;
 
     /* Polices */
@@ -25,6 +25,6 @@
     /* Formes */
     --miam-rayon-carte: 1.5rem;
     --miam-rayon-bouton: 0.75rem;
-    --miam-bordure-carte: color-mix(in srgb, var(--miam-vert) 10%, transparent);
-    --miam-ombre-carte: 0 10px 25px -5px rgb(46 125 50 / 0.12), 0 4px 10px -6px rgb(0 0 0 / 0.08);
+    --miam-bordure-carte: color-mix(in srgb, var(--miam-accent) 35%, transparent);
+    --miam-ombre-carte: 0 10px 25px -5px rgb(194 65 12 / 0.14), 0 4px 10px -6px rgb(0 0 0 / 0.08);
 }

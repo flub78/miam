@@ -295,7 +295,7 @@ Responsabilités :
 
 Toutes les pages reprennent le look de la page d'accueil (couleurs, polices, cartes
 arrondies, logo). Les valeurs vivent dans **`resources/css/charte.css`** (variables CSS
-`--miam-*`), le seul fichier à modifier ; trois feuilles l'importent et les appliquent à
+`--miam-*`, nommées par rôle : principale, accent, fond…), le seul fichier à modifier ; trois feuilles l'importent et les appliquent à
 leur surface, sans valeur propre :
 
 | Surface | Feuille | Branchement |

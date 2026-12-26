@@ -11,32 +11,32 @@
         @fonts
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="min-h-screen bg-miam-mint font-sans text-miam-ink antialiased">
+    <body class="min-h-screen bg-miam-fond font-sans text-miam-encre antialiased">
         <div class="mx-auto flex min-h-screen max-w-6xl flex-col px-6 py-8">
             <header class="flex items-center justify-between">
                 <a href="/" class="flex items-center gap-2.5">
-                    <span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white shadow-sm ring-1 ring-miam-green/10">
+                    <span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white shadow-sm ring-1 ring-miam-accent/35">
                         <img src="{{ asset('images/logo-miam.svg') }}" class="h-9 w-9" alt="Logo {{ config('app.name', 'Miam...') }}">
                     </span>
-                    <span class="font-display text-2xl font-bold text-miam-green">{{ config('app.name', 'Miam...') }}</span>
+                    <span class="font-display text-2xl font-bold text-miam-principale">{{ config('app.name', 'Miam...') }}</span>
                 </a>
 
                 <nav class="flex items-center gap-3 text-sm">
                     @auth
                         <a href="{{ url('/app') }}"
-                           class="inline-flex items-center rounded-bouton bg-miam-green px-4 py-2 font-medium text-white transition hover:bg-miam-green/90">
+                           class="inline-flex items-center rounded-bouton bg-miam-principale px-4 py-2 font-medium text-white transition hover:bg-miam-principale/90">
                             Tableau de bord
                         </a>
                     @else
                         @if (Route::has('login'))
                             <a href="{{ route('login') }}"
-                               class="inline-flex items-center rounded-bouton border border-miam-green bg-white px-4 py-2 font-medium text-miam-green transition hover:bg-white/70">
+                               class="inline-flex items-center rounded-bouton border border-miam-principale bg-white px-4 py-2 font-medium text-miam-principale transition hover:bg-white/70">
                                 Connexion
                             </a>
                         @endif
                         @if (Route::has('register'))
                             <a href="{{ route('register') }}"
-                               class="inline-flex items-center rounded-bouton bg-miam-green px-4 py-2 font-medium text-white transition hover:bg-miam-green/90">
+                               class="inline-flex items-center rounded-bouton bg-miam-principale px-4 py-2 font-medium text-white transition hover:bg-miam-principale/90">
                                 Créer un compte
                             </a>
                         @endif
@@ -47,25 +47,25 @@
             <main class="flex flex-1 items-center py-12">
                 <div class="grid w-full items-center gap-10 lg:grid-cols-2 lg:gap-16">
                     <div>
-                        <h1 class="font-display text-5xl font-bold leading-tight text-miam-green sm:text-6xl">
+                        <h1 class="font-display text-5xl font-bold leading-tight text-miam-principale sm:text-6xl">
                             {{ config('app.name', 'Miam...') }}
                         </h1>
-                        <p class="mt-4 max-w-md text-lg leading-relaxed text-miam-ink/80">
+                        <p class="mt-4 max-w-md text-lg leading-relaxed text-miam-encre/80">
                             Suivez vos calories, atteignez vos objectifs. Le suivi du poids et de
                             l'alimentation, simple, sur ordinateur comme sur smartphone.
                         </p>
 
                         <div class="mt-8 flex flex-wrap items-center gap-4">
                             <a href="{{ route('laraskel.sante') }}"
-                               class="inline-flex items-center justify-center rounded-bouton bg-miam-green px-6 py-3 font-medium text-white shadow-sm transition hover:bg-miam-green/90">
+                               class="inline-flex items-center justify-center rounded-bouton bg-miam-principale px-6 py-3 font-medium text-white shadow-sm transition hover:bg-miam-principale/90">
                                 Vérifier l'installation
                             </a>
                         </div>
 
-                        <ul class="mt-10 flex flex-col gap-2.5 text-sm text-miam-ink/70">
+                        <ul class="mt-10 flex flex-col gap-2.5 text-sm text-miam-encre/70">
                             @foreach (['Naturel, frais et rassurant', 'Équilibre et bien-être', 'Approche positive et motivante'] as $point)
                                 <li class="flex items-center gap-2.5">
-                                    <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-miam-green-pale/50 text-miam-green">
+                                    <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-miam-accent-pale/60 text-miam-principale">
                                         <svg class="h-3 w-3" viewBox="0 0 12 12" fill="none">
                                             <path d="M2.5 6.5 5 9l4.5-5.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
                                         </svg>
@@ -77,7 +77,7 @@
                     </div>
 
                     <div class="order-first lg:order-last">
-                        <div class="overflow-hidden rounded-carte bg-white shadow-carte ring-1 ring-miam-green/10">
+                        <div class="overflow-hidden rounded-carte bg-white shadow-carte ring-1 ring-miam-accent/35">
                             <img src="{{ asset('images/hero-aliments-frais.png') }}"
                                  alt="Assiette d'aliments frais et sains"
                                  class="w-full object-cover">
@@ -86,7 +86,7 @@
                 </div>
             </main>
 
-            <footer class="border-t border-miam-green/10 pt-6 text-center text-sm text-miam-ink/60">
+            <footer class="border-t border-miam-accent/35 pt-6 text-center text-sm text-miam-encre/60">
                 {{ config('app.name', 'Miam...') }} — suivi de poids &amp; de calories · propulsé par Laraskel
             </footer>
         </div>
