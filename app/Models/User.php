@@ -144,6 +144,14 @@ class User extends BaseUser
     }
 
     /**
+     * @return HasMany<ImportBatch, $this>
+     */
+    public function importBatches(): HasMany
+    {
+        return $this->hasMany(ImportBatch::class);
+    }
+
+    /**
      * @return HasMany<ReferenceFood, $this>
      */
     public function referenceFoods(): HasMany

@@ -13,6 +13,7 @@ ci-dessous s'étoffe lot par lot.
 
 - [Comptes](comptes.md) — première connexion, mot de passe oublié, rôle de l'administrateur
 - [Profil](profil.md) — renseigner son profil, changements d'habitudes
+- [Import et export](import.md) — reprendre un historique, corriger les rejets, récupérer ses données
 
 ### Objectifs, pesées et courbes
 
@@ -37,4 +38,3 @@ ci-dessous s'étoffe lot par lot.
 
 - `bilan.md` — faire un bilan, accepter ou refuser un ajustement
 - `journal.md` — tenir le journal de suivi, lire la régularité
-- `import.md` — importer un historique `pdp`, corriger les rejets

@@ -102,11 +102,19 @@ Décisions de modélisation :
   (FR-41).
 - **Documents « vivants ».** `HabitAnalysis` (une par utilisateur) et `WeeklyMenu` +
   `MenuItem` sont des contenus éditables, distincts du journal réel (FR-49, FR-52).
-- **Import** (`import_batches` + `import_rejections`). Chaque import trace son bilan
-  (lignes totales / importées / rejetées) et les lignes rejetées avec leur motif
-  (FR-57). L'idempotence (FR-58) repose sur une **clé naturelle** par ligne (utilisateur
-  + date + type + charge utile normalisée) vérifiée avant insertion — pas de nouvelle
-  table.
+- **Import et export** (`import_batches` + `import_rejections`). Chaque import trace son
+  bilan (lignes lues / importées / déjà présentes / rejetées) et les lignes rejetées avec
+  leur motif (FR-57). Le type de fichier est reconnu aux en-têtes ; une colonne inconnue
+  fait refuser le fichier plutôt que d'être perdue en silence.
+  - *Doublons* (FR-58) : **clé naturelle** formée des seules colonnes du format, comparée
+    aux données présentes en **comptant les occurrences** — deux cafés identiques le même
+    jour restent deux saisies, y compris après un réimport.
+  - *Heure des repas* : absente du format, déduite du moment (« collation 17h00 », sinon
+    heure usuelle).
+  - *Export* (FR-63) : mêmes colonnes, partagées avec l'import par `TypeHistorique`.
+  - *Écartés* : l'import/export intégré de Filament (file d'attente, tables et fichiers
+    propres, pour quelques centaines de lignes) ; ajouter des colonnes au format (heure,
+    contexte), qui ne serait plus celui de `pdp`.
 - **Périodes de suspension** (`suspension_periods`). Consultées par les calculs de pente
   et l'alarme de régularité pour exclure les intervalles concernés (FR-43, FR-60,
   FR-61).

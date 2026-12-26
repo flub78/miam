@@ -61,6 +61,7 @@ class Meal {
   moment
   description
   estimated_kcal
+  protein_g
   context_tag
   note
   photo_path
@@ -120,12 +121,13 @@ class SuspensionPeriod {
 }
 
 class ImportBatch {
-  kind (poids | repas)
+  kind (pesees | repas)
   source_filename
-  imported_at
   rows_total
   rows_imported
+  rows_skipped
   rows_rejected
+  rows_rounded
 }
 
 class ImportRejection {
