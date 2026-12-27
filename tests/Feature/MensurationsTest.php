@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
 use Laraskel\Charts\Palette;
 use Laraskel\Charts\Widgets\Graphique;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -162,7 +163,7 @@ class MensurationsTest extends TestCase
 
     public function test_la_courbe_de_masse_grasse_reunit_mesures_et_pesees_sur_les_zones_d_un_homme(): void
     {
-        Profile::factory()->for($this->utilisateur)->create(['sex' => Sex::Homme]);
+        Profile::factory()->for($this->utilisateur)->create(['sex' => Sex::Homme, 'birthdate' => '1970-05-12']);
         SuspensionPeriod::factory()->for($this->utilisateur)->create(['starts_on' => '2026-12-14', 'ends_on' => '2026-12-16']);
         WeighIn::factory()->for($this->utilisateur)->create(['measured_on' => '2026-12-10', 'body_fat_pct' => 31]);
         WeighIn::factory()->for($this->utilisateur)->create(['measured_on' => '2026-12-12', 'body_fat_pct' => null]);
@@ -180,24 +181,56 @@ class MensurationsTest extends TestCase
         $this->assertSame([0 => 30.5, 5 => 29.5], array_filter($masses['data'], fn (?float $valeur): bool => $valeur !== null));
         $this->assertSame('%', $masses['unite']);
         $this->assertSame(Palette::NEUTRE, $masses['pointBackgroundColor'][5]);
-        $this->assertSame([20.0], array_values(array_unique($repere['data'])));
-        $this->assertSame([17.0, 33.0], [$options['scales']['y']['min'], $options['scales']['y']['max']]);
+        $this->assertSame([22.0], array_values(array_unique($repere['data'])));
+        $this->assertSame([20.0, 33.0], [$options['scales']['y']['min'], $options['scales']['y']['max']]);
         $this->assertSame(
-            ['Athlétique (< 10 %)', 'Normale (10 à 20 %)', 'Limite (20 à 25 %)', 'Élevée (25 à 30 %)', 'Obésité (≥ 30 %)'],
+            ['Basse (< 11 %)', 'Normale (11 à 22 %)', 'Élevée (22 à 28 %)', 'Obésité (≥ 28 %)'],
             array_column($options['plugins']['laraskel']['bandes'], 'libelle'),
         );
     }
 
-    public function test_la_courbe_de_masse_grasse_n_applique_pas_les_zones_d_un_homme_aux_autres_profils(): void
+    public function test_la_courbe_de_masse_grasse_d_une_femme_s_affiche_sur_ses_propres_zones(): void
     {
-        BodyMeasurement::factory()->for($this->utilisateur)->masseGrasse()->create(['measured_on' => '2026-12-10']);
-        Livewire::test(CourbeMasseGrasse::class)->assertSee('renseignez-le dans « Mon profil »');
+        Profile::factory()->for($this->utilisateur)->create(['sex' => Sex::Femme, 'birthdate' => '1996-05-12']);
+        BodyMeasurement::factory()->for($this->utilisateur)->masseGrasse()->create(['measured_on' => '2026-12-10', 'value' => 30]);
 
-        Profile::factory()->for($this->utilisateur)->create(['sex' => Sex::Femme]);
-        $courbe = Livewire::test(CourbeMasseGrasse::class)->assertSee('Les zones ne sont pas affichées');
+        $courbe = Livewire::test(CourbeMasseGrasse::class)->assertSee('une femme de 30 ans')->assertSee('(33 %)');
+        $options = (fn () => $this->getOptions())->call($courbe->instance());
+
+        $this->assertSame([33.0], array_values(array_unique($this->donnees(courbe: CourbeMasseGrasse::class)['datasets'][1]['data'])));
+        $this->assertSame(
+            ['Basse (< 21 %)', 'Normale (21 à 33 %)', 'Élevée (33 à 39 %)', 'Obésité (≥ 39 %)'],
+            array_column($options['plugins']['laraskel']['bandes'], 'libelle'),
+        );
+    }
+
+    /**
+     * @param  ?array<string, mixed>  $profil
+     */
+    #[DataProvider('profilsSansZones')]
+    public function test_la_courbe_de_masse_grasse_s_affiche_sans_zones_et_dit_pourquoi(?array $profil, string $message): void
+    {
+        if ($profil !== null) {
+            Profile::factory()->for($this->utilisateur)->create($profil);
+        }
+
+        BodyMeasurement::factory()->for($this->utilisateur)->masseGrasse()->create(['measured_on' => '2026-12-10']);
+        $courbe = Livewire::test(CourbeMasseGrasse::class)->assertSee($message);
 
         $this->assertCount(1, $this->donnees(courbe: CourbeMasseGrasse::class)['datasets']);
         $this->assertArrayNotHasKey('laraskel', (fn () => $this->getOptions())->call($courbe->instance())['plugins']);
+    }
+
+    /**
+     * @return array<string, array{?array<string, mixed>, string}>
+     */
+    public static function profilsSansZones(): array
+    {
+        return [
+            'sans profil' => [null, 'renseignez-les dans « Mon profil »'],
+            'sexe inconnu' => [['sex' => null], 'renseignez-les dans « Mon profil »'],
+            'moins de 20 ans' => [['sex' => Sex::Femme, 'birthdate' => '2006-12-21'], 'à partir de 20 ans'],
+        ];
     }
 
     public function test_une_donnee_a_saisir_n_est_pas_consignee_comme_une_panne(): void

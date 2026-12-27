@@ -141,7 +141,7 @@ matérialisée.
 | Moyenne mobile 7 j du poids, pente kg/semaine (FR-13, FR-14) | `WeightTrend` | pesées, périodes de suspension |
 | IMC + zone de corpulence (FR-29) | `Bmi` | poids courant, taille |
 | Rapport tour de taille / taille (FR-65) | `Mensurations`, `CourbeTourDeTaille`, `ZoneTourDeTaille` | mensurations, taille |
-| Masse grasse et ses zones (FR-66) | `Mensurations`, `CourbeMasseGrasse`, `ZoneMasseGrasse` | mensurations, pesées, sexe |
+| Masse grasse et ses zones (FR-66) | `Mensurations`, `CourbeMasseGrasse`, `ZoneMasseGrasse` | mensurations, pesées, sexe, âge |
 | Budget calorique initial : Mifflin-St Jeor × facteur d'activité − déficit (FR-6, FR-7) | `CalorieBudget` | profil, rythme visé |
 | Budget restant du jour (FR-17), budget hebdomadaire (FR-31) | `DailyBalance` | objectif courant, repas de la période |
 | Protéines du jour et moyenne des jours complets (FR-68) | `ProteinIntake` | repas, suspensions |
@@ -162,6 +162,11 @@ Choix retenus au Lot 2 :
 - **Suspensions dans les courbes (FR-36)** : points de pesée grisés, moyenne mobile
   continue. Écartés : zone verticale grisée (demande une extension de la brique
   graphiques, réévaluable) ; courbe coupée pendant la suspension (rupture trompeuse).
+- **Zones de masse grasse (FR-66)** : seuils par sexe et tranche d'âge d'une seule source
+  (Gallagher et al., AJCN 2000), à l'âge actuel pour toute la courbe. Écartés : cinq zones
+  identiques à tout âge (trop sévères après 40 ans) ; seuils de Potter et al., JCEM 2025
+  (indépendants de l'âge, incompatibles avec une zone normale qui monte) ; zones suivant
+  l'âge à chaque mesure (les bandes de la brique graphiques sont horizontales).
 
 Choix retenus au Lot 3 :
 
