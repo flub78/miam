@@ -593,6 +593,11 @@ CU-6 (croisement bilan / contexte).
 **Documentation utilisateur.**
 - [x] `doc/users/objectifs.md`, `repas.md`, `repas-photo.md`, `table-reference.md`, `bilan.md`, `menus.md`.
 
+### Hors lot — À propos
+
+- [x] Page « À propos » en fin de menu (FR-73) : phrase de synthèse, date et commit déployés
+      (`VersionDeployee`, fichier écrit par `laraskel:deployer`) ; tests.
+
 ### Plus tard — Sauvegarde hors du serveur (idée, non planifiée)
 
 Hors périmètre du [PRD](../prds/suivi-poids-calories.md). L'export individuel suffit pour un

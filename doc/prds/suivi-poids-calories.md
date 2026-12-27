@@ -250,6 +250,10 @@ Description fonctionnelle, sans schéma de base.
 - **FR-60** — Pendant une suspension, aucune saisie n'est demandée, aucune alarme de régularité n'est émise, et la date de bilan est décalée si nécessaire.
 - **FR-61** — Les données saisies malgré tout pendant une suspension sont conservées mais exclues des calculs de pente.
 
+### 7.13 À propos
+
+- **FR-73** — Une page « À propos », en fin de menu, présente l'application en une phrase et donne la **version en service** : date du déploiement et numéro de commit.
+
 ## 8. Cas d'usage
 
 ### CU-1 — Enregistrer un repas depuis le smartphone
