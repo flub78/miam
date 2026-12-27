@@ -74,7 +74,8 @@ return [
 
     'theme' => env('LARASKEL_USERS_THEME'),
     'brand_logo' => env('LARASKEL_USERS_BRAND_LOGO', 'images/logo-miam.svg'),
-    'favicon' => env('LARASKEL_USERS_FAVICON'),
+    // Miam : assez grande pour l'écran d'accueil d'un téléphone ; iOS prend /apple-touch-icon.png
+    'favicon' => env('LARASKEL_USERS_FAVICON', '/images/icones/miam-192.png'),
 
     // Miam : logo suivi du nom, et charte appliquée par resources/css/laraskel-users.css
     // (couleurs, polices et arrondis tirés de resources/css/charte.css).

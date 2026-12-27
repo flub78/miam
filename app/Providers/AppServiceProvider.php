@@ -10,6 +10,7 @@ use Filament\View\PanelsRenderHook;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\View\View;
 use Laraskel\Core\Demo\CatalogueDemo;
 use Laraskel\Core\Demo\EntreeDemo;
 
@@ -30,6 +31,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->inscrireDemo();
         $this->chargerPolicesDansLesPanels();
+        $this->declarerIconesDansLesPanels();
     }
 
     /**
@@ -39,6 +41,15 @@ class AppServiceProvider extends ServiceProvider
     private function chargerPolicesDansLesPanels(): void
     {
         FilamentView::registerRenderHook(PanelsRenderHook::STYLES_AFTER, fn (): HtmlString => Vite::fonts());
+    }
+
+    /**
+     * Déclare dans les panels Filament les icônes de Miam, y compris celles de
+     * l'écran d'accueil des téléphones, comme sur la page d'accueil.
+     */
+    private function declarerIconesDansLesPanels(): void
+    {
+        FilamentView::registerRenderHook(PanelsRenderHook::HEAD_END, fn (): View => view('partials.icones'));
     }
 
     /**
