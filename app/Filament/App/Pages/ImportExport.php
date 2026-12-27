@@ -17,6 +17,8 @@ use Filament\Pages\Page;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use UnitEnum;
@@ -51,6 +53,13 @@ class ImportExport extends Page
     /** @var array<string, mixed>|null */
     public ?array $data = [];
 
+    /**
+     * Fichiers traités : change la clé de la zone de dépôt dans la vue, qui se vide au lieu
+     * d'afficher « Traitement effectué » même pour un fichier refusé.
+     */
+    #[Locked]
+    public int $depots = 0;
+
     public function mount(): void
     {
         $this->form->fill();
@@ -66,31 +75,36 @@ class ImportExport extends Page
                     ->acceptedFileTypes(['text/csv', 'text/plain', 'application/csv', 'application/vnd.ms-excel'])
                     ->maxSize(2048)
                     ->storeFiles(false)
-                    ->required()
-                    ->validationMessages(['required' => 'Choisissez le fichier à importer : weight.csv, food.csv, waist.csv ou bodyfat.csv.'])
-                    ->helperText('weight.csv (pesées), food.csv (repas), waist.csv (tours de taille) ou bodyfat.csv (masses grasses), un fichier à la fois, 2 Mo au plus. Miam reconnaît le type à la première ligne.'),
+                    ->afterStateUpdated(function (mixed $state): void {
+                        // vide quand l'utilisateur retire un fichier refusé
+                        if (filled($state)) {
+                            $this->importer();
+                        }
+                    })
+                    ->helperText('L\'import démarre dès que le fichier est déposé. weight.csv (pesées), food.csv (repas), waist.csv (tours de taille) ou bodyfat.csv (masses grasses), un fichier à la fois, 2 Mo au plus. Miam reconnaît le type à la première ligne.'),
             ]);
     }
 
-    public function importer(): void
+    /**
+     * Lancé par le dépôt du fichier, sans autre validation : une donnée déjà
+     * présente n'est jamais ajoutée deux fois.
+     */
+    private function importer(): void
     {
-        $fichier = $this->form->getState()['fichier'] ?? null;
-
-        if (! $fichier instanceof TemporaryUploadedFile) {
-            Notification::make()->danger()->title('Import impossible')->body('Le fichier n\'a pas été reçu. Déposez-le à nouveau.')->persistent()->send();
-
-            return;
-        }
-
         try {
-            $rapport = ImportHistorique::importer($this->utilisateur(), (string) $fichier->get(), $fichier->getClientOriginalName());
-        } catch (FichierRefuse $refus) {
-            Notification::make()->danger()->title('Fichier refusé, rien n\'a été importé')->body($refus->getMessage())->persistent()->send();
+            $rapport = $this->importerFichier();
+        } catch (FichierRefuse|ValidationException $refus) {
+            Notification::make()->danger()
+                ->title('Fichier refusé, rien n\'a été importé')
+                ->body($refus instanceof FichierRefuse ? $refus->getMessage() : 'Ce fichier est vide, n\'est pas un CSV ou dépasse 2 Mo. Vérifiez-le, puis déposez-le à nouveau.')
+                ->persistent()
+                ->send();
 
             return;
         } finally {
-            $fichier->delete();
+            // accepté ou refusé, la zone est prête pour le fichier suivant
             $this->form->fill();
+            $this->depots++;
         }
 
         Notification::make()
@@ -98,6 +112,24 @@ class ImportExport extends Page
             ->title($rapport->rows_rejected > 0 ? 'Import terminé, des lignes sont à corriger' : 'Import terminé')
             ->body(Nombre::entier($rapport->rows_imported).' importée(s), '.Nombre::entier($rapport->rows_skipped).' déjà présente(s), '.Nombre::entier($rapport->rows_rejected).' rejetée(s).')
             ->send();
+    }
+
+    /**
+     * @throws FichierRefuse|ValidationException
+     */
+    private function importerFichier(): ImportBatch
+    {
+        $fichier = $this->form->getState()['fichier'] ?? null;
+
+        if (! $fichier instanceof TemporaryUploadedFile) {
+            throw new FichierRefuse('Le fichier n\'a pas été reçu. Déposez-le à nouveau.');
+        }
+
+        try {
+            return ImportHistorique::importer($this->utilisateur(), (string) $fichier->get(), $fichier->getClientOriginalName());
+        } finally {
+            $fichier->delete();
+        }
     }
 
     public function exporterPeseesAction(): Action

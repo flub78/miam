@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\WeighIn;
 use App\Services\ExportHistorique;
 use App\Services\ImportHistorique;
+use Filament\Notifications\Notification;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
@@ -54,13 +55,14 @@ class ImportExportTest extends TestCase
         $csv = self::REPAS."2026-08-31,déjeuner,\"poulet, riz\",650,42.5,maison\n,dîner,soupe,200,,\n";
 
         Livewire::test(ImportExport::class)
-            ->fillForm(['fichier' => UploadedFile::fake()->createWithContent('food.csv', $csv)])
-            ->call('importer')
+            ->set('data.fichier', UploadedFile::fake()->createWithContent('food.csv', $csv))
             ->assertHasNoFormErrors()
             ->assertNotified('Import terminé, des lignes sont à corriger')
             ->assertSee('Ligne 3')
             ->assertSee('Date manquante')
-            ->assertSee(',dîner,soupe,200,,');
+            ->assertSee(',dîner,soupe,200,,')
+            ->assertSet('data.fichier', [])
+            ->assertSet('depots', 1);
 
         $repas = Meal::sole();
         $this->assertSame($this->utilisateur->id, $repas->user_id);
@@ -72,13 +74,33 @@ class ImportExportTest extends TestCase
     public function test_un_fichier_non_reconnu_est_refuse_sans_rien_importer(): void
     {
         Livewire::test(ImportExport::class)
-            ->fillForm(['fichier' => UploadedFile::fake()->createWithContent('pas.csv', "date,pas\n2026-08-31,9500\n")])
-            ->call('importer')
+            ->set('data.fichier', UploadedFile::fake()->createWithContent('pas.csv', "date,pas\n2026-08-31,9500\n"))
             ->assertNotified('Fichier refusé, rien n\'a été importé');
 
         $this->assertSame(0, ImportBatch::count());
+    }
 
-        Livewire::test(ImportExport::class)->call('importer')->assertHasFormErrors(['fichier' => 'required']);
+    /**
+     * La clé de la zone change après chaque fichier : sans cela, elle garde
+     * l'ancien fichier et le dépôt suivant est perdu.
+     */
+    public function test_un_fichier_invalide_est_refuse_et_le_suivant_est_importe(): void
+    {
+        Livewire::test(ImportExport::class)
+            ->assertSeeHtml('wire:key="depot-0"')
+            ->set('data.fichier', UploadedFile::fake()->image('photo.png'))
+            ->assertNotified(Notification::make()->danger()->persistent()
+                ->title('Fichier refusé, rien n\'a été importé')
+                ->body('Ce fichier est vide, n\'est pas un CSV ou dépasse 2 Mo. Vérifiez-le, puis déposez-le à nouveau.'))
+            ->assertSet('data.fichier', [])
+            ->assertSeeHtml('wire:key="depot-1"')
+            ->set('data.fichier', UploadedFile::fake()->createWithContent('waist.csv', "date,waist_cm,notes\n2026-08-31,95,\n"))
+            ->assertNotified('Import terminé')
+            ->assertSeeHtml('wire:key="depot-2"')
+            ->set('data.fichier', UploadedFile::fake()->createWithContent('weight.csv', "date,weight_kg,notes\n2026-08-31,84.3,\n"))
+            ->assertNotified('Import terminé');
+
+        $this->assertSame(['waist.csv', 'weight.csv'], ImportBatch::query()->orderBy('id')->pluck('source_filename')->all());
     }
 
     public function test_une_colonne_inconnue_est_signalee_plutot_que_perdue(): void

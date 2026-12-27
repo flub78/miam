@@ -52,11 +52,8 @@ final class ExportHistorique
         return match ($type) {
             TypeHistorique::Pesees => self::pesees($utilisateur)->get()->toBase()->map(self::ligne(...)),
             TypeHistorique::Repas => Meal::query()->withoutGlobalScopes()->where('user_id', $utilisateur->id)->orderBy('eaten_at')->orderBy('id')->get()->toBase()->map(self::ligne(...)),
-            TypeHistorique::ToursDeTaille => self::mesures($utilisateur, TypeMesure::TourDeTaille),
-            TypeHistorique::MassesGrasses => self::massesGrassesDesPesees($utilisateur)
-                ->concat(self::mesures($utilisateur, TypeMesure::MasseGrasse))
-                ->sortBy(fn (array $ligne): string => (string) $ligne[0])
-                ->values(),
+            TypeHistorique::ToursDeTaille => Mensurations::toutes($utilisateur, TypeMesure::TourDeTaille)->map(self::ligneMesure(...)),
+            TypeHistorique::MassesGrasses => Mensurations::toutes($utilisateur, TypeMesure::MasseGrasse)->map(self::ligneMesure(...)),
         };
     }
 
@@ -83,34 +80,14 @@ final class ExportHistorique
     }
 
     /**
-     * @return Collection<int, list<string|int|null>>
-     */
-    public static function mesures(User $utilisateur, TypeMesure $type): Collection
-    {
-        return BodyMeasurement::query()->withoutGlobalScopes()
-            ->where('user_id', $utilisateur->id)->where('kind', $type)
-            ->orderBy('measured_on')->orderBy('id')->get()->toBase()
-            ->map(self::ligne(...));
-    }
-
-    /**
-     * Masses grasses saisies avec une pesée ; la note de la pesée est déjà dans
-     * `weight.csv`.
+     * Une mensuration de {@see Mensurations} dans les colonnes du format.
      *
-     * @return Collection<int, list<string|int|null>>
+     * @param  array{date: string, valeur: string, note: ?string}  $mesure
+     * @return list<string|null>
      */
-    public static function massesGrassesDesPesees(User $utilisateur): Collection
+    public static function ligneMesure(array $mesure): array
     {
-        return self::pesees($utilisateur)->whereNotNull('body_fat_pct')->get()->toBase()
-            ->map(self::ligneMasseGrasse(...));
-    }
-
-    /**
-     * @return list<string|int|null>
-     */
-    private static function ligneMasseGrasse(WeighIn $pesee): array
-    {
-        return [$pesee->measured_on->toDateString(), $pesee->body_fat_pct, null];
+        return [$mesure['date'], $mesure['valeur'], $mesure['note']];
     }
 
     /**

@@ -156,7 +156,7 @@ final class ImportHistorique
     private function presentes(User $utilisateur, TypeHistorique $type): array
     {
         $mesure = $type->mesure();
-        $lignes = $mesure === null ? ExportHistorique::lignes($utilisateur, $type) : ExportHistorique::mesures($utilisateur, $mesure);
+        $lignes = $mesure === null ? ExportHistorique::lignes($utilisateur, $type) : Mensurations::saisies($utilisateur, $mesure)->map(ExportHistorique::ligneMesure(...));
 
         return $lignes->countBy(self::cle(...))->all();
     }
@@ -169,8 +169,8 @@ final class ImportHistorique
      */
     private function massesGrassesDesPesees(User $utilisateur, TypeHistorique $type): array
     {
-        return $type !== TypeHistorique::MassesGrasses ? [] : ExportHistorique::massesGrassesDesPesees($utilisateur)
-            ->countBy(fn (array $ligne): string => self::cle(array_slice($ligne, 0, 2)))
+        return $type !== TypeHistorique::MassesGrasses ? [] : Mensurations::massesGrassesDesPesees($utilisateur)
+            ->countBy(fn (array $mesure): string => self::cle([$mesure['date'], $mesure['valeur']]))
             ->all();
     }
 

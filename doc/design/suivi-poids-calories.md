@@ -112,6 +112,10 @@ Décisions de modélisation :
   bilan (lignes lues / importées / déjà présentes / rejetées) et les lignes rejetées avec
   leur motif (FR-57). Le type de fichier est reconnu aux en-têtes ; une colonne inconnue
   fait refuser le fichier plutôt que d'être perdue en silence.
+  - *Déclenchement* : l'import part au dépôt du fichier, la zone étant neutralisée jusqu'au
+    rapport. *Écarté* : un bouton « Importer » après le dépôt (la zone annonçait déjà un
+    traitement terminé). Limite assumée : un import ne s'annule pas ; « Annuler cet import »
+    reste une évolution possible.
   - *Doublons* (FR-58) : **clé naturelle** formée des seules colonnes du format, comparée
     aux données présentes en **comptant les occurrences** — deux cafés identiques le même
     jour restent deux saisies, y compris après un réimport.
@@ -136,7 +140,8 @@ matérialisée.
 |---|---|---|
 | Moyenne mobile 7 j du poids, pente kg/semaine (FR-13, FR-14) | `WeightTrend` | pesées, périodes de suspension |
 | IMC + zone de corpulence (FR-29) | `Bmi` | poids courant, taille |
-| Rapport tour de taille / taille (FR-65) | `CourbeTourDeTaille`, `ZoneTourDeTaille` | mensurations, taille |
+| Rapport tour de taille / taille (FR-65) | `Mensurations`, `CourbeTourDeTaille`, `ZoneTourDeTaille` | mensurations, taille |
+| Masse grasse et ses zones (FR-66) | `Mensurations`, `CourbeMasseGrasse`, `ZoneMasseGrasse` | mensurations, pesées, sexe |
 | Budget calorique initial : Mifflin-St Jeor × facteur d'activité − déficit (FR-6, FR-7) | `CalorieBudget` | profil, rythme visé |
 | Budget restant du jour (FR-17), budget hebdomadaire (FR-31) | `DailyBalance` | objectif courant, repas de la période |
 | Régularité de saisie, détection de baisse (FR-51) | `LoggingRegularity` | pesées, repas, suspensions |

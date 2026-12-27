@@ -3,6 +3,7 @@
 namespace App\Filament\App\Resources\BodyMeasurements\Pages;
 
 use App\Filament\App\Resources\BodyMeasurements\BodyMeasurementResource;
+use App\Filament\App\Widgets\CourbeMasseGrasse;
 use App\Filament\App\Widgets\CourbeTourDeTaille;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ManageRecords;
@@ -30,6 +31,7 @@ class ManageBodyMeasurements extends ManageRecords
     {
         return [
             CourbeTourDeTaille::class,
+            CourbeMasseGrasse::class,
         ];
     }
 }
