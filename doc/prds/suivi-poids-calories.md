@@ -189,6 +189,7 @@ Description fonctionnelle, sans schéma de base.
 - **FR-25** — L'assistant réutilise la table de référence en priorité pour estimer un aliment déjà connu.
 - **FR-26** — L'utilisateur peut consulter, corriger et supprimer les entrées de la table ; la liste est triable et filtrable par libellé.
 - **FR-70** — Chaque aliment porte aussi ses **protéines** (en grammes, pour 100 g ou par portion), facultatives : la table initiale en donne un ordre de grandeur, l'utilisateur les corrige, les repas les enrichissent comme les calories, et l'assistant les estime quand la table ne les a pas. Les protéines d'un repas sont la somme de celles de ses aliments ; s'il en manque une, l'application le dit et laisse saisir le total.
+- **FR-71** — L'application dispose de la **table officielle** de composition des aliments (Ciqual, Anses), commune à tous et non modifiable. L'utilisateur y cherche un aliment pour l'ajouter à un repas ou à sa table. L'assistant s'en sert pour un aliment absent de la table de l'utilisateur, si la correspondance est sûre, et le dit. Les valeurs de l'utilisateur priment toujours.
 - **FR-27** — La table est initialisée avec le contenu de `calories_reference.md` de `pdp`.
 
 ### 7.6 Visualisations

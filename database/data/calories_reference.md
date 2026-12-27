@@ -11,13 +11,14 @@ figure pas déjà. Les valeurs sont arrondies, à considérer comme des ordres
 de grandeur, pas des valeurs de table nutritionnelle officielle.
 
 Les protéines ont été ajoutées pour Miam, avec la même réserve : ce sont des teneurs
-usuelles estimées, à corriger d'après les étiquettes.
+usuelles estimées, à corriger d'après les étiquettes. Pour 100 g, celles des aliments reconnus
+sans ambiguïté viennent de la table Ciqual 2025 de l'Anses (CC BY 4.0).
 
 ## Par 100 g / 100 ml
 
 | Aliment | kcal/100g | protéines (g/100g) |
 |---|---|---|
-| Abricots (chair) | 50 | 0,9 |
+| Abricots (chair) | 50 | 0,8 |
 | Aubergine (chair) | 25 | 1 |
 | Avocat | 160 | 2 |
 | Baguette (nature) | 270 | 9 |
@@ -36,35 +37,35 @@ usuelles estimées, à corriger d'après les étiquettes.
 | Bœuf mijoté (maigre, égoutté) | 200 | 30 |
 | Bouchée énergétique | 433 | 10 |
 | Boudin blanc | 250 | 10 |
-| Boudin noir | 267 | 11 |
+| Boudin noir | 267 | 12,2 |
 | Bretzels (apéritif) | 380 | 10 |
-| Brioche (petite) | 350 | 8 |
+| Brioche (petite) | 350 | 8,4 |
 | Brioche gâche (vendéenne) | 365 | 8 |
 | Brie / camembert | 300 | 20 |
 | Bulots cuits (chair) | 104 | 20 |
-| Cacahuètes (grillées salées) | 580 | 26 |
+| Cacahuètes (grillées salées) | 580 | 26,2 |
 | Cacao en poudre non sucré (Van Houten) | 380 | 20 |
 | Cake aux fruits industriel | 370 | 5 |
-| Carottes cuites | 35 | 0,8 |
+| Carottes cuites | 35 | 0,4 |
 | Carottes râpées | 42 | 0,9 |
 | Cassoulet (conserve) | 130 | 7 |
-| Chair à saucisse | 300 | 15 |
+| Chair à saucisse | 300 | 16,9 |
 | Champignons (poêlés/rôtis) | 60 | 3 |
 | Champignons de Paris (crus) | 25 | 3 |
-| Cheddar | 400 | 25 |
+| Cheddar | 400 | 24,2 |
 | Chips (pommes de terre) | 540 | 6 |
 | Chips de tortilla | 500 | 7 |
-| Chocolat au lait | 540 | 7 |
+| Chocolat au lait | 540 | 7,5 |
 | Chocolat noir 70% | 570 | 8 |
 | Chocolat noir aux noisettes | 560 | 9 |
 | Choucroute cuite | 25 | 1,2 |
 | Clémentine | 50 | 0,8 |
-| Compote allégée | 69 | 0,3 |
+| Compote allégée | 69 | 0,2 |
 | Compote maison | 75 | 0,3 |
 | Compote pomme-framboise (sans sucre ajouté) | 55 | 0,4 |
 | Compote pomme-poire | 65 | 0,3 |
-| Comté | 400 | 27 |
-| Concombre | 12 | 0,7 |
+| Comté | 400 | 27,2 |
+| Concombre | 12 | 0,6 |
 | Confiture | 255 | 0,4 |
 | Coulis de framboise (sucré) | 90 | 0,8 |
 | Courgette sautée | 60 | 1,3 |
@@ -74,73 +75,73 @@ usuelles estimées, à corriger d'après les étiquettes.
 | Crêpe de froment | 212 | 6,5 |
 | Crêpe nature (farine, œuf, lait ; sans beurre ni sucre) | 167 | 6,5 |
 | Crépinette de porc | 259 | 17 |
-| Crevettes grises décortiquées (cuites) | 100 | 21 |
+| Crevettes grises décortiquées (cuites) | 100 | 20,7 |
 | Cuisse de poulet rôtie avec peau (sans os) | 230 | 25 |
 | Curry de butternut/tomates/oignons/lait de coco | 100 | 1,7 |
 | Danone Protéiné 0% M.G. | 48 | 9 |
 | Edamames | 129 | 11 |
-| Endive (crue) | 17 | 1 |
+| Endive (crue) | 17 | 1,2 |
 | Entrecôte grillée (sans gras visible) | 200 | 28 |
 | Épinards (ail, piment) | 60 | 3 |
 | Épinards (hachés, cuits) | 33 | 3 |
 | Épinards à la crème | 92 | 3 |
-| Feta | 265 | 14 |
+| Feta | 265 | 14,8 |
 | Figue (fraîche) | 60 | 0,8 |
 | Fjord nature | 80 | 3,5 |
 | Flageolets (cuits) | 100 | 7 |
 | Flan pâtissier | 300 | 5 |
-| Flocons d'avoine | 370 | 13 |
+| Flocons d'avoine | 370 | 11,4 |
 | Fondant au chocolat | 430 | 6 |
 | Framboises | 50 | 1,2 |
 | Frites | 280 | 3,4 |
 | Fromage à raclette (fondu) | 355 | 23 |
-| Fromage blanc 0% | 45 | 7,5 |
-| Fromage blanc 3% | 65 | 7,5 |
+| Fromage blanc 0% | 45 | 7,2 |
+| Fromage blanc 3% | 65 | 7,1 |
 | Fromage blanc protéiné 0% | 48 | 9 |
-| Fromage frais/chèvre frais | 215 | 12 |
+| Fromage frais/chèvre frais | 215 | 11,7 |
 | Fromage râpé (emmental/comté) | 375 | 27 |
 | Gâteau au sucre (brioché) | 360 | 8 |
 | Gâteau aux pommes maison | 270 | 4 |
 | Gâteau battu (brioche normande) | 380 | 9 |
 | Grenade (grains) | 85 | 1,5 |
 | Hareng frais (rôti/grillé) | 200 | 21 |
-| Haricots verts (cuits) | 30 | 1,9 |
+| Haricots verts (cuits) | 30 | 2 |
 | HiPRO myrtille (Danone) | 57 | 9,5 |
 | Houmous | 180 | 7 |
 | Huile d'olive | 900 | 0 |
 | Jambon blanc | 110 | 20 |
-| Jambon cru | 239 | 27 |
+| Jambon cru | 239 | 25,9 |
 | Jambon de pays (cru) | 250 | 27 |
 | Jambon roulé | 120 | 19 |
 | Jambon serrano | 250 | 30 |
 | Jus carotte-orange-citron | 40 | 0,7 |
 | Jus d'orange | 45 | 0,7 |
 | Jus de pamplemousse | 40 | 0,5 |
-| Jus de pomme | 47 | 0,1 |
-| Jus multifruit | 47 | 0,4 |
+| Jus de pomme | 47 | 0,2 |
+| Jus multifruit | 47 | 0,2 |
 | Légumes poêlés courgette/poivrons/oignon (sans huile) | 25 | 1,2 |
 | Légumes rôtis (tomates/poivrons/courgettes) | 45 | 1,3 |
 | Légumes rôtis (mélange) | 45 | 1,5 |
 | Légumes sautés aux herbes | 78 | 1,8 |
 | Lentilles mijotées (avec légumes) | 110 | 7 |
-| Lentilles vertes cuites | 117 | 9 |
+| Lentilles vertes cuites | 117 | 10,1 |
 | Mâche | 21 | 2 |
-| Mangue | 60 | 0,7 |
-| Maquereau | 190 | 19 |
-| Maroilles | 350 | 21 |
-| Mayonnaise | 700 | 1,2 |
+| Mangue | 60 | 0,6 |
+| Maquereau | 190 | 18,1 |
+| Maroilles | 350 | 20,8 |
+| Mayonnaise | 700 | 1,3 |
 | Melon | 30 | 0,7 |
-| Miel | 300 | 0,4 |
-| Morbier | 340 | 23 |
-| Moutarde | 150 | 7 |
+| Miel | 300 | 0,7 |
+| Morbier | 340 | 22,4 |
+| Moutarde | 150 | 6,9 |
 | Mozzarella | 280 | 20 |
 | Muscat (vin doux naturel) | 160 | 0,2 |
-| Myrtilles | 55 | 0,7 |
+| Myrtilles | 55 | 0,9 |
 | Navette à la fleur d'oranger | 365 | 7 |
-| Œufs au plat | 155 | 13 |
-| Œufs brouillés | 145 | 12 |
+| Œufs au plat | 155 | 14,6 |
+| Œufs brouillés | 145 | 11,9 |
 | Œufs brouillés crémeux | 220 | 11 |
-| Œufs durs | 142 | 12,5 |
+| Œufs durs | 142 | 13,5 |
 | Œufs pochés | 143 | 12,5 |
 | Oignon rouge (cru/poêlé sans MG) | 40 | 1,1 |
 | Pain aux céréales | 250 | 9 |
@@ -152,8 +153,8 @@ usuelles estimées, à corriger d'après les étiquettes.
 | Pain aux raisins et noisettes | 275 | 8 |
 | Pain complet | 245 | 9 |
 | Pain d'épeautre | 250 | 10 |
-| Pain d'épices | 330 | 4 |
-| Pain de campagne | 250 | 8,5 |
+| Pain d'épices | 330 | 3,1 |
+| Pain de campagne | 250 | 8,2 |
 | Pain de thon | 180 | 13 |
 | Pain feuilleté | 343 | 7 |
 | Pain multicéréales | 255 | 9,5 |
@@ -164,20 +165,20 @@ usuelles estimées, à corriger d'après les étiquettes.
 | Pâtisserie orientale (baklava, corne de gazelle…) | 400 | 7 |
 | Persil frais | 36 | 3 |
 | Pizza trois fromages (peu garnie) | 241 | 11 |
-| Poire | 60 | 0,4 |
+| Poire | 60 | 0,2 |
 | Poivrons rouges/verts (cuits sans MG) | 30 | 1 |
 | Pomme | 52 | 0,3 |
-| Pomme de terre vapeur | 81 | 1,9 |
+| Pomme de terre vapeur | 81 | 1,8 |
 | Pommes de terre écrasées (sans matière grasse) | 80 | 1,9 |
 | Pommes de terre sautées | 149 | 2,5 |
 | Pommes sautées | 93 | 0,3 |
-| Pâte de fruits | 320 | 0,3 |
-| Pâte feuilletée (crue) | 400 | 6 |
+| Pâte de fruits | 320 | 1,7 |
+| Pâte feuilletée (crue) | 400 | 6,3 |
 | Pâté de campagne | 258 | 15 |
-| Pâté en croûte | 320 | 12 |
+| Pâté en croûte | 320 | 10 |
 | Pâtes complètes cuites | 130 | 5,5 |
 | Pâtes cuites (blé, nature) | 157 | 5,8 |
-| Pêche (blanche) | 40 | 0,9 |
+| Pêche (blanche) | 40 | 0,7 |
 | Pineau des Charentes | 170 | 0,2 |
 | Poisson blanc (nature) | 88 | 19 |
 | Poisson blanc aux épinards (sauce) | 130 | 13 |
@@ -197,12 +198,12 @@ usuelles estimées, à corriger d'après les étiquettes.
 | Raviolis aux légumes (sauce tomate) | 74 | 2,5 |
 | Raviolis frais (pâtes fraîches) | 180 | 7 |
 | Raviolis sauce tomate | 146 | 5 |
-| Rillettes de canard | 400 | 16 |
+| Rillettes de canard | 400 | 15,3 |
 | Risotto poireau-parmesan léger | 120 | 3,8 |
 | Riz à la tomate et poivrons (maison) | 125 | 2,6 |
 | Riz aux champignons et oignons (poêlé) | 136 | 3 |
 | Riz aux pruneaux et oignons | 160 | 2,6 |
-| Riz blanc cuit | 130 | 2,7 |
+| Riz blanc cuit | 130 | 3,3 |
 | Riz noir cuit | 120 | 3 |
 | Rôti de porc (longe) | 201 | 28 |
 | Sablé | 500 | 6 |
@@ -214,15 +215,15 @@ usuelles estimées, à corriger d'après les étiquettes.
 | Salade verte (nature) | 25 | 1,3 |
 | Salade verte + vinaigrette | 67 | 1,2 |
 | Sauce bolognaise maison | 135 | 8 |
-| Sardines à l'huile (égouttées) | 210 | 24 |
+| Sardines à l'huile (égouttées) | 210 | 23,3 |
 | Sauce crème allégée moutarde à l'ancienne | 120 | 2,8 |
 | Sauce moutarde à l'aneth | 150 | 2,5 |
 | Sauce tomate (nature) | 50 | 1,5 |
 | Sauce tomate poivron oignon | 55 | 1,4 |
 | Saucisse fumée (Montbéliard) | 300 | 15 |
-| Saucisses de Francfort | 275 | 12 |
+| Saucisses de Francfort | 275 | 13,7 |
 | Saumon (pavé cuit, nature) | 200 | 23 |
-| Saumon fumé | 180 | 22 |
+| Saumon fumé | 180 | 22,2 |
 | Saumon laqué | 210 | 20 |
 | Semoule aux légumes et raisins secs | 150 | 4,2 |
 | Semoule de couscous | 128 | 4 |
@@ -250,12 +251,12 @@ usuelles estimées, à corriger d'après les étiquettes.
 | Tomates rôties | 35 | 1,2 |
 | Tripes en sauce | 110 | 13 |
 | Truite | 140 | 20 |
-| Truite fumée | 185 | 23 |
+| Truite fumée | 185 | 22,3 |
 | Velouté de légumes maison | 44 | 1,1 |
-| Viande des Grisons | 200 | 38 |
+| Viande des Grisons | 200 | 38,9 |
 | Viande hachée (cuite) | 200 | 26 |
 | Vin blanc | 71 | 0,1 |
-| Vin rouge | 85 | 0,1 |
+| Vin rouge | 85 | 0,2 |
 | Whisky (40 %) | 220 | 0 |
 | Wraps / tortilla de blé | 300 | 8 |
 | Yaourt grec nature | 120 | 5 |

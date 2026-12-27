@@ -55,7 +55,7 @@ class EstimationRepasTest extends TestCase
         return [
             'aliments' => [
                 ['libelle' => 'riz basmati cuit', 'quantite' => 200, 'unite' => 'g', 'kcal_reference' => null, 'proteines_reference' => 2.5],
-                ['libelle' => 'Poulet rôti', 'quantite' => 150, 'unite' => 'g', 'kcal_reference' => 190, 'proteines_reference' => 26],
+                ['libelle' => 'Poulet maison', 'quantite' => 150, 'unite' => 'g', 'kcal_reference' => 190, 'proteines_reference' => 26],
                 ['libelle' => 'Sauce curry', 'quantite' => 2, 'unite' => 'cuillère', 'kcal_reference' => 45.2, 'proteines_reference' => 0.5],
                 ['libelle' => '  ', 'quantite' => 10, 'unite' => 'g', 'kcal_reference' => 50],
             ],
@@ -74,7 +74,7 @@ class EstimationRepasTest extends TestCase
 
         $this->assertSame([
             ['label' => 'riz basmati cuit', 'quantity' => 200.0, 'unit' => 'g', 'kcal' => 260, 'kcal_reference' => 130.0, 'protein_g' => 5.4, 'protein_reference' => 2.7],
-            ['label' => 'Poulet rôti', 'quantity' => 150.0, 'unit' => 'g', 'kcal' => 285, 'kcal_reference' => 190.0, 'protein_g' => 39.0, 'protein_reference' => 26.0],
+            ['label' => 'Poulet maison', 'quantity' => 150.0, 'unit' => 'g', 'kcal' => 285, 'kcal_reference' => 190.0, 'protein_g' => 39.0, 'protein_reference' => 26.0],
             ['label' => 'Sauce curry', 'quantity' => 2.0, 'unit' => 'portion', 'kcal' => 90, 'kcal_reference' => 45.2, 'protein_g' => 1.0, 'protein_reference' => 0.5],
         ], $estimation->lignes);
         $this->assertSame(635, $estimation->kcalTotal);
@@ -89,17 +89,50 @@ class EstimationRepasTest extends TestCase
         $this->assertSame(130, $estimation->kcalTotal);
     }
 
+    public function test_un_aliment_absent_de_la_table_prend_sa_valeur_officielle_si_l_estimation_la_confirme(): void
+    {
+        ReferenceFood::factory()->for($this->utilisateur)->create(['label' => 'Morbier', 'kcal_per_100' => 340, 'protein_per_100' => null]);
+
+        $estimation = EstimationRepas::depuisDonnees(['aliments' => [
+            ['libelle' => 'Comté', 'quantite' => 100, 'unite' => 'g', 'kcal_reference' => 400, 'proteines_reference' => 20],
+            ['libelle' => 'Feta', 'quantite' => 100, 'unite' => 'g', 'kcal_reference' => 120, 'proteines_reference' => 8], // trop loin : doute
+            ['libelle' => 'Cheddar', 'quantite' => 1, 'unite' => 'portion', 'kcal_reference' => 400, 'proteines_reference' => 5], // valeur d'une portion
+            ['libelle' => 'Morbier', 'quantite' => 100, 'unite' => 'g', 'kcal_reference' => null, 'proteines_reference' => 10], // calories de l'utilisateur
+        ]], 'mention');
+
+        $this->assertSame([413, 120, 400, 340], array_column($estimation->lignes, 'kcal'));
+        $this->assertSame([27.2, 8.0, 5.0, 22.4], array_column($estimation->lignes, 'protein_g'));
+        $this->assertSame(['Comté' => 'Comté', 'Morbier' => 'Morbier'], $estimation->officiels);
+    }
+
+    public function test_un_aliment_de_la_table_officielle_s_ajoute_au_repas_avec_ses_valeurs(): void
+    {
+        $formulaire = Livewire::test(CreateMeal::class)
+            ->callAction(TestAction::make('ciqual')->schemaComponent('table-officielle'), data: ['ciqual' => '9811', 'quantity' => 200])
+            ->assertHasNoFormErrors()
+            ->assertSet('data.estimated_kcal', 334)
+            ->assertSet('data.protein_g', 13.4);
+        $cle = array_key_first($formulaire->get('data.items'));
+
+        $formulaire->set("data.items.{$cle}.quantity", 100)
+            ->assertSet('data.estimated_kcal', 167)
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('Pâtes sèches, standard, cuites, sans sel ajouté', Meal::query()->sole()->items()->sole()->label);
+    }
+
     public function test_les_calories_incalculables_restent_a_saisir_au_lieu_de_compter_pour_zero(): void
     {
         $estimation = EstimationRepas::depuisDonnees(['aliments' => [
             ['libelle' => 'Riz basmati cuit', 'quantite' => 1, 'unite' => 'portion', 'kcal_reference' => null], // valeur connue en g seulement
-            ['libelle' => 'Poulet rôti', 'quantite' => 0.04, 'unite' => 'g', 'kcal_reference' => 190], // quantité arrondie à 0
+            ['libelle' => 'Poulet maison', 'quantite' => 0.04, 'unite' => 'g', 'kcal_reference' => 190], // quantité arrondie à 0
             ['libelle' => 'Pain', 'quantite' => 50, 'unite' => 'g', 'kcal_reference' => -10],
             ['libelle' => 'Eau', 'quantite' => 250, 'unite' => 'ml', 'kcal_reference' => 0], // vraie valeur nulle
         ]], 'mention');
 
         $this->assertSame([null, null, null, 0], array_column($estimation->lignes, 'kcal'));
-        $this->assertSame(['Riz basmati cuit', 'Poulet rôti', 'Pain'], $estimation->alimentsACompleter());
+        $this->assertSame(['Riz basmati cuit', 'Poulet maison', 'Pain'], $estimation->alimentsACompleter());
         $this->assertSame(0, $estimation->kcalTotal);
     }
 
@@ -142,7 +175,7 @@ class EstimationRepasTest extends TestCase
             ->assertSee('Après ce repas : il restera 1 165 kcal.');
 
         $lignes = $formulaire->get('data.items');
-        $this->assertSame(['riz basmati cuit', 'Poulet rôti', 'Sauce curry'], array_column($lignes, 'label'));
+        $this->assertSame(['riz basmati cuit', 'Poulet maison', 'Sauce curry'], array_column($lignes, 'label'));
 
         // l'utilisateur retire la sauce : le total et le budget se recalculent
         $formulaire->set('data.items', array_filter($lignes, fn (array $ligne): bool => $ligne['label'] !== 'Sauce curry'))
@@ -150,7 +183,7 @@ class EstimationRepasTest extends TestCase
             ->assertSee('Après ce repas : il restera 1 255 kcal.');
 
         // il corrige une quantité, choisit le moment et le contexte, puis enregistre
-        $clePoulet = array_key_first(array_filter($formulaire->get('data.items'), fn (array $ligne): bool => $ligne['label'] === 'Poulet rôti'));
+        $clePoulet = array_key_first(array_filter($formulaire->get('data.items'), fn (array $ligne): bool => $ligne['label'] === 'Poulet maison'));
         $formulaire->set("data.items.{$clePoulet}.kcal", 190)
             ->fillForm(['moment' => 'Déjeuner', 'context_tag' => 'repas amis'])
             ->call('create')
@@ -159,11 +192,11 @@ class EstimationRepasTest extends TestCase
         $repas = Meal::query()->with('items')->sole();
         $this->assertSame(450, $repas->estimated_kcal);
         $this->assertSame('44.4', $repas->protein_g);
-        $this->assertSame(['riz basmati cuit', 'Poulet rôti'], $repas->items->pluck('label')->all());
+        $this->assertSame(['riz basmati cuit', 'Poulet maison'], $repas->items->pluck('label')->all());
         $this->assertSame('repas amis', $repas->context_tag);
 
         // un aliment pesé inconnu entre dans la table de référence (FR-23)
-        $this->assertEquals(126.7, (float) ReferenceFood::query()->where('normalized_label', 'poulet rôti')->value('kcal_per_100'));
+        $this->assertEquals(126.7, (float) ReferenceFood::query()->where('normalized_label', 'poulet maison')->value('kcal_per_100'));
     }
 
     public function test_corriger_une_quantite_estimee_recalcule_les_calories(): void
@@ -202,7 +235,7 @@ class EstimationRepasTest extends TestCase
             // sans les protéines d'un aliment, un total serait faussement bas
             ->set("data.items.{$cles[1]}.protein_g", null)
             ->assertSet('data.protein_g', null)
-            ->assertSee('Protéines inconnues pour : Poulet rôti.')
+            ->assertSee('Protéines inconnues pour : Poulet maison.')
             // un total saisi à la main est gardé
             ->set('data.protein_g', 40)
             ->set("data.items.{$cles[0]}.quantity", 100)
@@ -211,7 +244,7 @@ class EstimationRepasTest extends TestCase
             ->assertHasNoFormErrors();
 
         $this->assertSame('40.0', Meal::query()->sole()->protein_g);
-        $this->assertNull(Meal::query()->sole()->items()->where('label', 'Poulet rôti')->value('protein_g'));
+        $this->assertNull(Meal::query()->sole()->items()->where('label', 'Poulet maison')->value('protein_g'));
     }
 
     public function test_un_aliment_sans_calories_est_signale_et_doit_etre_complete_avant_l_enregistrement(): void

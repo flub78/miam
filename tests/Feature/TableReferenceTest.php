@@ -47,7 +47,7 @@ class TableReferenceTest extends TestCase
         $this->assertCount(293, $entrees);
         $this->assertSame(['label' => 'Baguette tradition', 'kcal_per_100' => 270.0, 'protein_per_100' => 9.0, 'kcal_per_unit' => null, 'protein_per_unit' => null, 'unit_label' => null], $entrees['Baguette tradition']);
         $this->assertSame(['label' => 'Yaourt Oikos', 'kcal_per_100' => null, 'protein_per_100' => null, 'kcal_per_unit' => 125.0, 'protein_per_unit' => 5.0, 'unit_label' => '1 pot'], $entrees['Yaourt Oikos']);
-        $this->assertSame(['label' => 'Miel', 'kcal_per_100' => 300.0, 'protein_per_100' => 0.4, 'kcal_per_unit' => 30.0, 'protein_per_unit' => 0.0, 'unit_label' => '1 cc (~10g)'], $entrees['Miel']);
+        $this->assertSame(['label' => 'Miel', 'kcal_per_100' => 300.0, 'protein_per_100' => 0.7, 'kcal_per_unit' => 30.0, 'protein_per_unit' => 0.0, 'unit_label' => '1 cc (~10g)'], $entrees['Miel']);
     }
 
     public function test_les_aliments_des_comptes_existants_recoivent_leurs_proteines_sans_perdre_une_correction(): void
@@ -87,6 +87,34 @@ class TableReferenceTest extends TestCase
         $this->assertNull($this->entree($utilisateur, 'Œuf')?->protein_per_unit);
         $this->assertSame(['120.0', null], [$this->entree($utilisateur, 'Thon')?->kcal_per_100, $this->entree($utilisateur, 'Thon')?->protein_per_100]);
         $this->assertSame(['Thon : 250 g de protéines pour 100 g (maximum 100)'], $ecartees);
+    }
+
+    public function test_les_proteines_estimees_deviennent_officielles_sans_perdre_une_correction(): void
+    {
+        $utilisateur = User::factory()->avecTableReference()->create();
+        $this->entree($utilisateur, 'Morbier')?->update(['protein_per_100' => 23]); // ancienne estimation
+        $this->entree($utilisateur, 'Comté')?->update(['protein_per_100' => 25]); // correction de l'utilisateur
+
+        $migration = require glob(database_path('migrations/*_use_ciqual_proteins_in_reference_foods.php'))[0];
+        $migration->up();
+
+        $this->assertSame('22.4', $this->entree($utilisateur, 'Morbier')?->protein_per_100);
+        $this->assertSame('25.0', $this->entree($utilisateur, 'Comté')?->protein_per_100);
+    }
+
+    public function test_la_table_officielle_remplit_un_nouvel_aliment(): void
+    {
+        $utilisateur = User::factory()->create();
+        $this->actingAs($utilisateur);
+
+        Livewire::test(ManageReferenceFoods::class)
+            ->mountAction('create')
+            ->set('mountedActions.0.data.ciqual', '9811')
+            ->callMountedAction()
+            ->assertHasNoFormErrors();
+
+        $pates = $this->entree($utilisateur, 'Pâtes sèches, standard, cuites, sans sel ajouté');
+        $this->assertSame(['167.0', '6.7'], [$pates?->kcal_per_100, $pates?->protein_per_100]);
     }
 
     public function test_un_fichier_absent_est_signale_avec_son_chemin(): void

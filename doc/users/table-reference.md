@@ -12,7 +12,7 @@ Elle sert à calculer les calories et les protéines d'un aliment quand vous dé
 
 Chaque compte a sa propre table. À la création du compte, elle est remplie avec près de
 300 aliments courants. Ce sont des ordres de grandeur, pas des valeurs de table
-nutritionnelle officielle.
+nutritionnelle officielle, sauf les protéines d'une soixantaine d'aliments.
 
 Une case de protéines vide veut dire « inconnues », pas zéro.
 
@@ -30,6 +30,18 @@ filtre **Type de valeur** affiche les aliments pour 100 g ou ceux par portion.
   déjà présent est refusé : corrigez plutôt l'entrée existante ;
 - **Supprimer** : l'aliment disparaît de la table ; les repas où il figurait gardent
   leurs calories.
+
+## Chercher dans la table officielle
+
+Miam contient aussi la table Ciqual 2025 de l'Anses : les calories et les protéines pour
+100 g de 3 300 aliments. Vous ne pouvez pas la modifier, et vos propres valeurs priment.
+
+- **Dans votre table** : **Ajouter un aliment** ou **Modifier**, puis cherchez dans **Remplir
+  depuis la table officielle**. Les valeurs pour 100 g sont remplacées ; vérifiez, puis enregistrez ;
+- **dans un repas** : voir [Détailler les aliments](repas.md#détailler-les-aliments).
+
+Faites attention à la cuisson : 100 g de pâtes crues valent plus du double de 100 g de pâtes cuites.
+Les produits de marque n'y sont pas : recopiez l'étiquette.
 
 ## Comment la table s'enrichit
 

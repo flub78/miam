@@ -2,8 +2,10 @@
 
 namespace App\Filament\App\Resources\ReferenceFoods;
 
+use App\Filament\App\Forms\ChoixCiqual;
 use App\Filament\App\Resources\ReferenceFoods\Pages\ManageReferenceFoods;
 use App\Models\ReferenceFood;
+use App\Services\Ciqual;
 use App\Services\ReferenceFoodLearning;
 use BackedEnum;
 use Closure;
@@ -12,6 +14,7 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -52,6 +55,25 @@ class ReferenceFoodResource extends Resource
         return $schema
             ->columns(['default' => 1, 'md' => 2])
             ->components([
+                ChoixCiqual::make()
+                    ->label('Remplir depuis la table officielle (facultatif)')
+                    ->dehydrated(false)
+                    ->live()
+                    ->afterStateUpdated(function (mixed $state, Get $get, Set $set): void {
+                        $aliment = Ciqual::parCode((string) $state);
+
+                        if ($aliment === null) {
+                            return;
+                        }
+
+                        $set('kcal_per_100', $aliment['kcal']);
+                        $set('protein_per_100', $aliment['proteines']);
+
+                        if (blank($get('label'))) {
+                            $set('label', mb_substr($aliment['nom'], 0, 150));
+                        }
+                    })
+                    ->columnSpanFull(),
                 TextInput::make('label')
                     ->label('Aliment')
                     ->required()

@@ -4,9 +4,11 @@ namespace App\Filament\App\Resources\Meals\Schemas;
 
 use App\Assistant\EstimationRepas;
 use App\Filament\App\Forms\BoutonPhoto;
+use App\Filament\App\Forms\ChoixCiqual;
 use App\Models\Meal;
 use App\Models\MealItem;
 use App\Models\ReferenceFood;
+use App\Services\Ciqual;
 use App\Services\DailyBalance;
 use App\Services\Nombre;
 use App\Services\PhotoPrivee;
@@ -166,6 +168,25 @@ class MealForm
                                         self::reporterLeTotal($get, $set, '../../');
                                     }),
                             ]),
+                        Actions::make([
+                            Action::make('ciqual')
+                                ->label('Ajouter depuis la table officielle')
+                                ->icon(Heroicon::OutlinedMagnifyingGlass)
+                                ->modalHeading('Ajouter un aliment de la table officielle')
+                                ->modalSubmitActionLabel('Ajouter au repas')
+                                ->schema([
+                                    ChoixCiqual::make()->required(),
+                                    TextInput::make('quantity')
+                                        ->label('Quantité')
+                                        ->suffix('g')
+                                        ->numeric()
+                                        ->minValue(0.1)
+                                        ->maxValue(10000)
+                                        ->step(0.1)
+                                        ->required(),
+                                ])
+                                ->action(fn (array $data, Get $schemaGet, Set $schemaSet) => self::ajouterDepuisCiqual($data, $schemaGet, $schemaSet)),
+                        ])->key('table-officielle'),
                     ]),
                 Section::make('Total')
                     ->schema([
@@ -254,12 +275,50 @@ class MealForm
             ->title(sprintf($aCompleter === [] ? 'Estimation : %s kcal' : 'Estimation incomplète : %s kcal', Nombre::entier($estimation->kcalTotal)))
             ->body(implode("\n", array_filter([
                 $aCompleter === [] ? null : 'Calories à saisir (non comptées dans le total) : '.implode(', ', $aCompleter).'.',
+                $estimation->officiels === [] ? null : sprintf(
+                    'Valeurs officielles (%s) : %s.',
+                    Ciqual::MENTION,
+                    implode(' ; ', array_map(fn (string $libelle, string $nom): string => "{$libelle} = « {$nom} »", array_keys($estimation->officiels), $estimation->officiels)),
+                ),
                 $estimation->remarque,
                 'Vérifiez les aliments et les quantités ci-dessous, retirez ou corrigez ce qui ne convient pas, puis enregistrez.',
                 $estimation->mention,
             ])))
             ->persistent()
             ->send();
+    }
+
+    /**
+     * Ajoute au repas un aliment de la table officielle (FR-71). S'il est déjà
+     * dans la table de l'utilisateur, les valeurs de celui-ci priment.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private static function ajouterDepuisCiqual(array $data, Get $get, Set $set): void
+    {
+        $aliment = Ciqual::parCode((string) $data['ciqual']);
+
+        if ($aliment === null) {
+            Notification::make()->danger()->title('Aliment introuvable')->body('Cet aliment n\'est pas dans la table officielle : refaites la recherche.')->send();
+
+            return;
+        }
+
+        $libelle = mb_substr($aliment['nom'], 0, 150);
+        $quantite = round((float) $data['quantity'], 1);
+        $kcal = ReferenceFood::valeurPour($libelle, 'g') ?? $aliment['kcal'];
+        $proteines = ReferenceFood::proteinesPour($libelle, 'g') ?? $aliment['proteines'];
+
+        $set('items', [...($get('items') ?? []), (string) Str::uuid() => [
+            'label' => $libelle,
+            'quantity' => $quantite,
+            'unit' => 'g',
+            'kcal' => MealItem::calories($kcal, $quantite, 'g'),
+            'kcal_reference' => $kcal,
+            'protein_g' => MealItem::proteines($proteines, $quantite, 'g'),
+            'protein_reference' => $proteines,
+        ]]);
+        self::reporterLeTotal($get, $set);
     }
 
     /**

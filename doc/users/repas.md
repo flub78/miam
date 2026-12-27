@@ -29,6 +29,8 @@ quantité, l'unité (g, ml, pièce, portion), les calories et les protéines.
 
 - Un aliment de votre [table de référence](table-reference.md) est proposé pendant la
   saisie : avec une quantité, ses calories et ses protéines sont calculées pour vous ;
+- pour un autre aliment, **Ajouter depuis la table officielle** : cherchez-le, indiquez la
+  quantité en grammes, et Miam remplit la ligne ;
 - le total du repas suit la somme des aliments et ne se modifie plus à la main :
   corrigez les calories des aliments pour le changer ;
 - les protéines font de même si tous les aliments ont les leurs. Sinon, Miam nomme ceux qui
