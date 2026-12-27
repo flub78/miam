@@ -34,5 +34,8 @@ Sur le **Tableau de bord** :
 - **Tour de taille / taille** et **Masse grasse** : voir [Mensurations](mensurations.md).
 
 Choisissez la période affichée (4 semaines, 3 mois, 12 mois, tout) dans le sélecteur de
-chaque courbe. Survolez ou touchez un point pour lire sa date et sa valeur. Les points
+chaque courbe. Sur PC, survolez un point pour lire sa date et sa valeur. Les points
 gris sont des pesées faites pendant une suspension.
+
+Sur smartphone, **touchez un graphique pour l'ouvrir en grand**, en paysage. Touchez ensuite
+une date pour lire ses valeurs, et la croix pour fermer.

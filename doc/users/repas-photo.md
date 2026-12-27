@@ -7,8 +7,8 @@ une seule fois.
 ## Depuis le smartphone, au moment du repas
 
 1. **Alimentation → Repas → Nouveau repas**.
-2. Dans **Description et photo**, touchez **Parcourir** et prenez la photo de
-   l'assiette (ou choisissez-la dans la galerie). Ajoutez au besoin une description
+2. Dans **Description et photo**, touchez **Prendre une photo** pour ouvrir
+   l'appareil photo, ou **Parcourir** pour choisir une photo de la galerie. Ajoutez au besoin une description
    (« sauce à part », « demi-portion de frites ») : elle aide l'assistant.
 3. Touchez **Estimer avec l'assistant**. Après quelques secondes, la liste des
    **Aliments** se remplit : nom, quantité, unité et calories de chacun, et le total.

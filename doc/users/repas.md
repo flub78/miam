@@ -37,7 +37,8 @@ voir [Repas par photo](repas-photo.md).
 
 ## Ajouter ou retirer une photo
 
-Dans **Description et photo**, déposez une photo (10 Mo au plus). Elle n'est visible que de
+Dans **Description et photo**, déposez une photo (10 Mo au plus) ou, sur
+smartphone, touchez **Prendre une photo**. Elle n'est visible que de
 vous.
 
 Pour la retirer sans supprimer le repas : **Retirer la photo** sur la carte du repas

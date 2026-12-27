@@ -11,6 +11,7 @@ export default defineConfig({
                 'resources/css/filament/theme.css',
                 'resources/css/laraskel-users.css',
                 'resources/js/app.js',
+                'resources/js/filament/photo.js',
             ],
             refresh: true,
             fonts: [
