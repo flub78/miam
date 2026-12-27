@@ -567,6 +567,19 @@ CU-6 (croisement bilan / contexte).
 **Documentation utilisateur.**
 - [x] `doc/users/mensurations.md`, `doc/users/import.md`.
 
+### Plus tard — Sauvegarde hors du serveur (idée, non planifiée)
+
+Hors périmètre du [PRD](../prds/suivi-poids-calories.md). L'export individuel suffit pour un
+usage personnel, mais il est manuel et [partiel](../users/import.md#exporter-ses-données). À
+reprendre si d'autres personnes utilisent Miam, ou pour conserver l'historique complet.
+
+- [ ] _(ultérieur)_ Script planifié sur un PC, qui récupère chaque nuit par SSH la base
+      SQLite, les photos et le `.env` du serveur (secrets : copie à garder privée). La base
+      passe par une copie faite par SQLite, jamais par une copie directe du fichier en service.
+- [ ] _(ultérieur)_ Conserver 7 copies quotidiennes et une par mois ; signaler tout échec ;
+      rattraper au démarrage une nuit où le PC était éteint.
+- [ ] _(ultérieur)_ Essayer une restauration et en documenter les étapes.
+
 ---
 
 ## 3. Suivi des lots
