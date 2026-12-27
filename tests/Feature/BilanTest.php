@@ -101,6 +101,17 @@ class BilanTest extends TestCase
         $this->assertSame(1, Review::count());
     }
 
+    public function test_le_bilan_estime_les_proteines_non_notees_et_le_dit(): void
+    {
+        $this->objectif()->update(['protein_minimum_g' => 100]);
+        $this->suiviStable();
+        Meal::query()->update(['protein_g' => null, 'description' => 'lentilles vertes cuites 1100g']);
+
+        $this->get('/app/bilan')->assertOk()
+            ->assertSee('Protéines : 111 g par jour en moyenne')
+            ->assertSee('avec des protéines estimées)');
+    }
+
     public function test_les_objectifs_souples_sont_commentes_et_suivent_le_budget(): void
     {
         $this->objectif()->update(['calorie_target_kcal' => 1800, 'protein_minimum_g' => 100]);

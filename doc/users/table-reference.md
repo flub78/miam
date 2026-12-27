@@ -56,7 +56,8 @@ pièce ou portion) :
 - **aliment connu sans ce type de valeur** (par exemple une valeur pour 100 g, mais
   rien par pièce) : la valeur manquante est ajoutée.
 
-Les protéines suivent les mêmes règles, quand l'aliment du repas les indique.
+Les protéines suivent les mêmes règles, quand l'aliment du repas les indique. Celles que Miam a
+proposées d'après un aliment au nom proche ne sont pas ajoutées à la table.
 
 Les noms sont reconnus sans tenir compte des majuscules ni des espaces en trop. Un
 aliment saisi sans quantité ne modifie pas la table.

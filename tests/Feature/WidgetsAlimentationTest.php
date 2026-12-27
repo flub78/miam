@@ -148,6 +148,20 @@ class WidgetsAlimentationTest extends TestCase
         Livewire::test(Proteines::class)->assertSee(['Trop peu de jours complets pour conclure (3).', '3 jour(s) exclu(s)']);
     }
 
+    public function test_les_proteines_disent_quels_repas_sont_estimes(): void
+    {
+        Meal::query()->where('user_id', $this->utilisateur->id)->delete();
+        Goal::query()->update(['protein_target_g' => 125]);
+
+        foreach (['2026-12-02', '2026-12-03'] as $jour) {
+            Meal::factory()->for($this->utilisateur)->create(['eaten_at' => $jour.' 07:00', 'description' => 'lentilles vertes cuites 200g', 'estimated_kcal' => 254, 'protein_g' => null]);
+        }
+
+        Livewire::test(Proteines::class)
+            ->assertSee(['20 g', 'Dont 1 repas estimé(s)', '1 jour(s) en partie estimé(s)'])
+            ->assertDontSee('exclu(s)');
+    }
+
     public function test_les_proteines_ne_s_affichent_que_si_l_utilisateur_a_un_objectif(): void
     {
         Goal::query()->update(['protein_target_g' => null, 'protein_minimum_g' => null]);

@@ -89,6 +89,20 @@ class TableReferenceTest extends TestCase
         $this->assertSame(['Thon : 250 g de protéines pour 100 g (maximum 100)'], $ecartees);
     }
 
+    public function test_des_proteines_proposees_d_apres_un_autre_aliment_ne_sont_pas_apprises(): void
+    {
+        $utilisateur = User::factory()->create();
+        ReferenceFood::factory()->for($utilisateur)->create(['label' => 'Riz blanc cuit', 'kcal_per_100' => 130, 'protein_per_100' => 3.3]);
+
+        ReferenceFoodLearning::apprendre($this->repasAvec($utilisateur, [
+            ['label' => 'Riz blanc', 'quantity' => 200, 'unit' => 'g', 'kcal' => 250, 'protein_g' => 6.6], // proposées
+            ['label' => 'Riz blanc du chef', 'quantity' => 200, 'unit' => 'g', 'kcal' => 300, 'protein_g' => 9], // saisies
+        ]));
+
+        $this->assertSame(['125.0', null], [$this->entree($utilisateur, 'Riz blanc')?->kcal_per_100, $this->entree($utilisateur, 'Riz blanc')?->protein_per_100]);
+        $this->assertSame('4.5', $this->entree($utilisateur, 'Riz blanc du chef')?->protein_per_100);
+    }
+
     public function test_les_proteines_estimees_deviennent_officielles_sans_perdre_une_correction(): void
     {
         $utilisateur = User::factory()->avecTableReference()->create();

@@ -22,7 +22,9 @@ use App\Models\ReferenceFood;
  *   quantité) : rien n'est appris, et la ligne est renvoyée pour être signalée.
  *
  * Les protéines (FR-70) suivent les mêmes règles, à part des calories, quand la
- * ligne les donne.
+ * ligne les donne. Celles que le formulaire a proposées d'après un aliment au nom
+ * approchant ({@see ProteinEstimator::proposer()}) ne sont pas une mesure : elles
+ * ne complètent pas la table.
  *
  * Toute ligne dont le libellé est connu est rattachée à son entrée, qu'elle
  * soit apprise ou non.
@@ -65,6 +67,7 @@ final class ReferenceFoodLearning
             ->where('user_id', $repas->user_id)
             ->get()
             ->keyBy('normalized_label');
+        $estimateur = new ProteinEstimator($table); // la table telle qu'à la saisie, avant tout apprentissage
 
         foreach ($repas->items()->get() as $ligne) {
             $cle = ReferenceFood::normaliser($ligne->label);
@@ -81,7 +84,7 @@ final class ReferenceFoodLearning
                 }
             }
 
-            if ($entree !== null && $ligne->protein_g !== null && $ligne->aUneQuantitePrecise() && ($proteinesAApprendre === null || in_array($ligne->id, $proteinesAApprendre, true))) {
+            if ($entree !== null && $ligne->protein_g !== null && $ligne->aUneQuantitePrecise() && ($proteinesAApprendre === null || in_array($ligne->id, $proteinesAApprendre, true)) && ! self::proposeesParApproximation($ligne, $estimateur)) {
                 $invraisemblable = self::apprendreLesProteines($ligne, $entree);
 
                 if ($invraisemblable !== null) {
@@ -95,6 +98,17 @@ final class ReferenceFoodLearning
         }
 
         return $ecartees;
+    }
+
+    /**
+     * Les protéines de la ligne sont celles proposées d'après un autre aliment.
+     */
+    private static function proposeesParApproximation(MealItem $ligne, ProteinEstimator $estimateur): bool
+    {
+        $proposition = $estimateur->proposer($ligne->label, (string) $ligne->unit);
+
+        return $proposition !== null && ! $proposition['exact']
+            && MealItem::proteines($proposition['valeur'], (float) $ligne->quantity, (string) $ligne->unit) === (float) $ligne->protein_g;
     }
 
     /**

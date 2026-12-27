@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Laraskel\Charts\Widgets\Graphique;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -152,6 +153,52 @@ class RepasTest extends TestCase
         $this->assertSame(250, ReferenceFood::caloriesPour('Yaourt Oikos', 2, 'pièce'));
         $this->assertNull(ReferenceFood::caloriesPour('Yaourt Oikos', 150, 'g'), 'pas de valeur pour 100 g');
         $this->assertNull(ReferenceFood::caloriesPour('Plat inconnu', 100, 'g'));
+    }
+
+    /**
+     * @param  array<string, mixed>  $attendu
+     */
+    private function assertLigne(Testable $formulaire, array $attendu): void
+    {
+        $this->assertEquals($attendu, array_intersect_key($formulaire->get('data.items.0'), $attendu));
+    }
+
+    public function test_la_saisie_d_un_aliment_remplit_et_recalcule_calories_et_proteines(): void
+    {
+        Repeater::fake();
+        $formulaire = Livewire::test(CreateMeal::class)
+            ->set('data.items', [['label' => null, 'quantity' => null, 'unit' => 'g', 'kcal' => null, 'protein_g' => null]])
+            ->set('data.items.0.label', 'banane')
+            ->set('data.items.0.quantity', 100);
+        $this->assertLigne($formulaire, ['kcal' => 89, 'protein_g' => 1.1]);
+        $formulaire->assertSee('« Banane » (votre table)');
+
+        $formulaire->set('data.items.0.quantity', 200);
+        $this->assertLigne($formulaire, ['kcal' => 178, 'protein_g' => 2.2]);
+
+        // autre aliment, inconnu : les valeurs du précédent ne restent pas
+        $formulaire->set('data.items.0.label', 'Zorglub');
+        $this->assertLigne($formulaire, ['kcal' => null, 'protein_g' => null]);
+
+        // nom approchant : protéines proposées et leur source affichée, calories à saisir
+        $formulaire->set('data.items.0.label', 'riz blanc');
+        $this->assertLigne($formulaire, ['kcal' => null, 'protein_g' => 6.6]);
+        $formulaire->assertSee('« Riz blanc cuit » (votre table)');
+    }
+
+    public function test_une_valeur_saisie_n_est_jamais_recalculee(): void
+    {
+        Repeater::fake();
+        $formulaire = Livewire::test(CreateMeal::class)
+            ->set('data.items', [['label' => 'Banane', 'quantity' => null, 'unit' => 'g', 'kcal' => null, 'protein_g' => null]])
+            ->set('data.items.0.quantity', 100)
+            ->set('data.items.0.kcal', 95)
+            ->set('data.items.0.protein_g', 1.5)
+            ->set('data.items.0.quantity', 200)
+            ->set('data.items.0.label', 'Avocat');
+
+        $this->assertLigne($formulaire, ['kcal' => 95, 'protein_g' => 1.5]);
+        $formulaire->assertDontSee('(votre table)');
     }
 
     public function test_un_aliment_connu_est_retrouve_par_une_requete_ciblee_malgre_casse_et_accents(): void
