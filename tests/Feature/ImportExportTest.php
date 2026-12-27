@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\TypeHistorique;
 use App\Exceptions\FichierRefuse;
 use App\Filament\App\Pages\ImportExport;
+use App\Models\BodyMeasurement;
 use App\Models\ImportBatch;
 use App\Models\Meal;
 use App\Models\User;
@@ -71,7 +72,7 @@ class ImportExportTest extends TestCase
     public function test_un_fichier_non_reconnu_est_refuse_sans_rien_importer(): void
     {
         Livewire::test(ImportExport::class)
-            ->fillForm(['fichier' => UploadedFile::fake()->createWithContent('waist.csv', "date,waist_cm\n2026-08-31,95\n")])
+            ->fillForm(['fichier' => UploadedFile::fake()->createWithContent('pas.csv', "date,pas\n2026-08-31,9500\n")])
             ->call('importer')
             ->assertNotified('Fichier refusé, rien n\'a été importé');
 
@@ -174,7 +175,9 @@ class ImportExportTest extends TestCase
     {
         Meal::factory()->for($this->utilisateur)->create(['eaten_at' => '2026-08-31 19:45', 'moment' => 'Dîner', 'description' => "poulet \"rôti\", riz\\\net salade", 'estimated_kcal' => 700, 'protein_g' => 38.5, 'note' => 'chez Léa ; copieux']);
         Meal::factory()->for($this->utilisateur)->create(['eaten_at' => '2026-09-01 11:00', 'moment' => 'Brunch', 'description' => null, 'estimated_kcal' => 500]);
-        WeighIn::factory()->for($this->utilisateur)->create(['measured_on' => '2026-08-31', 'weight_kg' => 84.3, 'note' => null]);
+        WeighIn::factory()->for($this->utilisateur)->create(['measured_on' => '2026-08-31', 'weight_kg' => 84.3, 'body_fat_pct' => 28.4, 'note' => null]);
+        BodyMeasurement::factory()->for($this->utilisateur)->create(['measured_on' => '2026-08-31', 'value' => 99.5, 'note' => 'mètre ruban, à jeun']);
+        BodyMeasurement::factory()->for($this->utilisateur)->masseGrasse()->create(['measured_on' => '2026-08-20', 'value' => 29]);
         $autre = User::factory()->create();
 
         foreach (TypeHistorique::cases() as $type) {
@@ -189,6 +192,48 @@ class ImportExportTest extends TestCase
             $this->assertSame($csv, ExportHistorique::csv($autre, $type));
             $this->actingAs($this->utilisateur);
         }
+    }
+
+    /**
+     * @param  array{string, string, string}  $attendu  date, valeur, note
+     */
+    #[DataProvider('mensurations')]
+    public function test_un_fichier_de_mensurations_est_importe_puis_exporte(string $csv, TypeHistorique $type, array $attendu, string $motif): void
+    {
+        $rapport = $this->importer($csv);
+
+        $this->assertSame($type, $rapport->kind);
+        $this->assertBilan([3, 1, 0, 2], $rapport);
+        $this->assertSame(1, $rapport->rows_rounded);
+        $this->assertStringContainsString($motif, $rapport->rejections()->orderBy('line_no')->firstOrFail()->reason);
+        $mesure = BodyMeasurement::sole();
+        $this->assertSame($type->mesure(), $mesure->kind);
+        $this->assertSame($attendu, [$mesure->measured_on->toDateString(), $mesure->value, $mesure->note]);
+        $this->assertBilan([3, 0, 1, 2], $this->importer($csv));
+
+        Livewire::test(ImportExport::class)
+            ->callAction('exporter'.ucfirst($type->name))
+            ->assertFileDownloaded($type->nomFichier(), implode(',', $type->colonnes())."\n".implode(',', $attendu)."\n");
+    }
+
+    /**
+     * @return array<string, array{string, TypeHistorique, array{string, string, string}, string}>
+     */
+    public static function mensurations(): array
+    {
+        return [
+            'tour de taille' => ["date,waist_cm,notes\n2026-08-31,98.55,ruban\n2026-09-01,12,\n,98,\n", TypeHistorique::ToursDeTaille, ['2026-08-31', '98.6', 'ruban'], 'tour de taille (waist_cm). Attendu : un nombre entre 40 et 250'],
+            'masse grasse' => ["date,bodyfat_pct,notes\n2026-08-31,30.84,balance\n2026-09-01,95,\n,30,\n", TypeHistorique::MassesGrasses, ['2026-08-31', '30.8', 'balance'], 'masse grasse (bodyfat_pct). Attendu : un nombre entre 1 et 80'],
+        ];
+    }
+
+    public function test_la_masse_grasse_saisie_avec_une_pesee_est_exportee(): void
+    {
+        WeighIn::factory()->for($this->utilisateur)->create(['measured_on' => '2026-09-01', 'body_fat_pct' => 28.4, 'note' => 'note de la pesée']);
+        BodyMeasurement::factory()->for($this->utilisateur)->masseGrasse()->create(['measured_on' => '2026-08-20', 'value' => 29]);
+        BodyMeasurement::factory()->for(User::factory()->create())->masseGrasse()->create();
+
+        $this->assertSame("date,bodyfat_pct,notes\n2026-08-20,29.0,\n2026-09-01,28.4,\n", ExportHistorique::csv($this->utilisateur, TypeHistorique::MassesGrasses));
     }
 
     public function test_l_export_se_telecharge_et_ne_contient_que_les_donnees_de_l_utilisateur(): void

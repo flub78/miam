@@ -37,7 +37,7 @@ class CaloriesParJour extends Graphique
 
     protected int|string|array $columnSpan = 'full';
 
-    protected static ?int $sort = 8;
+    protected static ?int $sort = 9;
 
     protected ?string $emptyStateDescription = 'Enregistrez vos repas dans « Repas » pour voir vos calories jour par jour.';
 

@@ -112,6 +112,14 @@ class User extends BaseUser
     }
 
     /**
+     * @return HasMany<BodyMeasurement, $this>
+     */
+    public function bodyMeasurements(): HasMany
+    {
+        return $this->hasMany(BodyMeasurement::class);
+    }
+
+    /**
      * @return HasMany<SuspensionPeriod, $this>
      */
     public function suspensionPeriods(): HasMany

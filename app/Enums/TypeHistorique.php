@@ -10,12 +10,16 @@ enum TypeHistorique: string
 {
     case Pesees = 'pesees';
     case Repas = 'repas';
+    case ToursDeTaille = 'tours_de_taille';
+    case MassesGrasses = 'masses_grasses';
 
     public function libelle(): string
     {
         return match ($this) {
             self::Pesees => 'Pesées',
             self::Repas => 'Repas',
+            self::ToursDeTaille => 'Tours de taille',
+            self::MassesGrasses => 'Masses grasses',
         };
     }
 
@@ -24,6 +28,8 @@ enum TypeHistorique: string
         return match ($this) {
             self::Pesees => 'weight.csv',
             self::Repas => 'food.csv',
+            self::ToursDeTaille => 'waist.csv',
+            self::MassesGrasses => 'bodyfat.csv',
         };
     }
 
@@ -35,6 +41,8 @@ enum TypeHistorique: string
         return match ($this) {
             self::Pesees => ['date', 'weight_kg', 'notes'],
             self::Repas => ['date', 'meal', 'description', 'calories_est', 'protein_g', 'notes'],
+            self::ToursDeTaille => ['date', 'waist_cm', 'notes'],
+            self::MassesGrasses => ['date', 'bodyfat_pct', 'notes'],
         };
     }
 
@@ -48,6 +56,20 @@ enum TypeHistorique: string
         return match ($this) {
             self::Pesees => ['date', 'weight_kg'],
             self::Repas => ['date', 'meal', 'calories_est'],
+            self::ToursDeTaille => ['date', 'waist_cm'],
+            self::MassesGrasses => ['date', 'bodyfat_pct'],
+        };
+    }
+
+    /**
+     * Mensuration contenue dans le fichier, `null` pour les pesées et les repas.
+     */
+    public function mesure(): ?TypeMesure
+    {
+        return match ($this) {
+            self::ToursDeTaille => TypeMesure::TourDeTaille,
+            self::MassesGrasses => TypeMesure::MasseGrasse,
+            self::Pesees, self::Repas => null,
         };
     }
 

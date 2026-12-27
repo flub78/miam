@@ -103,6 +103,11 @@ Décisions de modélisation :
   qui l'a produite (FR-41).
 - **Documents « vivants ».** `HabitAnalysis` (une par utilisateur) et `WeeklyMenu` +
   `MenuItem` sont des contenus éditables, distincts du journal réel (FR-49, FR-52).
+- **Mensurations** (`body_measurements`). Une table pour le tour de taille et la masse
+  grasse, distingués par `kind` (`TypeMesure` : unité, bornes). La masse grasse relevée
+  avec une pesée reste sur `weigh_ins` ; l'export réunit les deux sources. *Écartés* :
+  rattacher `bodyfat.csv` aux pesées (une pesée exige un poids, et les notes des deux
+  fichiers se remplaceraient) ; une table par mesure (mêmes colonnes, mêmes écrans).
 - **Import et export** (`import_batches` + `import_rejections`). Chaque import trace son
   bilan (lignes lues / importées / déjà présentes / rejetées) et les lignes rejetées avec
   leur motif (FR-57). Le type de fichier est reconnu aux en-têtes ; une colonne inconnue
@@ -112,7 +117,8 @@ Décisions de modélisation :
     jour restent deux saisies, y compris après un réimport.
   - *Heure des repas* : absente du format, déduite du moment (« collation 17h00 », sinon
     heure usuelle).
-  - *Export* (FR-63) : mêmes colonnes, partagées avec l'import par `TypeHistorique`.
+  - *Export* (FR-63) : mêmes colonnes, partagées avec l'import par `TypeHistorique` ; l'import
+    compare ses lignes à celles que l'export écrirait.
   - *Écartés* : l'import/export intégré de Filament (file d'attente, tables et fichiers
     propres, pour quelques centaines de lignes) ; ajouter des colonnes au format (heure,
     contexte), qui ne serait plus celui de `pdp`.
@@ -130,6 +136,7 @@ matérialisée.
 |---|---|---|
 | Moyenne mobile 7 j du poids, pente kg/semaine (FR-13, FR-14) | `WeightTrend` | pesées, périodes de suspension |
 | IMC + zone de corpulence (FR-29) | `Bmi` | poids courant, taille |
+| Rapport tour de taille / taille (FR-65) | `CourbeTourDeTaille`, `ZoneTourDeTaille` | mensurations, taille |
 | Budget calorique initial : Mifflin-St Jeor × facteur d'activité − déficit (FR-6, FR-7) | `CalorieBudget` | profil, rythme visé |
 | Budget restant du jour (FR-17), budget hebdomadaire (FR-31) | `DailyBalance` | objectif courant, repas de la période |
 | Régularité de saisie, détection de baisse (FR-51) | `LoggingRegularity` | pesées, repas, suspensions |

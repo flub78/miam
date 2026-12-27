@@ -3,44 +3,31 @@
 namespace App\Services;
 
 use App\Enums\TypeHistorique;
+use App\Enums\TypeMesure;
+use App\Models\BodyMeasurement;
 use App\Models\Meal;
 use App\Models\User;
 use App\Models\WeighIn;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use RuntimeException;
 
 /**
- * Export des pesées et des repas au format `pdp` (FR-63), relisible par
+ * Export de l'historique au format `pdp` (FR-63), relisible par
  * {@see ImportHistorique} sans perte ni doublon sur les colonnes du format.
  */
 final class ExportHistorique
 {
     public static function nombre(User $utilisateur, TypeHistorique $type): int
     {
-        return $type === TypeHistorique::Pesees ? self::pesees($utilisateur)->count() : self::repas($utilisateur)->count();
+        return self::lignes($utilisateur, $type)->count();
     }
 
     public static function csv(User $utilisateur, TypeHistorique $type): string
     {
-        $lignes = $type === TypeHistorique::Pesees
-            ? self::pesees($utilisateur)->get()->map(fn (WeighIn $pesee): array => [
-                $pesee->measured_on->toDateString(),
-                $pesee->weight_kg,
-                $pesee->note,
-            ])
-            : self::repas($utilisateur)->get()->map(fn (Meal $repas): array => [
-                $repas->eaten_at->toDateString(),
-                // `pdp` écrit les moments usuels en minuscules
-                in_array($repas->moment, Meal::MOMENTS, true) ? mb_strtolower($repas->moment) : $repas->moment,
-                $repas->description,
-                $repas->estimated_kcal,
-                $repas->protein_g,
-                $repas->note,
-            ]);
-
         $flux = fopen('php://temp', 'r+') ?: throw new RuntimeException('Écriture du fichier d\'export impossible.');
 
-        foreach ([$type->colonnes(), ...$lignes->all()] as $ligne) {
+        foreach ([$type->colonnes(), ...self::lignes($utilisateur, $type)->all()] as $ligne) {
             fputcsv($flux, $ligne, ',', '"', '');
         }
 
@@ -52,18 +39,81 @@ final class ExportHistorique
     }
 
     /**
+     * Lignes du fichier, de la plus ancienne à la plus récente.
+     *
+     * @return Collection<int, list<string|int|null>>
+     */
+    public static function lignes(User $utilisateur, TypeHistorique $type): Collection
+    {
+        return match ($type) {
+            TypeHistorique::Pesees => self::pesees($utilisateur)->get()->toBase()->map(self::ligne(...)),
+            TypeHistorique::Repas => Meal::query()->withoutGlobalScopes()->where('user_id', $utilisateur->id)->orderBy('eaten_at')->orderBy('id')->get()->toBase()->map(self::ligne(...)),
+            TypeHistorique::ToursDeTaille => self::mesures($utilisateur, TypeMesure::TourDeTaille),
+            TypeHistorique::MassesGrasses => self::massesGrassesDesPesees($utilisateur)
+                ->concat(self::mesures($utilisateur, TypeMesure::MasseGrasse))
+                ->sortBy(fn (array $ligne): string => (string) $ligne[0])
+                ->values(),
+        };
+    }
+
+    /**
+     * Une donnée dans les colonnes du format.
+     *
+     * @return list<string|int|null>
+     */
+    public static function ligne(WeighIn|Meal|BodyMeasurement $modele): array
+    {
+        return match (true) {
+            $modele instanceof WeighIn => [$modele->measured_on->toDateString(), $modele->weight_kg, $modele->note],
+            $modele instanceof BodyMeasurement => [$modele->measured_on->toDateString(), $modele->value, $modele->note],
+            $modele instanceof Meal => [
+                $modele->eaten_at->toDateString(),
+                // `pdp` écrit les moments usuels en minuscules
+                in_array($modele->moment, Meal::MOMENTS, true) ? mb_strtolower($modele->moment) : $modele->moment,
+                $modele->description,
+                $modele->estimated_kcal,
+                $modele->protein_g,
+                $modele->note,
+            ],
+        };
+    }
+
+    /**
+     * @return Collection<int, list<string|int|null>>
+     */
+    private static function mesures(User $utilisateur, TypeMesure $type): Collection
+    {
+        return BodyMeasurement::query()->withoutGlobalScopes()
+            ->where('user_id', $utilisateur->id)->where('kind', $type)
+            ->orderBy('measured_on')->orderBy('id')->get()->toBase()
+            ->map(self::ligne(...));
+    }
+
+    /**
+     * Masses grasses saisies avec une pesée ; la note de la pesée est déjà dans
+     * `weight.csv`.
+     *
+     * @return Collection<int, list<string|int|null>>
+     */
+    private static function massesGrassesDesPesees(User $utilisateur): Collection
+    {
+        return self::pesees($utilisateur)->whereNotNull('body_fat_pct')->get()->toBase()
+            ->map(self::ligneMasseGrasse(...));
+    }
+
+    /**
+     * @return list<string|int|null>
+     */
+    private static function ligneMasseGrasse(WeighIn $pesee): array
+    {
+        return [$pesee->measured_on->toDateString(), $pesee->body_fat_pct, null];
+    }
+
+    /**
      * @return Builder<WeighIn>
      */
     private static function pesees(User $utilisateur): Builder
     {
         return WeighIn::query()->withoutGlobalScopes()->where('user_id', $utilisateur->id)->orderBy('measured_on')->orderBy('id');
-    }
-
-    /**
-     * @return Builder<Meal>
-     */
-    private static function repas(User $utilisateur): Builder
-    {
-        return Meal::query()->withoutGlobalScopes()->where('user_id', $utilisateur->id)->orderBy('eaten_at')->orderBy('id');
     }
 }

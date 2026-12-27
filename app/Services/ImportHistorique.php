@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\TypeHistorique;
 use App\Exceptions\FichierRefuse;
 use App\Exceptions\LigneRefusee;
+use App\Models\BodyMeasurement;
 use App\Models\ImportBatch;
 use App\Models\Meal;
 use App\Models\ReferenceFood;
@@ -65,7 +66,10 @@ final class ImportHistorique
     private static function reconnaitre(array $entetes): TypeHistorique
     {
         $type = TypeHistorique::depuisEntetes($entetes);
-        $attendus = 'La première ligne doit être « '.implode(',', TypeHistorique::Pesees->colonnes()).' » pour des pesées ou « '.implode(',', TypeHistorique::Repas->colonnes()).' » pour des repas.';
+        $attendus = 'La première ligne doit être '.implode(' ; ', array_map(
+            fn (TypeHistorique $possible): string => '« '.implode(',', $possible->colonnes()).' » ('.mb_strtolower($possible->libelle()).')',
+            TypeHistorique::cases(),
+        )).'.';
 
         if ($type === null) {
             throw new FichierRefuse('Colonnes non reconnues. '.$attendus);
@@ -111,7 +115,7 @@ final class ImportHistorique
                 continue;
             }
 
-            $cle = self::cle($modele);
+            $cle = self::cle(ExportHistorique::ligne($modele));
 
             if (($presentes[$cle] ?? 0) > 0) {
                 $presentes[$cle]--;
@@ -138,30 +142,25 @@ final class ImportHistorique
     }
 
     /**
-     * Données déjà enregistrées : clé naturelle => nombre d'occurrences.
+     * Données déjà enregistrées, telles que l'export les écrit : clé naturelle =>
+     * nombre d'occurrences.
      *
      * @return array<string, int>
      */
     private function presentes(User $utilisateur, TypeHistorique $type): array
     {
-        $requete = $type === TypeHistorique::Pesees ? WeighIn::query() : Meal::query();
-
-        return $requete->withoutGlobalScopes()->where('user_id', $utilisateur->id)->get()
-            ->countBy(fn (WeighIn|Meal $modele): string => self::cle($modele))
-            ->all();
+        return ExportHistorique::lignes($utilisateur, $type)->countBy(self::cle(...))->all();
     }
 
     /**
      * Clé naturelle d'une donnée (FR-58) : les seules colonnes du format, aux
      * majuscules et aux espaces près.
+     *
+     * @param  list<string|int|null>  $ligne
      */
-    private static function cle(WeighIn|Meal $modele): string
+    private static function cle(array $ligne): string
     {
-        $valeurs = $modele instanceof WeighIn
-            ? [$modele->measured_on->toDateString(), $modele->weight_kg, $modele->note]
-            : [$modele->eaten_at->toDateString(), $modele->moment, $modele->description, $modele->estimated_kcal, $modele->protein_g, $modele->note];
-
-        return implode("\x1F", array_map(fn (mixed $valeur): string => ReferenceFood::normaliser((string) $valeur), $valeurs));
+        return implode("\x1F", array_map(fn (string|int|null $valeur): string => ReferenceFood::normaliser((string) $valeur), $ligne));
     }
 
     /**
@@ -188,7 +187,7 @@ final class ImportHistorique
     /**
      * @param  array<string, string>  $valeurs
      */
-    private function modele(TypeHistorique $type, array $valeurs): WeighIn|Meal
+    private function modele(TypeHistorique $type, array $valeurs): WeighIn|Meal|BodyMeasurement
     {
         $this->arrondi = false;
         $date = $this->date($valeurs['date']);
@@ -197,6 +196,19 @@ final class ImportHistorique
             return new WeighIn([
                 'measured_on' => $date->toDateString(),
                 'weight_kg' => $this->nombre($valeurs['weight_kg'], 'poids (weight_kg)', 20, 400, 1),
+                'note' => $this->texte($valeurs['notes'] ?? '', 'note (notes)', 500),
+            ]);
+        }
+
+        $mesure = $type->mesure();
+
+        if ($mesure !== null) {
+            $colonne = $type->colonnes()[1];
+
+            return new BodyMeasurement([
+                'kind' => $mesure,
+                'measured_on' => $date->toDateString(),
+                'value' => $this->nombre($valeurs[$colonne], mb_strtolower($mesure->libelle())." ({$colonne})", $mesure->minimum(), $mesure->maximum(), 1),
                 'note' => $this->texte($valeurs['notes'] ?? '', 'note (notes)', 500),
             ]);
         }

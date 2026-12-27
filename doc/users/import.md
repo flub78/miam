@@ -2,11 +2,13 @@
 
 Menu **Mon profil → Import et export**. Vous n'agissez que sur vos propres données.
 
-## Importer des pesées ou des repas
+## Importer un fichier
 
 1. Préparez un fichier CSV dont la première ligne est exactement :
    - pesées (`weight.csv`) : `date,weight_kg,notes`
    - repas (`food.csv`) : `date,meal,description,calories_est,protein_g,notes`
+   - tours de taille (`waist.csv`) : `date,waist_cm,notes`
+   - masses grasses (`bodyfat.csv`) : `date,bodyfat_pct,notes`
 2. Déposez-le (2 Mo et 10 000 lignes au plus), puis **Importer**. Miam reconnaît le type
    à la première ligne ; importez un fichier à la fois.
 3. Lisez le rapport : lignes importées, déjà présentes, rejetées.
@@ -25,8 +27,8 @@ date,meal,description,calories_est,protein_g,notes
 - `description`, `protein_g` et `notes` peuvent rester vides ;
 - le fichier ne donne pas l'heure des repas : Miam prend l'heure usuelle du moment
   (déjeuner à 12 h 30…) ou celle écrite dans le moment (« collation 17h00 ») ;
-- Miam garde une décimale pour les poids et les protéines, aucune pour les calories. Le
-  rapport signale les valeurs arrondies.
+- Miam garde une décimale pour les poids, les protéines et les mensurations, aucune pour
+  les calories. Le rapport signale les valeurs arrondies.
 
 ## Corriger les lignes rejetées
 
@@ -42,9 +44,10 @@ Si le fichier entier est refusé (colonnes non reconnues, par exemple), rien n'e
 
 ## Exporter ses données
 
-**Exporter les pesées** ou **Exporter les repas** télécharge un fichier au même format, que
-Miam sait réimporter.
+Un bouton par type de données (pesées, repas, tours de taille, masses grasses) télécharge un
+fichier au même format, que Miam sait réimporter. Les masses grasses saisies avec une pesée
+sont dans `bodyfat.csv`.
 
 Ce format ne contient pas tout : l'heure et le contexte des repas, le détail des aliments,
-les photos et les masses grasse et musculaire n'y figurent pas. Ce n'est pas une sauvegarde
+les photos et la masse musculaire n'y figurent pas. Ce n'est pas une sauvegarde
 complète de votre compte.

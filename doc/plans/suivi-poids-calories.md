@@ -528,7 +528,7 @@ CU-6 (croisement bilan / contexte).
       - [x] export `weight.csv` et `food.csv` (FR-63) ;
       - [x] page Filament « Import et export » : dépôt du fichier, rapport du dernier
             import (totaux + lignes rejetées), téléchargement des exports.
-      - Non repris : `bodyfat.csv` et `waist.csv` de `pdp`.
+      - `bodyfat.csv` et `waist.csv` de `pdp` : repris au lot 6.
 
 **Tests.**
 - [x] Unitaire `LoggingRegularity` : comptes sur 7 jours, détection de baisse,
@@ -547,6 +547,25 @@ CU-6 (croisement bilan / contexte).
 - [x] `doc/users/journal.md` — tenir le journal de suivi, lire la régularité.
 - [x] `doc/users/import.md` — importer un historique, corriger les rejets, exporter.
 
+### Lot 6 — Mensurations
+
+**Couvre.** FR-65, FR-66, extension de FR-56 et FR-63.
+
+- [x] Migration `body_measurements` (`user_id`, `kind`, `measured_on`, `value`, `note`) +
+      `auditColumns()` ; modèle, politique et fabrique.
+- [x] *Resource* Filament « Mensurations » : saisie, correction, suppression.
+- [x] Courbe du rapport tour de taille / taille, sur l'écran et le tableau de bord.
+- [x] Import et export de `waist.csv` et `bodyfat.csv`.
+- [x] Tours de taille dans les données de démonstration.
+
+**Tests.**
+- [x] Feature : saisie, bornes selon la mesure, correction, suppression, isolation ; courbe
+      (rapport, repère, suspension, données manquantes) ; import, rejets, réimport sans
+      doublon et export des deux fichiers.
+
+**Documentation utilisateur.**
+- [x] `doc/users/mensurations.md`, `doc/users/import.md`.
+
 ---
 
 ## 3. Suivi des lots
@@ -559,3 +578,4 @@ CU-6 (croisement bilan / contexte).
 | 3 | Journal alimentaire + table de référence (manuel) | Stockage image (léger) ; ligne de repère sur barres (`laraskel-charts`) | **Fait** (2026-12-04) |
 | 4 | Assistant : estimation, coaching, menus | Brique `laraskel-llm` | **Fait** |
 | 5 | Bilan, journal, régularité, import et export | Signalement connexion (léger) | **Fait** (2026-12-26) |
+| 6 | Mensurations : tour de taille, masse grasse, import et export | — | **Fait** (2026-12-27) |

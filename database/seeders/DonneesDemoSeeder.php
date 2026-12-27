@@ -4,6 +4,8 @@ namespace Database\Seeders;
 
 use App\Enums\ActivityLevel;
 use App\Enums\Sex;
+use App\Enums\TypeMesure;
+use App\Models\BodyMeasurement;
 use App\Models\Goal;
 use App\Models\JournalEntry;
 use App\Models\Meal;
@@ -127,6 +129,11 @@ class DonneesDemoSeeder extends Seeder
 
             $poids = $this->creerPesees($utilisateur, $debut, $aujourdhui, $vacances);
 
+            // un tour de taille toutes les trois semaines
+            foreach ([84 => 101.0, 63 => 100.0, 42 => 100.5, 21 => 98.5, 0 => 97.0] as $joursAvant => $tourDeTaille) {
+                $this->creer($utilisateur, new BodyMeasurement(['kind' => TypeMesure::TourDeTaille, 'measured_on' => $aujourdhui->subDays($joursAvant)->toDateString(), 'value' => $tourDeTaille]));
+            }
+
             $this->creerObjectif($utilisateur, $profil, $debut, self::POIDS_DE_DEPART, 0.5);
             $reajustement = $aujourdhui->subDays(30);
             $this->creerObjectif($utilisateur, $profil, $reajustement, $poids[$reajustement->toDateString()] ?? self::POIDS_DE_DEPART, 0.75);
@@ -145,7 +152,7 @@ class DonneesDemoSeeder extends Seeder
      */
     private function effacer(User $utilisateur): void
     {
-        foreach ([JournalEntry::class, Review::class, TrackingSettings::class, Meal::class, WeighIn::class, Goal::class, SuspensionPeriod::class, Profile::class] as $modele) {
+        foreach ([JournalEntry::class, Review::class, TrackingSettings::class, Meal::class, WeighIn::class, BodyMeasurement::class, Goal::class, SuspensionPeriod::class, Profile::class] as $modele) {
             $modele::query()->withoutGlobalScope('utilisateur_courant')->where('user_id', $utilisateur->id)->delete();
         }
 

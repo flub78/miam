@@ -19,8 +19,14 @@ trait JoursSuivis
      */
     protected function joursAffiches(WeightTrend $tendance, ?Periode $periode): array
     {
-        $premier = $tendance->premierJour();
+        return $this->joursDepuis($tendance->premierJour(), $periode);
+    }
 
+    /**
+     * @return list<CarbonImmutable>
+     */
+    protected function joursDepuis(?CarbonImmutable $premier, ?Periode $periode): array
+    {
         if ($premier === null) {
             return [];
         }

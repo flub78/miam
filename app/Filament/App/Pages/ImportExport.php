@@ -67,8 +67,8 @@ class ImportExport extends Page
                     ->maxSize(2048)
                     ->storeFiles(false)
                     ->required()
-                    ->validationMessages(['required' => 'Choisissez le fichier weight.csv ou food.csv à importer.'])
-                    ->helperText('weight.csv (pesées) ou food.csv (repas), un fichier à la fois, 2 Mo au plus. Miam reconnaît le type à la première ligne.'),
+                    ->validationMessages(['required' => 'Choisissez le fichier à importer : weight.csv, food.csv, waist.csv ou bodyfat.csv.'])
+                    ->helperText('weight.csv (pesées), food.csv (repas), waist.csv (tours de taille) ou bodyfat.csv (masses grasses), un fichier à la fois, 2 Mo au plus. Miam reconnaît le type à la première ligne.'),
             ]);
     }
 
@@ -108,6 +108,16 @@ class ImportExport extends Page
     public function exporterRepasAction(): Action
     {
         return $this->actionExporter('exporterRepas', TypeHistorique::Repas);
+    }
+
+    public function exporterToursDeTailleAction(): Action
+    {
+        return $this->actionExporter('exporterToursDeTaille', TypeHistorique::ToursDeTaille);
+    }
+
+    public function exporterMassesGrassesAction(): Action
+    {
+        return $this->actionExporter('exporterMassesGrasses', TypeHistorique::MassesGrasses);
     }
 
     private function actionExporter(string $nom, TypeHistorique $type): Action
