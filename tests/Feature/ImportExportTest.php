@@ -54,13 +54,14 @@ class ImportExportTest extends TestCase
         $csv = self::REPAS."2026-08-31,déjeuner,\"poulet, riz\",650,42.5,maison\n,dîner,soupe,200,,\n";
 
         Livewire::test(ImportExport::class)
-            ->fillForm(['fichier' => UploadedFile::fake()->createWithContent('food.csv', $csv)])
-            ->call('importer')
+            ->set('data.fichier', UploadedFile::fake()->createWithContent('food.csv', $csv))
             ->assertHasNoFormErrors()
             ->assertNotified('Import terminé, des lignes sont à corriger')
             ->assertSee('Ligne 3')
             ->assertSee('Date manquante')
-            ->assertSee(',dîner,soupe,200,,');
+            ->assertSee(',dîner,soupe,200,,')
+            ->assertSet('data.fichier', [])
+            ->assertSet('depots', 1);
 
         $repas = Meal::sole();
         $this->assertSame($this->utilisateur->id, $repas->user_id);
@@ -72,13 +73,19 @@ class ImportExportTest extends TestCase
     public function test_un_fichier_non_reconnu_est_refuse_sans_rien_importer(): void
     {
         Livewire::test(ImportExport::class)
-            ->fillForm(['fichier' => UploadedFile::fake()->createWithContent('pas.csv', "date,pas\n2026-08-31,9500\n")])
-            ->call('importer')
+            ->set('data.fichier', UploadedFile::fake()->createWithContent('pas.csv', "date,pas\n2026-08-31,9500\n"))
             ->assertNotified('Fichier refusé, rien n\'a été importé');
 
         $this->assertSame(0, ImportBatch::count());
+    }
 
-        Livewire::test(ImportExport::class)->call('importer')->assertHasFormErrors(['fichier' => 'required']);
+    public function test_un_fichier_qui_n_est_pas_un_csv_est_signale_des_son_depot(): void
+    {
+        Livewire::test(ImportExport::class)
+            ->set('data.fichier', UploadedFile::fake()->image('photo.png'))
+            ->assertHasFormErrors(['fichier']);
+
+        $this->assertSame(0, ImportBatch::count());
     }
 
     public function test_une_colonne_inconnue_est_signalee_plutot_que_perdue(): void

@@ -9,8 +9,8 @@ Menu **Mon profil → Import et export**. Vous n'agissez que sur vos propres don
    - repas (`food.csv`) : `date,meal,description,calories_est,protein_g,notes`
    - tours de taille (`waist.csv`) : `date,waist_cm,notes`
    - masses grasses (`bodyfat.csv`) : `date,bodyfat_pct,notes`
-2. Déposez-le (2 Mo et 10 000 lignes au plus), puis **Importer**. Miam reconnaît le type
-   à la première ligne ; importez un fichier à la fois.
+2. Déposez-le (2 Mo et 10 000 lignes au plus) : l'import démarre aussitôt. Miam reconnaît le
+   type à la première ligne ; importez un fichier à la fois.
 3. Lisez le rapport : lignes importées, déjà présentes, rejetées.
 
 Exemple de repas :

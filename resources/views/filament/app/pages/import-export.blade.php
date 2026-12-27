@@ -1,18 +1,14 @@
 <x-filament-panels::page>
     <x-filament::section heading="Importer un historique" description="Ajoute à votre compte les pesées, les repas, les tours de taille ou les masses grasses d'un fichier. Une ligne déjà présente n'est pas ajoutée une seconde fois : vous pouvez corriger un fichier et le réimporter.">
-        <form wire:submit="importer" class="grid gap-y-4">
-            {{ $this->form }}
-
-            <div class="flex flex-wrap items-center gap-3">
-                <x-filament::button type="submit" icon="heroicon-o-arrow-up-tray" wire:target="importer">
-                    Importer
-                </x-filament::button>
-
-                <p role="status" class="text-sm text-gray-600 dark:text-gray-400">
-                    <span wire:loading wire:target="importer" class="animate-pulse">Import en cours…</span>
-                </p>
+        <div class="grid gap-y-4">
+            <div wire:key="depot-{{ $depots }}">
+                {{ $this->form }}
             </div>
-        </form>
+
+            <p role="status" class="text-sm text-gray-600 dark:text-gray-400">
+                <span wire:loading wire:target="_finishUpload" class="animate-pulse">Import en cours…</span>
+            </p>
+        </div>
     </x-filament::section>
 
     @if ($rapport)
