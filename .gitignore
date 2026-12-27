@@ -36,3 +36,6 @@ Thumbs.db
 
 # Déploiement : contient des secrets
 /deploy.*.env
+# copies temporaires de vi, avec les mêmes secrets
+/.deploy.*.env.sw?
+/deploy.*.env~
