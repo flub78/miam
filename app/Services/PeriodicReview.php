@@ -7,6 +7,7 @@ use App\Enums\Sex;
 use App\Models\Goal;
 use App\Models\Meal;
 use App\Models\Profile;
+use App\Models\ReferenceFood;
 use App\Models\Review;
 use App\Models\SuspensionPeriod;
 use App\Models\WeighIn;
@@ -74,7 +75,7 @@ final class PeriodicReview
     /**
      * Protéines moyennes des jours complets de la période (FR-68).
      *
-     * @var array{moyenne: ?int, complets: int, incomplets: int}
+     * @var array{moyenne: ?int, complets: int, estimes: int, incomplets: int}
      */
     public readonly array $proteines;
 
@@ -91,6 +92,7 @@ final class PeriodicReview
         int $intervalle,
         CarbonInterface $aujourdhui,
         private readonly ?Sex $sexe,
+        ?ProteinEstimator $estimateur = null,
     ) {
         $this->fin = CarbonImmutable::parse($aujourdhui->toDateString());
         $depart = CarbonImmutable::parse(($dernierBilan ?? $this->fin->subDays($intervalle))->toDateString());
@@ -100,7 +102,7 @@ final class PeriodicReview
         $this->peseesSuffisantes = $this->verifierLesPesees();
         $this->pente = $this->peseesSuffisantes ? $tendance->pente($this->debut, $this->fin) : null;
         $this->consommationMoyenne = $this->calculerLaConsommation();
-        $this->proteines = (new ProteinIntake($repas->reject(fn (Meal $unRepas): bool => $tendance->estSuspendu($unRepas->eaten_at)), new Collection))
+        $this->proteines = (new ProteinIntake($repas->reject(fn (Meal $unRepas): bool => $unRepas->eaten_at->lt($this->debut) || $tendance->estSuspendu($unRepas->eaten_at)), new Collection, $estimateur))
             ->moyenne($this->debut, $this->fin->subDay());
         $this->maintenanceObservee = $this->calculerLaMaintenance();
     }
@@ -115,11 +117,12 @@ final class PeriodicReview
         return $objectif === null ? null : new self(
             $objectif,
             new WeightTrend(WeighIn::query()->get(), SuspensionPeriod::query()->get()),
-            Meal::query()->get(['id', 'user_id', 'eaten_at', 'estimated_kcal', 'protein_g', 'context_tag'])->toBase(),
+            Meal::query()->get([...ProteinIntake::COLONNES, 'context_tag'])->toBase(),
             Review::dernier()?->reviewed_on,
             $intervalle,
             $aujourdhui,
             Profile::query()->first()?->sex,
+            new ProteinEstimator(ReferenceFood::query()->get()),
         );
     }
 
@@ -219,12 +222,13 @@ final class PeriodicReview
         }
 
         if ($this->proteines['moyenne'] === null || $this->proteines['complets'] < ProteinIntake::JOURS_POUR_JUGER) {
-            $constats[] = 'Protéines : trop peu de jours où tous les repas ont leurs protéines notées pour conclure ('.$this->proteines['complets'].').';
+            $constats[] = 'Protéines : trop peu de jours où les protéines de tous les repas sont notées ou estimables pour conclure ('.$this->proteines['complets'].').';
 
             return $constats;
         }
 
-        $constats[] = 'Protéines : '.Nombre::entier($this->proteines['moyenne']).' g par jour en moyenne sur '.$this->proteines['complets'].' jours complets, '
+        $constats[] = 'Protéines : '.Nombre::entier($this->proteines['moyenne']).' g par jour en moyenne sur '.$this->proteines['complets'].' jours complets'
+            .($this->proteines['estimes'] === 0 ? '' : ' (dont '.$this->proteines['estimes'].' avec des protéines estimées)').', '
             .match (NiveauObjectif::proteines($this->proteines['moyenne'], $cible, $minimum)) {
                 NiveauObjectif::HorsLimite => 'sous votre minimum de '.Nombre::entier((int) $minimum).' g.',
                 NiveauObjectif::Acceptable => ($minimum === null ? '' : 'au-dessus du minimum de '.Nombre::entier($minimum).' g, ').'sous les '.Nombre::entier((int) $cible).' g visés.',

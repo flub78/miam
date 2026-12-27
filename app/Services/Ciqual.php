@@ -153,6 +153,41 @@ final class Ciqual
     }
 
     /**
+     * Aliment le plus proche d'un libellé en texte libre, pour un ordre de
+     * grandeur : à la différence de {@see self::correspondance()}, aucune valeur
+     * connue ne le confirme. Son nom commence par le même mot et contient tous
+     * les mots significatifs du libellé ; `null` sinon.
+     *
+     * @return ?Aliment
+     */
+    public static function plusProche(string $libelle): ?array
+    {
+        $mots = self::mots($libelle);
+        $significatifs = array_values(array_diff($mots, self::PRECISIONS));
+
+        if ($significatifs === []) {
+            return null;
+        }
+
+        $meilleur = null;
+        $moindreEcart = INF;
+
+        foreach (self::aliments() as $aliment) {
+            if ((array_values(array_diff($aliment['tete'], self::PRECISIONS))[0] ?? null) !== $significatifs[0] || array_diff($significatifs, $aliment['mots']) !== []) {
+                continue;
+            }
+
+            $ecart = self::ecart($mots, $aliment) + 12 * count(self::transformationsNonNommees($mots, $aliment['mots']));
+
+            if ($ecart < $moindreEcart) {
+                [$meilleur, $moindreEcart] = [$aliment, $ecart];
+            }
+        }
+
+        return $meilleur === null ? null : self::sansIndex($meilleur);
+    }
+
+    /**
      * Nom à enregistrer, borné à la longueur admise pour un aliment. Un nom coupé
      * garde son code Ciqual, sans quoi deux aliments pourraient se confondre.
      *
@@ -281,7 +316,7 @@ final class Ciqual
      *
      * @return list<string>
      */
-    private static function mots(string $texte): array
+    public static function mots(string $texte): array
     {
         $mots = array_diff(preg_split('/[^\p{L}]+/u', mb_strtolower($texte), flags: PREG_SPLIT_NO_EMPTY) ?: [], self::MOTS_VIDES);
 

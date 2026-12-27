@@ -144,7 +144,7 @@ matérialisée.
 | Masse grasse et ses zones (FR-66) | `Mensurations`, `CourbeMasseGrasse`, `ZoneMasseGrasse` | mensurations, pesées, sexe, âge |
 | Budget calorique initial : Mifflin-St Jeor × facteur d'activité − déficit (FR-6, FR-7) | `CalorieBudget` | profil, rythme visé |
 | Budget restant du jour (FR-17), budget hebdomadaire (FR-31) | `DailyBalance` | objectif courant, repas de la période |
-| Protéines du jour et moyenne des jours complets (FR-68) | `ProteinIntake` | repas, suspensions |
+| Protéines du jour et moyenne des jours complets (FR-68) | `ProteinIntake`, `ProteinEstimator` | repas, suspensions, tables d'aliments |
 | Position d'une moyenne entre valeur visée et limite (FR-67, FR-68) | `NiveauObjectif` | objectif de l'utilisateur |
 | Régularité de saisie, détection de baisse (FR-51) | `LoggingRegularity` | pesées, repas, suspensions |
 | Pente réelle et visée, ajustement, maintenance observée (FR-38 à FR-40) | `PeriodicReview` | objectif, pesées, repas, suspensions |
@@ -223,6 +223,18 @@ Choix retenus au Lot 7 (objectifs à deux niveaux) :
   n'est retenu. Nouvelle édition : télécharger les XML `alim` et `compo`, puis
   `php artisan miam:extraire-ciqual <dossier>`. Écartés : une table en base (données fixes, versionnées avec le code) ;
   copier Ciqual dans chaque compte (3 300 lignes par personne) ; envoyer la liste au modèle (coût).
+- **Protéines estimées (FR-72)** : `ProteinEstimator` lit les lignes du repas, sinon sa description
+  (« riz blanc (~150g), poire (1) »), et cherche chaque aliment dans la table de l'utilisateur
+  puis dans Ciqual. Les calories notées servent de garde-fou : estimation réduite si les aliments
+  reconnus les dépassent, refusée s'ils en couvrent moins de la moitié ; le reste compte pour
+  0,04 g/kcal. Contrôle sur 398 repas aux protéines notées : 354 estimés, erreur médiane de 1 g
+  (optimiste : beaucoup de ces notes viennent de la même table). Écartés : enregistrer
+  l'estimation (figée, elle ne suivrait pas les corrections de la table et passerait pour une
+  saisie) ; l'assistant (coût, délai, réponse variable) ; tout estimer d'après les seules calories.
+- **Protéines proposées à la saisie** : même recherche, source affichée. Les calories exigent le nom
+  exact : une approximation fausserait le budget. Une proposition approchante n'est pas apprise ;
+  elle se reconnaît à sa valeur, recalculée à l'enregistrement. Écarté : une colonne « estimé »
+  sur les lignes (un schéma de plus pour ce seul usage).
 - **Conseil** : l'assistant propose dans l'écran des objectifs, l'utilisateur reprend. Écarté :
   remplir directement le formulaire (écraserait sa saisie).
 

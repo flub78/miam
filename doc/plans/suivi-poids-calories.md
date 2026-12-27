@@ -582,11 +582,13 @@ CU-6 (croisement bilan / contexte).
       sur les lignes d'un repas et dans l'estimation de l'assistant (FR-70).
 - [x] Table officielle Ciqual 2025 (FR-71) : recherche dans un repas et dans la table de
       référence, estimation de l'assistant, protéines initiales remplacées si la correspondance est sûre.
+- [x] Protéines estimées des repas enregistrés sans elles (FR-72, `ProteinEstimator`) : encart,
+      bilan et contexte de l'assistant ; proposées à la saisie d'un aliment, recalculées avec la quantité.
 - [ ] _(ultérieur)_ Produits de marque par code-barres (Open Food Facts).
 
 **Tests.**
 - [x] Feature : saisie et cohérence, conseil (reprise, refus, assistant absent), couleurs et
-      moyennes, jours incomplets, bilan, menus ; sans objectif souple, rien ne change.
+      moyennes, jours incomplets, protéines estimées, bilan, menus ; sans objectif souple, rien ne change.
 
 **Documentation utilisateur.**
 - [x] `doc/users/objectifs.md`, `repas.md`, `repas-photo.md`, `table-reference.md`, `bilan.md`, `menus.md`.

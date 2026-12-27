@@ -15,8 +15,8 @@ Menu **Alimentation → Repas → Nouveau repas** :
 - **Calories du repas** : votre estimation globale, ou la somme des aliments si vous
   les détaillez ;
 - **Protéines du repas** (facultatif) : en grammes, votre estimation ou la somme des aliments
-  si vous les détaillez. À noter à chaque repas si vous
-  suivez un objectif de protéines : un jour incomplet ne compte pas dans la moyenne.
+  si vous les détaillez. Sans elles, Miam les
+  [estime](#si-les-protéines-dun-repas-manquent) quand il le peut.
 
 Le formulaire affiche le **budget restant ce jour-là** et ce qu'il restera après ce
 repas (ou le dépassement) : de quoi décider de retirer ou d'ajouter un aliment avant
@@ -28,7 +28,11 @@ Facultatif. Dans **Aliments → Ajouter un aliment**, pour chaque aliment : son 
 quantité, l'unité (g, ml, pièce, portion), les calories et les protéines.
 
 - Un aliment de votre [table de référence](table-reference.md) est proposé pendant la
-  saisie : avec une quantité, ses calories et ses protéines sont calculées pour vous ;
+  saisie : avec une quantité, ses calories et ses protéines sont calculées pour vous, et
+  recalculées si vous changez la quantité. Une valeur que vous tapez n'est jamais remplacée ;
+- si le nom n'est pas dans votre table, les protéines viennent de l'aliment au nom le plus proche,
+  dans votre table puis dans la table officielle. Il est indiqué sous le champ : corrigez s'il ne
+  convient pas. Les calories, elles, restent à saisir ;
 - pour un autre aliment, **Ajouter depuis la table officielle** : cherchez-le, indiquez la
   quantité en grammes, et Miam remplit la ligne ;
 - le total du repas suit la somme des aliments et ne se modifie plus à la main :
@@ -40,6 +44,17 @@ quantité, l'unité (g, ml, pièce, portion), les calories et les protéines.
 
 Pour faire estimer le repas par l'assistant à partir d'une photo ou d'une description,
 voir [Repas par photo](repas-photo.md).
+
+## Si les protéines d'un repas manquent
+
+Miam les estime d'après les aliments du repas ou, s'il n'est pas détaillé, d'après sa description,
+avec votre [table de référence](table-reference.md) puis la table officielle. L'encart
+**Protéines** et le bilan disent alors qu'une part est estimée. Le repas lui-même n'est pas modifié,
+et une valeur que vous notez prime toujours.
+
+Pour une bonne estimation, écrivez les quantités et séparez les aliments par des virgules :
+« pain complet 60g, beurre 10g, œufs au plat (2) ». Sans quantités, ou si trop peu d'aliments sont
+reconnus, le repas reste sans protéines et son jour ne compte pas dans la moyenne : corrigez le repas.
 
 ## Ajouter ou retirer une photo
 
@@ -77,7 +92,7 @@ Sur le **Tableau de bord** seulement :
 - **Aujourd'hui** : l'anneau se remplit avec vos repas ; au centre, ce qu'il reste ou le
   dépassement. Un trait marque vos calories visées ;
 - **Protéines**, si vous avez un objectif : le total du jour et la moyenne des 7 derniers jours
-  terminés, avec la mention « Objectif atteint » ou « Sous votre minimum » ;
+  terminés, avec la mention « Objectif atteint » ou « Sous votre minimum », et ce qui est estimé ;
 - **Calories de la semaine** : une ligne par jour depuis lundi, découpée par moment de repas.
 
 La liste des repas est groupée par jour, le plus récent en premier, avec le total du

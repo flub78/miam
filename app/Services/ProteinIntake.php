@@ -3,17 +3,20 @@
 namespace App\Services;
 
 use App\Models\Meal;
+use App\Models\ReferenceFood;
 use App\Models\SuspensionPeriod;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 
 /**
  * Protéines consommées (FR-68) : total d'un jour et moyenne d'une période.
  *
- * Seule la moyenne se compare à l'objectif. Un jour dont un repas n'a pas ses
- * protéines est « incomplet » : il est exclu de la moyenne, qu'il baisserait à
- * tort, et compté à part. Les jours de suspension sont ignorés (FR-61).
+ * Seule la moyenne se compare à l'objectif. Les protéines d'un repas enregistré
+ * sans elles sont estimées d'après ses aliments ({@see ProteinEstimator}, FR-72)
+ * et comptées à part. Un jour dont un repas ne peut pas l'être est « incomplet » :
+ * il est exclu de la moyenne, qu'il baisserait à tort. Les jours de suspension sont ignorés (FR-61).
  */
 final class ProteinIntake
 {
@@ -28,23 +31,39 @@ final class ProteinIntake
     public const JOURS_POUR_JUGER = 4;
 
     /**
-     * @var array<string, array{total: float, incomplets: int}> date Y-m-d => protéines et repas sans protéines
+     * Colonnes d'un repas nécessaires au calcul.
+     */
+    public const COLONNES = ['id', 'user_id', 'eaten_at', 'description', 'estimated_kcal', 'protein_g'];
+
+    /**
+     * @var array<string, array{total: float, estimes: int, incomplets: int}> date Y-m-d => protéines, repas estimés et repas sans protéines
      */
     private array $parJour;
 
     /**
      * @param  Collection<int, Meal>  $repas
      * @param  Collection<int, SuspensionPeriod>  $suspensions
+     * @param  ?ProteinEstimator  $estimateur  sans lui, un repas sans protéines n'est pas estimé
      */
-    public function __construct(Collection $repas, Collection $suspensions)
+    public function __construct(Collection $repas, Collection $suspensions, ?ProteinEstimator $estimateur = null)
     {
+        if ($estimateur !== null) {
+            (new EloquentCollection($repas->whereNull('protein_g')))->loadMissing('items');
+        }
+
         $this->parJour = $repas
             ->reject(fn (Meal $unRepas): bool => $suspensions->contains(fn (SuspensionPeriod $suspension): bool => $suspension->couvre($unRepas->eaten_at)))
             ->groupBy(fn (Meal $unRepas): string => $unRepas->eaten_at->toDateString())
-            ->map(fn (Collection $duJour): array => [
-                'total' => (float) $duJour->sum(fn (Meal $unRepas): float => (float) $unRepas->protein_g),
-                'incomplets' => $duJour->whereNull('protein_g')->count(),
-            ])
+            ->map(function (Collection $duJour) use ($estimateur): array {
+                $sansProteines = $duJour->whereNull('protein_g');
+                $estimations = $sansProteines->map(fn (Meal $unRepas): ?float => $estimateur?->estimer($unRepas))->whereNotNull();
+
+                return [
+                    'total' => (float) $duJour->sum(fn (Meal $unRepas): float => (float) $unRepas->protein_g) + (float) $estimations->sum(),
+                    'estimes' => $estimations->count(),
+                    'incomplets' => $sansProteines->count() - $estimations->count(),
+                ];
+            })
             ->all();
     }
 
@@ -58,23 +77,25 @@ final class ProteinIntake
         return new self(
             Meal::query()
                 ->whereBetween('eaten_at', [$jour->subDays(self::JOURS_MOYENNE), $jour->endOfDay()])
-                ->get(['id', 'user_id', 'eaten_at', 'protein_g']),
+                ->get(self::COLONNES),
             SuspensionPeriod::query()->get(),
+            new ProteinEstimator(ReferenceFood::query()->get()),
         );
     }
 
     /**
-     * @return array{total: float, incomplets: int} protéines du jour, et nombre de repas sans protéines
+     * @return array{total: float, estimes: int, incomplets: int} protéines du jour, nombre de repas estimés et de repas sans protéines
      */
     public function duJour(CarbonInterface $jour): array
     {
-        return $this->parJour[$jour->toDateString()] ?? ['total' => 0.0, 'incomplets' => 0];
+        return $this->parJour[$jour->toDateString()] ?? ['total' => 0.0, 'estimes' => 0, 'incomplets' => 0];
     }
 
     /**
-     * Moyenne des jours complets, du premier au dernier jour inclus.
+     * Moyenne des jours complets, du premier au dernier jour inclus ; `estimes`
+     * compte ceux dont un repas au moins est estimé.
      *
-     * @return array{moyenne: ?int, complets: int, incomplets: int} `moyenne` est `null` sans jour complet
+     * @return array{moyenne: ?int, complets: int, estimes: int, incomplets: int} `moyenne` est `null` sans jour complet
      */
     public function moyenne(CarbonInterface $premier, CarbonInterface $dernier): array
     {
@@ -88,6 +109,7 @@ final class ProteinIntake
         return [
             'moyenne' => $complets === [] ? null : (int) round(array_sum(array_column($complets, 'total')) / count($complets)),
             'complets' => count($complets),
+            'estimes' => count(array_filter($complets, fn (array $jour): bool => $jour['estimes'] > 0)),
             'incomplets' => count($jours) - count($complets),
         ];
     }
@@ -95,7 +117,7 @@ final class ProteinIntake
     /**
      * Moyenne des {@see self::JOURS_MOYENNE} derniers jours terminés.
      *
-     * @return array{moyenne: ?int, complets: int, incomplets: int}
+     * @return array{moyenne: ?int, complets: int, estimes: int, incomplets: int}
      */
     public function moyenneRecente(CarbonInterface $aujourdhui): array
     {

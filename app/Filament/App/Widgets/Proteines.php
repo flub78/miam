@@ -54,9 +54,10 @@ class Proteines extends StatsOverviewWidget
 
         return [
             Stat::make('Aujourd\'hui', Nombre::entier((int) round($duJour['total'])).' g')
-                ->description($duJour['incomplets'] === 0
-                    ? 'Seule la moyenne se compare à l\'objectif.'
-                    : sprintf('%d repas sans protéines notées', $duJour['incomplets'])),
+                ->description(implode(' ', array_filter([
+                    $duJour['estimes'] === 0 ? null : sprintf('Dont %d repas estimé(s) d\'après les aliments.', $duJour['estimes']),
+                    $duJour['incomplets'] === 0 ? null : sprintf('%d repas sans protéines, non estimable(s).', $duJour['incomplets']),
+                ])) ?: 'Seule la moyenne se compare à l\'objectif.'),
             Stat::make(sprintf('Moyenne sur %d jours', ProteinIntake::JOURS_MOYENNE), $recent['moyenne'] === null ? '—' : Nombre::entier($recent['moyenne']).' g/jour')
                 ->description(self::detail($recent, $objectif, $niveau))
                 ->color($niveau?->couleur() ?? 'gray'),
@@ -64,7 +65,7 @@ class Proteines extends StatsOverviewWidget
     }
 
     /**
-     * @param  array{moyenne: ?int, complets: int, incomplets: int}  $recent
+     * @param  array{moyenne: ?int, complets: int, estimes: int, incomplets: int}  $recent
      */
     private static function detail(array $recent, ?Goal $objectif, ?NiveauObjectif $niveau): string
     {
@@ -79,7 +80,8 @@ class Proteines extends StatsOverviewWidget
                 $objectif?->protein_minimum_g === null ? null : 'minimum : '.Nombre::entier($objectif->protein_minimum_g).' g',
             ])).'.',
             $recent['complets'] < ProteinIntake::JOURS_POUR_JUGER ? 'Trop peu de jours complets pour conclure ('.$recent['complets'].').' : null,
-            $recent['incomplets'] === 0 ? null : sprintf('%d jour(s) exclu(s) : protéines manquantes sur un repas.', $recent['incomplets']),
+            $recent['estimes'] === 0 ? null : sprintf('%d jour(s) en partie estimé(s) d\'après les aliments.', $recent['estimes']),
+            $recent['incomplets'] === 0 ? null : sprintf('%d jour(s) exclu(s) : un repas sans protéines, non estimable.', $recent['incomplets']),
         ]));
     }
 }
