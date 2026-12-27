@@ -129,7 +129,7 @@ Description fonctionnelle, sans schéma de base.
 | Concept | Description |
 |---|---|
 | **Profil** | Données personnelles stables : date de naissance, sexe, taille, poids et date de départ, niveau d'activité physique, contraintes médicales, allergies/intolérances, préférences alimentaires. |
-| **Objectif** | Poids cible (sans date impérative), rythme visé (kg/semaine), budget calorique quotidien, apport protéique cible, date cible indicative. Historisé : un changement d'objectif conserve l'ancienne valeur et sa date. |
+| **Objectif** | Poids cible (sans date impérative), rythme visé (kg/semaine), budget calorique quotidien (plafond) et calories visées, apport protéique cible et minimum, date cible indicative. Historisé : un changement d'objectif conserve l'ancienne valeur et sa date. |
 | **Pesée** | Une mesure de poids : date, poids en kg, note libre. Plusieurs par semaine, fréquence non imposée. |
 | **Mensuration** | Une mesure de tour de taille (cm) ou de masse grasse (%) : date, valeur, note libre. Indépendante des pesées, fréquence non imposée. |
 | **Repas** | Une prise alimentaire : date, moment (petit-déjeuner, déjeuner, collation, dîner, apéro, dessert…), description en texte libre, calories estimées, protéines optionnelles, note libre, tag de contexte optionnel, photo optionnelle. |
@@ -157,6 +157,9 @@ Description fonctionnelle, sans schéma de base.
 - **FR-8** — L'utilisateur peut accepter la valeur proposée ou saisir manuellement son budget, son rythme visé, son poids cible et son apport protéique cible.
 - **FR-9** — Toute modification d'un objectif est historisée (valeur précédente + date) ; l'historique est consultable.
 - **FR-10** — Le poids cible n'a pas de date impérative ; l'application peut afficher une date cible **indicative** calculée à partir du rythme visé, en signalant qu'elle est non contractuelle.
+- **FR-67** — L'utilisateur peut fixer des **calories visées**, objectif souple sous son budget, qui reste le plafond. L'application distingue un jour dans les calories visées, un jour dans le budget et un dépassement, et compare aux deux niveaux la moyenne de la semaine et celle du bilan. Manquer l'objectif souple n'est jamais présenté comme un échec. Quand un bilan change le budget, les calories visées suivent du même écart, que l'utilisateur peut corriger.
+- **FR-68** — L'utilisateur peut fixer, sous son apport protéique cible, un **minimum de protéines**. Seule la moyenne des 7 derniers jours terminés est comparée à ces deux niveaux ; un jour dont un repas n'a pas ses protéines notées en est exclu et signalé.
+- **FR-69** — Tous les niveaux d'objectif sont **fixés par l'utilisateur** ; l'application n'en impose et n'en présume aucun, hormis le budget calculé (FR-6) qu'il accepte ou non. À sa demande, l'assistant **conseille** budget, calories visées et protéines d'après son profil et son suivi, et les justifie ; l'utilisateur les reprend, les modifie ou les ignore. Rien n'est enregistré sans lui.
 
 ### 7.3 Suivi du poids
 

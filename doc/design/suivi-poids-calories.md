@@ -144,6 +144,8 @@ matérialisée.
 | Masse grasse et ses zones (FR-66) | `Mensurations`, `CourbeMasseGrasse`, `ZoneMasseGrasse` | mensurations, pesées, sexe |
 | Budget calorique initial : Mifflin-St Jeor × facteur d'activité − déficit (FR-6, FR-7) | `CalorieBudget` | profil, rythme visé |
 | Budget restant du jour (FR-17), budget hebdomadaire (FR-31) | `DailyBalance` | objectif courant, repas de la période |
+| Protéines du jour et moyenne des jours complets (FR-68) | `ProteinIntake` | repas, suspensions |
+| Position d'une moyenne entre valeur visée et limite (FR-67, FR-68) | `NiveauObjectif` | objectif de l'utilisateur |
 | Régularité de saisie, détection de baisse (FR-51) | `LoggingRegularity` | pesées, repas, suspensions |
 | Pente réelle et visée, ajustement, maintenance observée (FR-38 à FR-40) | `PeriodicReview` | objectif, pesées, repas, suspensions |
 | Date du prochain bilan, bilan dû (FR-37, FR-43) | `ReviewSchedule` | réglages, premier objectif, suspensions |
@@ -191,6 +193,21 @@ Choix retenus au Lot 3 :
   photo est remplacée ou retirée, et avec le repas ; à la suppression d'un compte, son
   dossier `repas/{id}` est effacé (la cascade SQL ne déclenche pas les évènements des repas).
 - **Moment** : chaîne libre avec liste de suggestions (pas d'énumération fermée).
+
+Choix retenus au Lot 7 (objectifs à deux niveaux) :
+
+- **Deux colonnes facultatives de `goals`** : `calorie_target_kcal` (visées, sous le budget)
+  et `protein_minimum_g` (sous la cible). Le budget existant garde son sens de plafond : sans
+  ces valeurs, rien ne change. Écarté : une table générique d'objectifs souples (deux
+  besoins réels seulement).
+- **Aucun seuil dans le code** : couleurs, textes et moyennes se lisent dans l'objectif de
+  l'utilisateur. Restent fixes des garde-fous, pas des objectifs : bornes de saisie et
+  minimum conseillé sans suivi médical. Écarté : des valeurs proposées d'office.
+- **Protéines jugées en moyenne** sur 7 jours terminés, à partir de 4 jours complets. Écartés :
+  compter pour zéro un repas sans protéines (moyenne faussement basse) ; alerter sur
+  plusieurs jours bas de suite (un troisième seuil à régler).
+- **Conseil** : l'assistant propose dans l'écran des objectifs, l'utilisateur reprend. Écarté :
+  remplir directement le formulaire (écraserait sa saisie).
 
 Choix retenus au Lot 5 :
 
@@ -246,7 +263,8 @@ données brutes à dépouiller ; valeurs absentes et rubriques vides sont omises
 |---|---|---|
 | Estimation | description ou photo ; **noms** des aliments connus (texte : ceux qui partagent un mot avec la description ; photo : tous, bornés) | calories des lignes et total |
 | Coaching | profil, objectifs, derniers repas et pesées, habitudes, suspensions récentes, 5 dernières entrées du journal, derniers échanges | tendance du poids (`WeightTrend`), dernière mensuration de chaque type et son écart sur 90 jours, budgets restants et totaux par jour (`DailyBalance`), impact des contextes (`ContextImpact`) |
-| Menu | profil, objectif en vigueur, aliments fréquents, habitudes, saison, consignes | total de chaque jour comparé au budget (± 10 %), repas libre |
+| Conseil sur les objectifs | profil, objectif en vigueur, poids, mensurations, calories, protéines, poids cible et rythme saisis | budget calculé (`CalorieBudget`), minimum conseillé, cohérence des valeurs reçues |
+| Menu | profil, objectif en vigueur, aliments fréquents, habitudes, saison, consignes | total de chaque jour comparé au budget (± 10 %) ou, si elles sont fixées, compris entre les calories visées (− 10 %) et le budget ; repas libre |
 
 Mise en œuvre (`app/Assistant`) : `AssistantContext` (volumes dans `config/miam.php`),
 prompts Blade versionnés `resources/views/prompts/` (`dieteticien`, `estimation-repas`),

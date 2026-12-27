@@ -171,6 +171,17 @@ class MenusTest extends TestCase
         $this->assertSame([], PropositionMenu::avertissements($repas, null, false), 'sans objectif, rien à comparer');
     }
 
+    public function test_avec_des_calories_visees_un_jour_convient_jusqu_au_budget(): void
+    {
+        // 1 710 = 1 900 − 10 % ; le budget, lui, ne se dépasse pas
+        $kcal = [1 => 1710, 2 => 1709, 3 => 2100, 4 => 2101, 5 => 1900, 6 => 1900, 7 => 1900];
+        $repas = PropositionMenu::depuisDonnees(['repas' => array_map(self::repasPropose(...), array_keys($kcal), $kcal)]);
+
+        [$avertissement] = PropositionMenu::avertissements($repas, 2100, false, 1900);
+
+        $this->assertMatchesRegularExpression('/1.900 kcal visées.*2.100 kcal : mardi \(1.709 kcal\), jeudi \(2.101 kcal\)\./u', $avertissement);
+    }
+
     public function test_le_jour_du_repas_libre_n_est_pas_compare_au_budget(): void
     {
         $repas = PropositionMenu::depuisDonnees(['repas' => [

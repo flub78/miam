@@ -44,6 +44,10 @@
 
             <p class="mt-6 text-sm">{{ $bilan->analyse() }}</p>
 
+            @foreach ($bilan->constats() as $constat)
+                <p class="mt-3 text-sm">{{ $constat }}</p>
+            @endforeach
+
             @if ($bilan->maintenanceObservee !== null)
                 <p class="mt-3 text-sm">
                     Maintenance observée d'après vos repas et votre pente : <strong>{{ Nombre::entier($bilan->maintenanceObservee) }} kcal</strong>

@@ -9,7 +9,8 @@ use Laraskel\Charts\Widgets\Graphique;
 use Livewire\Attributes\On;
 
 /**
- * Budget du jour (FR-17) en anneau : ce qu'il reste à consommer, ou le dépassement.
+ * Budget du jour (FR-17) en anneau : ce qu'il reste à consommer, ou le dépassement,
+ * avec un repère aux calories visées (FR-67).
  */
 class BudgetDuJour extends Widget
 {
@@ -31,13 +32,16 @@ class BudgetDuJour extends Widget
         $aujourdhui = CarbonImmutable::today();
         $bilan = DailyBalance::duJour($aujourdhui);
         $budget = $bilan->budgetDuJour($aujourdhui);
+        $visees = $bilan->viseesDuJour($aujourdhui);
         $calories = $bilan->caloriesDuJour($aujourdhui);
 
         return [
             'budget' => $budget,
+            'visees' => $visees,
             'calories' => $calories,
             'restant' => $bilan->restantDuJour($aujourdhui),
             'part' => $budget === null || $budget <= 0 ? 0 : min(100, (int) round(100 * $calories / $budget)),
+            'repere' => $visees === null || $budget === null || $budget <= 0 ? null : (int) round(360 * min(1, $visees / $budget)),
         ];
     }
 }

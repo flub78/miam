@@ -567,6 +567,25 @@ CU-6 (croisement bilan / contexte).
 **Documentation utilisateur.**
 - [x] `doc/users/mensurations.md`, `doc/users/import.md`.
 
+### Lot 7 — Objectifs à deux niveaux
+
+**Couvre.** FR-67 à FR-69.
+
+- [x] Migration `goals` : `calorie_target_kcal`, `protein_minimum_g` ; formulaire et historique.
+- [x] Conseil de l'assistant (`ConseilObjectifs`), repris ou non par l'utilisateur.
+- [x] Calories visées dans l'anneau du jour, la semaine et le graphique des calories.
+- [x] Encart « Protéines » du tableau de bord (`ProteinIntake`).
+- [x] Bilan : commentaires, calories visées qui suivent le budget.
+- [x] Assistant et menus : les deux niveaux transmis, contrôle des jours du menu.
+- [ ] _(ultérieur)_ Faire estimer les protéines d'un repas par l'assistant, avec ses calories.
+
+**Tests.**
+- [x] Feature : saisie et cohérence, conseil (reprise, refus, assistant absent), couleurs et
+      moyennes, jours incomplets, bilan, menus ; sans objectif souple, rien ne change.
+
+**Documentation utilisateur.**
+- [x] `doc/users/objectifs.md`, `repas.md`, `bilan.md`, `menus.md`.
+
 ### Plus tard — Sauvegarde hors du serveur (idée, non planifiée)
 
 Hors périmètre du [PRD](../prds/suivi-poids-calories.md). L'export individuel suffit pour un
@@ -593,3 +612,4 @@ reprendre si d'autres personnes utilisent Miam, ou pour conserver l'historique c
 | 4 | Assistant : estimation, coaching, menus | Brique `laraskel-llm` | **Fait** |
 | 5 | Bilan, journal, régularité, import et export | Signalement connexion (léger) | **Fait** (2026-12-26) |
 | 6 | Mensurations : tour de taille, masse grasse, import et export | — | **Fait** (2026-12-27) |
+| 7 | Objectifs à deux niveaux, conseil de l'assistant | — | **Fait** (2026-12-27) |

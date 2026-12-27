@@ -7,8 +7,9 @@ Propose un menu indicatif pour la {{ mb_strtolower($semaine) }} ({{ $saison }}),
 
 - Chaque jour : petit-déjeuner, déjeuner et dîner, plus une collation si elle aide à
   tenir le budget.
-- Respecte le budget calorique journalier et la cible de protéines de l'objectif en
-  vigueur : la somme des repas d'un jour en reste proche (à {{ $tolerancePct }} % près).
+- Respecte l'objectif en vigueur : la somme des repas d'un jour reste proche des calories
+  visées, à défaut du budget calorique (à {{ $tolerancePct }} % près), sans dépasser le budget si
+  des calories visées sont fixées ; elle atteint la cible de protéines.
 - Tiens compte du profil : allergies (à exclure absolument), préférences, contraintes
   médicales, habitudes et analyse des habitudes.
 - Privilégie des produits de saison, des plats simples à préparer et variés d'un

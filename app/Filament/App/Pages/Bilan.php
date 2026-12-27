@@ -2,6 +2,7 @@
 
 namespace App\Filament\App\Pages;
 
+use App\Assistant\ConseilObjectifs;
 use App\Enums\DecisionBilan;
 use App\Exceptions\DonneesInsuffisantes;
 use App\Filament\App\Resources\JournalEntries\JournalEntryResource;
@@ -27,6 +28,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Auth;
@@ -83,6 +85,7 @@ class Bilan extends Page
         $this->form->fill([
             'decision' => $this->budgetPropose === null ? DecisionBilan::Conserver->value : null,
             'budget' => $this->budgetPropose ?? Goal::courant()?->daily_calorie_budget,
+            'calories_visees' => $this->budgetPropose === null ? Goal::courant()?->calorie_target_kcal : $this->bilan()?->viseesPour($this->budgetPropose),
             'adopter_maintenance' => false,
             'prochain' => ReviewSchedule::utilisateurCourant()->apres(CarbonImmutable::today())->toDateString(),
         ]);
@@ -98,6 +101,9 @@ class Bilan extends Page
                     ->options(fn (): array => $this->decisions())
                     ->required()
                     ->live()
+                    ->afterStateUpdated(fn (Get $get, Set $set, ?string $state) => $set('calories_visees', $this->bilan()?->viseesPour(
+                        (int) ($state === DecisionBilan::Accepter->value ? $this->budgetPropose : $get('budget')),
+                    )))
                     ->validationMessages(['required' => 'Choisissez si vous acceptez, modifiez ou refusez l\'ajustement proposé.']),
                 TextInput::make('budget')
                     ->label('Votre budget')
@@ -107,7 +113,21 @@ class Bilan extends Page
                     ->minValue(800)
                     ->maxValue(6000)
                     ->required()
+                    ->live(onBlur: true)
+                    ->afterStateUpdated(fn (Set $set, mixed $state) => is_numeric($state) ? $set('calories_visees', $this->bilan()?->viseesPour((int) $state)) : null)
                     ->visible(fn (Get $get): bool => $get('decision') === DecisionBilan::Modifier->value),
+                TextInput::make('calories_visees')
+                    ->label('Vos calories visées')
+                    ->suffix('kcal')
+                    ->helperText('Objectif souple, sous le budget : décalé du même écart, à ajuster à votre convenance.')
+                    ->numeric()
+                    ->integer()
+                    ->minValue(ConseilObjectifs::KCAL_MIN)
+                    ->maxValue(fn (Get $get): int => $get('decision') === DecisionBilan::Accepter->value ? (int) $this->budgetPropose : (int) $get('budget'))
+                    ->required()
+                    ->visible(fn (Get $get): bool => Goal::courant()?->calorie_target_kcal !== null
+                        && in_array($get('decision'), [DecisionBilan::Accepter->value, DecisionBilan::Modifier->value], true))
+                    ->validationMessages(['max' => 'Les calories visées ne peuvent pas dépasser le budget.']),
                 Toggle::make('adopter_maintenance')
                     ->label(fn (): string => 'Retenir '.Nombre::entier((int) $this->bilan()?->maintenanceObservee).' kcal comme maintenance estimée')
                     ->helperText('Elle servira aux prochains budgets proposés dans « Objectifs », à la place de l\'estimation théorique. À n\'accepter que si vous notez tous vos repas.')
@@ -153,6 +173,7 @@ class Bilan extends Page
             (bool) ($donnees['adopter_maintenance'] ?? false),
             $donnees['commentaire'] ?? null,
             CarbonImmutable::parse($donnees['prochain']),
+            isset($donnees['calories_visees']) ? (int) $donnees['calories_visees'] : null,
         );
 
         Notification::make()

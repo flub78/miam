@@ -90,9 +90,36 @@ final class DailyBalance
      */
     public function budgetDuJour(CarbonInterface $jour): ?int
     {
-        return $this->objectifs
-            ->first(fn (Goal $objectif): bool => $objectif->effective_from->toDateString() <= $jour->toDateString())
-            ?->daily_calorie_budget;
+        return $this->objectifDuJour($jour)?->daily_calorie_budget;
+    }
+
+    /**
+     * Calories visées ce jour-là (FR-67), `null` si l'utilisateur n'en a pas fixé.
+     */
+    public function viseesDuJour(CarbonInterface $jour): ?int
+    {
+        return $this->objectifDuJour($jour)?->calorie_target_kcal;
+    }
+
+    private function objectifDuJour(CarbonInterface $jour): ?Goal
+    {
+        return $this->objectifs->first(fn (Goal $objectif): bool => $objectif->effective_from->toDateString() <= $jour->toDateString());
+    }
+
+    /**
+     * Calories moyennes des jours notés de la semaine en cours, sans le jour
+     * donné, encore incomplet ; `null` si aucun n'est noté.
+     */
+    public function moyenneDeLaSemaine(CarbonInterface $aujourdhui): ?int
+    {
+        $debut = $this->debutDeSemaine($aujourdhui)->toDateString();
+        $jours = array_filter(
+            $this->caloriesParJour,
+            fn (string $jour): bool => $jour >= $debut && $jour < $aujourdhui->toDateString(),
+            ARRAY_FILTER_USE_KEY,
+        );
+
+        return $jours === [] ? null : (int) round(array_sum($jours) / count($jours));
     }
 
     /**

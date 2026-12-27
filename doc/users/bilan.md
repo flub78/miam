@@ -22,6 +22,8 @@ repoussée.
 - **Pente réelle** et **pente visée**, en kg par semaine : une valeur négative est une perte.
   Il faut au moins 5 jours de pesée répartis sur la période.
 - **Calories moyennes par jour** : absentes si trop de jours n'ont aucun repas noté.
+- **Calories et protéines moyennes** comparées à vos
+  [objectifs à deux niveaux](objectifs.md#viser-mieux-que-la-limite), si vous en avez fixé.
 - **Maintenance observée** : ce que vous dépensez vraiment, d'après vos repas et votre
   pente. Elle n'est juste que si vous notez tous vos repas.
 - **Semaine par semaine** : variation du poids, calories et [contextes](contexte.md) des
@@ -34,6 +36,7 @@ baisser un budget que vous dépassez déjà, ni de descendre sous le minimum con
 ## Décider
 
 1. **Accepter** l'ajustement, **choisir une autre valeur** ou **garder** le budget actuel.
+   Vos calories visées suivent du même écart ; corrigez-les si besoin.
 2. Au besoin, **retenir la maintenance observée** : elle servira aux prochains budgets
    proposés dans Objectifs.
 3. Ajoutez vos conclusions (facultatif) et vérifiez la date du prochain bilan.

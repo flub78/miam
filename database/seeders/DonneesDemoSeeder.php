@@ -210,13 +210,16 @@ class DonneesDemoSeeder extends Seeder
     private function creerObjectif(User $utilisateur, Profile $profil, CarbonImmutable $effetLe, float $poids, float $rythme): void
     {
         $poidsCible = 80.0;
+        $budget = CalorieBudget::calculer($profil, $poids, $rythme, $effetLe)->budget;
 
         $this->creer($utilisateur, new Goal([
             'effective_from' => $effetLe->toDateString(),
             'target_weight_kg' => $poidsCible,
             'target_rate_kg_per_week' => $rythme,
-            'daily_calorie_budget' => CalorieBudget::calculer($profil, $poids, $rythme, $effetLe)->budget,
+            'daily_calorie_budget' => $budget,
+            'calorie_target_kcal' => max($budget - 150, CalorieBudget::plancher($profil->sex)),
             'protein_target_g' => 110,
+            'protein_minimum_g' => 90,
             'indicative_target_date' => CalorieBudget::dateCibleIndicative($poids, $poidsCible, $rythme, $effetLe)?->toDateString(),
         ]));
     }
@@ -263,6 +266,8 @@ class DonneesDemoSeeder extends Seeder
             'moment' => $moment,
             'description' => $description,
             'estimated_kcal' => array_sum(array_column($plats, 3)),
+            // environ 20 % de l'énergie, à 4 kcal par gramme
+            'protein_g' => round(array_sum(array_column($plats, 3)) * 0.2 / 4, 1),
             'context_tag' => $contexte,
         ]));
 

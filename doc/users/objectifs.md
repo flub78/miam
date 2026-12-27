@@ -31,11 +31,32 @@ départ).
    1,5 kg/semaine au plus). Le budget proposé se recalcule quand vous quittez le champ
    du rythme.
 2. **Utiliser ce budget** recopie le budget proposé ; vous pouvez aussi saisir le vôtre.
-3. L'**apport protéique cible** est facultatif.
+3. Au besoin, fixez des **objectifs à deux niveaux** (voir ci-dessous).
 4. **Enregistrer l'objectif**.
 
 La notification affiche une **date cible indicative** : la date où le poids cible serait
 atteint au rythme visé. Elle n'est pas contractuelle.
+
+## Viser mieux que la limite
+
+Deux couples de valeurs, tous facultatifs sauf le budget, et toujours choisis par vous :
+
+| | À respecter | Ce que vous visez |
+|---|---|---|
+| Calories | **Budget** : plafond, par exemple 2 100 kcal | **Calories visées**, par exemple 1 900 kcal |
+| Protéines | **Protéines minimum**, par exemple 100 g | **Apport protéique cible**, par exemple 120 g |
+
+Manquer ce que vous visez n'est pas un échec : Miam ne signale que le dépassement du budget
+ou une moyenne sous le minimum. Les protéines se jugent sur la moyenne de 7 jours, jamais
+sur une journée.
+
+## Demander conseil à l'assistant
+
+1. Saisissez votre poids cible et votre rythme visé.
+2. **Demander conseil à l'assistant**. Il s'appuie sur votre profil, vos pesées et vos repas.
+3. Lisez les valeurs conseillées et leurs raisons, puis **Utiliser ces valeurs** pour les
+   recopier, ou ignorez-les.
+4. Modifiez ce que vous voulez, puis **Enregistrer l'objectif**. Rien n'est enregistré avant.
 
 ## Consulter l'historique
 

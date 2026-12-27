@@ -25,6 +25,13 @@ class CaloriesParJour extends Graphique
 {
     public const COULEUR_BUDGET = Palette::COULEURS[2];
 
+    /**
+     * Vert clair : au-delà des calories visées, mais dans le budget.
+     */
+    public const COULEUR_DANS_LE_BUDGET = '#7FCEB9';
+
+    public const COULEUR_VISEES = Palette::COULEURS[3];
+
     public const COULEUR_MAINTENANCE = Palette::COULEURS[5];
 
     protected ?string $heading = 'Calories par jour';
@@ -40,6 +47,13 @@ class CaloriesParJour extends Graphique
     protected static ?int $sort = 10;
 
     protected ?string $emptyStateDescription = 'Enregistrez vos repas dans « Repas » pour voir vos calories jour par jour.';
+
+    public function getDescription(): ?string
+    {
+        return Goal::courant()?->calorie_target_kcal === null
+            ? $this->description
+            : 'Vert : dans vos calories visées ; vert clair : dans le budget ; vers le rouge en approchant de la maintenance. En pointillés, les calories visées, le budget et la maintenance.';
+    }
 
     protected function type(): TypeGraphique
     {
@@ -71,17 +85,23 @@ class CaloriesParJour extends Graphique
 
         $maintenance = $this->maintenance();
         $budgets = array_map(fn (CarbonImmutable $jour): ?int => $bilan->budgetDuJour($jour), $jours);
+        $visees = array_map(fn (CarbonImmutable $jour): ?int => $bilan->viseesDuJour($jour), $jours);
 
         $series = [new Serie(
             'Calories',
             $calories,
             couleursParPoint: array_map(
-                fn (?int $kcal, ?int $budget): string => self::couleur($kcal ?? 0, $budget, $maintenance),
+                fn (?int $kcal, ?int $budget, ?int $visees): string => self::couleur($kcal ?? 0, $budget, $maintenance, $visees),
                 $calories,
                 $budgets,
+                $visees,
             ),
             unite: 'kcal',
         )];
+
+        if (array_filter($visees) !== []) {
+            $series[] = new Serie('Calories visées', $visees, couleur: self::COULEUR_VISEES, pointilles: true, unite: 'kcal');
+        }
 
         if (array_filter($budgets) !== []) {
             $series[] = new Serie('Budget', $budgets, couleur: self::COULEUR_BUDGET, pointilles: true, unite: 'kcal');
@@ -101,16 +121,17 @@ class CaloriesParJour extends Graphique
 
     /**
      * Couleur d'une barre : vert jusqu'au budget, dégradé jusqu'au vermillon à
-     * la maintenance ; gris sans budget.
+     * la maintenance ; gris sans budget. Vert clair entre les calories visées,
+     * si l'utilisateur en a fixé, et le budget (FR-67).
      */
-    public static function couleur(int $kcal, ?int $budget, ?int $maintenance): string
+    public static function couleur(int $kcal, ?int $budget, ?int $maintenance, ?int $visees = null): string
     {
         if ($budget === null) {
             return Palette::NEUTRE;
         }
 
         if ($kcal <= $budget) {
-            return self::COULEUR_BUDGET;
+            return $visees !== null && $kcal > $visees ? self::COULEUR_DANS_LE_BUDGET : self::COULEUR_BUDGET;
         }
 
         if ($maintenance === null || $maintenance <= $budget || $kcal >= $maintenance) {
