@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Clôture d'un bilan (FR-39 à FR-41) pour l'utilisateur connecté, en une fois :
- * nouvel objectif si le budget change, bilan, entrée de journal, date suivante.
+ * nouvel objectif si le budget ou les calories visées changent, bilan, entrée de journal, date suivante.
  */
 final class ReviewRecorder
 {
@@ -24,17 +24,20 @@ final class ReviewRecorder
         bool $adopterLaMaintenance,
         ?string $commentaire,
         CarbonImmutable $prochain,
+        ?int $visees = null,
     ): Review {
-        return DB::transaction(function () use ($bilan, $objectif, $decision, $budget, $adopterLaMaintenance, $commentaire, $prochain): Review {
+        return DB::transaction(function () use ($bilan, $objectif, $decision, $budget, $adopterLaMaintenance, $commentaire, $prochain, $visees): Review {
             $adopterLaMaintenance = $adopterLaMaintenance && $bilan->maintenanceObservee !== null;
 
-            if ($budget !== $objectif->daily_calorie_budget) {
-                self::changerLeBudget($objectif, $budget, $bilan->fin);
+            $visees ??= $bilan->viseesPour($budget);
+
+            if ($budget !== $objectif->daily_calorie_budget || $visees !== $objectif->calorie_target_kcal) {
+                self::changerLObjectif($objectif, $budget, $visees, $bilan->fin);
             } else {
                 $decision = DecisionBilan::Conserver;
             }
 
-            $conclusion = self::conclusion($bilan, $objectif, $budget, $adopterLaMaintenance, $commentaire, $prochain);
+            $conclusion = self::conclusion($bilan, $objectif, $budget, $visees, $adopterLaMaintenance, $commentaire, $prochain);
 
             $review = Review::create([
                 'reviewed_on' => $bilan->fin->toDateString(),
@@ -63,9 +66,9 @@ final class ReviewRecorder
     }
 
     /**
-     * Un budget changé est un nouvel objectif, l'ancien reste dans l'historique (FR-9).
+     * Un changement est un nouvel objectif, l'ancien reste dans l'historique (FR-9).
      */
-    private static function changerLeBudget(Goal $objectif, int $budget, CarbonImmutable $jour): void
+    private static function changerLObjectif(Goal $objectif, int $budget, ?int $visees, CarbonImmutable $jour): void
     {
         $poids = WeightTrend::utilisateurCourant()->dernierPoids();
 
@@ -74,12 +77,14 @@ final class ReviewRecorder
             'target_weight_kg' => $objectif->target_weight_kg,
             'target_rate_kg_per_week' => $objectif->target_rate_kg_per_week,
             'daily_calorie_budget' => $budget,
+            'calorie_target_kcal' => $visees,
             'protein_target_g' => $objectif->protein_target_g,
+            'protein_minimum_g' => $objectif->protein_minimum_g,
             'indicative_target_date' => $poids === null ? null : CalorieBudget::dateCibleIndicative($poids, (float) $objectif->target_weight_kg, (float) $objectif->target_rate_kg_per_week, $jour),
         ]);
     }
 
-    private static function conclusion(PeriodicReview $bilan, Goal $objectif, int $budget, bool $maintenanceAdoptee, ?string $commentaire, CarbonImmutable $prochain): string
+    private static function conclusion(PeriodicReview $bilan, Goal $objectif, int $budget, ?int $visees, bool $maintenanceAdoptee, ?string $commentaire, CarbonImmutable $prochain): string
     {
         $ancien = $objectif->daily_calorie_budget;
 
@@ -91,6 +96,8 @@ final class ReviewRecorder
             $budget === $ancien
                 ? sprintf('Budget conservé : %s kcal par jour.', Nombre::entier($ancien))
                 : sprintf('Budget : %s → %s kcal par jour.', Nombre::entier($ancien), Nombre::entier($budget)),
+            $visees === $objectif->calorie_target_kcal ? null : sprintf('Calories visées : %s → %s kcal par jour.', Nombre::entier((int) $objectif->calorie_target_kcal), Nombre::entier((int) $visees)),
+            ...$bilan->constats(),
             $maintenanceAdoptee ? sprintf('Maintenance estimée révisée à %s kcal par jour.', Nombre::entier((int) $bilan->maintenanceObservee)) : null,
             sprintf('Prochain bilan : %s.', $prochain->format('d/m/Y')),
             filled($commentaire) ? "\n".trim((string) $commentaire) : null,

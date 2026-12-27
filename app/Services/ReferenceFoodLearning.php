@@ -21,6 +21,9 @@ use App\Models\ReferenceFood;
  *   {@see self::MAXIMUM_PAR_PORTION}, le plus souvent une faute de frappe sur la
  *   quantité) : rien n'est appris, et la ligne est renvoyée pour être signalée.
  *
+ * Les protéines (FR-70) suivent les mêmes règles, à part des calories, quand la
+ * ligne les donne.
+ *
  * Toute ligne dont le libellé est connu est rattachée à son entrée, qu'elle
  * soit apprise ou non.
  */
@@ -42,11 +45,20 @@ final class ReferenceFoodLearning
     public const MAXIMUM_PAR_PORTION = 9000;
 
     /**
+     * Protéines maximales plausibles, en grammes : pour 100 g / 100 ml, et par
+     * pièce ou portion.
+     */
+    public const PROTEINES_MAXIMUM_POUR_100 = 100;
+
+    public const PROTEINES_MAXIMUM_PAR_PORTION = 500;
+
+    /**
      * @param  ?list<int>  $lignesAApprendre  identifiants des lignes dont on apprend
      *                                        (lignes ajoutées ou modifiées) ; `null` : toutes
+     * @param  ?list<int>  $proteinesAApprendre  de même, pour les protéines
      * @return list<string> lignes écartées car invraisemblables, décrites pour l'utilisateur
      */
-    public static function apprendre(Meal $repas, ?array $lignesAApprendre = null): array
+    public static function apprendre(Meal $repas, ?array $lignesAApprendre = null, ?array $proteinesAApprendre = null): array
     {
         $ecartees = [];
         $table = ReferenceFood::withoutGlobalScopes()
@@ -69,12 +81,50 @@ final class ReferenceFoodLearning
                 }
             }
 
+            if ($entree !== null && $ligne->protein_g !== null && $ligne->aUneQuantitePrecise() && ($proteinesAApprendre === null || in_array($ligne->id, $proteinesAApprendre, true))) {
+                $invraisemblable = self::apprendreLesProteines($ligne, $entree);
+
+                if ($invraisemblable !== null) {
+                    $ecartees[] = $invraisemblable;
+                }
+            }
+
             if ($entree !== null && $ligne->reference_food_id !== $entree->id) {
                 $ligne->update(['reference_food_id' => $entree->id]);
             }
         }
 
         return $ecartees;
+    }
+
+    /**
+     * Complète ou ajuste les protéines de l'aliment. Sur une petite quantité,
+     * l'arrondi au dixième fausse la valeur déduite : l'écart qu'il explique
+     * n'ajuste rien.
+     *
+     * @return ?string description de la valeur si elle est invraisemblable, et alors écartée
+     */
+    private static function apprendreLesProteines(MealItem $ligne, ReferenceFood $entree): ?string
+    {
+        $pour100 = in_array($ligne->unit, MealItem::UNITES_POUR_100, true);
+        $champ = $pour100 ? 'protein_per_100' : 'protein_per_unit';
+        $maximum = $pour100 ? self::PROTEINES_MAXIMUM_POUR_100 : self::PROTEINES_MAXIMUM_PAR_PORTION;
+        $facteur = ($pour100 ? 100 : 1) / (float) $ligne->quantity;
+        $valeur = round((float) $ligne->protein_g * $facteur, 1);
+
+        if ($valeur > $maximum) {
+            return sprintf('%s : %s g de protéines %s (maximum %s)', trim($ligne->label), Nombre::entier($valeur), $pour100 ? 'pour 100 '.$ligne->unit : 'par '.$ligne->unit, Nombre::entier($maximum));
+        }
+
+        $actuelle = $entree->getAttribute($champ);
+
+        if ($actuelle === null) {
+            $entree->update([$champ => $valeur]);
+        } elseif (abs($valeur - (float) $actuelle) > max(self::SEUIL_AJUSTEMENT * (float) $actuelle, 0.1 + 0.05 * $facteur)) {
+            $entree->update([$champ => round(((float) $actuelle + $valeur) / 2, 1)]);
+        }
+
+        return null;
     }
 
     /**

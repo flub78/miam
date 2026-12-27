@@ -9,7 +9,7 @@ namespace App\Assistant;
 final readonly class Estimation
 {
     /**
-     * @param  list<array{label: string, quantity: ?float, unit: string, kcal: ?int, kcal_reference: ?float}>  $lignes  lignes du formulaire de repas ; `kcal` est `null` quand ni la table de référence ni l'assistant ne permettent de les calculer ; `kcal_reference` : valeur pour 100 g / 100 ml, ou par pièce ou portion
+     * @param  list<array{label: string, quantity: ?float, unit: string, kcal: ?int, kcal_reference: ?float, protein_g: ?float, protein_reference: ?float}>  $lignes  lignes du formulaire de repas ; `kcal` est `null` quand ni la table de référence ni l'assistant ne permettent de les calculer ; `kcal_reference` : valeur pour 100 g / 100 ml, ou par pièce ou portion ; de même pour les protéines, en grammes
      * @param  ?string  $remarque  ce qui rend l'estimation incertaine, selon l'assistant
      * @param  string  $mention  mention de transparence de la brique LLM (réponse générée ou simulée)
      */

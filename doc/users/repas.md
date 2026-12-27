@@ -14,7 +14,9 @@ Menu **Alimentation → Repas → Nouveau repas** :
   un contexte existant garde son orthographe. Voir [Contextes](contexte.md) ;
 - **Calories du repas** : votre estimation globale, ou la somme des aliments si vous
   les détaillez ;
-- **Protéines** (facultatif) : en grammes, pour le repas entier.
+- **Protéines du repas** (facultatif) : en grammes, votre estimation ou la somme des aliments
+  si vous les détaillez. À noter à chaque repas si vous
+  suivez un objectif de protéines : un jour incomplet ne compte pas dans la moyenne.
 
 Le formulaire affiche le **budget restant ce jour-là** et ce qu'il restera après ce
 repas (ou le dépassement) : de quoi décider de retirer ou d'ajouter un aliment avant
@@ -23,12 +25,14 @@ d'enregistrer. Il faut avoir fixé un [objectif](objectifs.md).
 ## Détailler les aliments
 
 Facultatif. Dans **Aliments → Ajouter un aliment**, pour chaque aliment : son nom, la
-quantité, l'unité (g, ml, pièce, portion) et les calories.
+quantité, l'unité (g, ml, pièce, portion), les calories et les protéines.
 
 - Un aliment de votre [table de référence](table-reference.md) est proposé pendant la
-  saisie : avec une quantité, ses calories sont calculées pour vous ;
+  saisie : avec une quantité, ses calories et ses protéines sont calculées pour vous ;
 - le total du repas suit la somme des aliments et ne se modifie plus à la main :
   corrigez les calories des aliments pour le changer ;
+- les protéines font de même si tous les aliments ont les leurs. Sinon, Miam nomme ceux qui
+  manquent : complétez-les, ou saisissez le total ;
 - un aliment saisi avec une quantité précise enrichit votre table de référence (voir
   [Comment la table s'enrichit](table-reference.md#comment-la-table-senrichit)).
 
@@ -58,15 +62,20 @@ En haut de la page **Repas** et sur le **Tableau de bord** :
   - ce qu'il reste sur la semaine en cours (du lundi au dimanche, somme des budgets de chaque jour) ;
   - l'écart au budget cumulé depuis lundi. Un écart ponctuel se lit ainsi dans la
     semaine plutôt que dans la seule journée ;
+  - si vous avez fixé des [calories visées](objectifs.md#viser-mieux-que-la-limite), la moyenne
+    des jours passés de la semaine ;
 - **Calories par jour** : une barre par jour, verte au budget ou en dessous, de plus
   en plus rouge en approchant de votre dépense de maintenance. Deux lignes en
   pointillés marquent le budget et la maintenance. Celle-ci est estimée d'après votre
-  profil et votre poids actuel.
+  profil et votre poids actuel. Avec des calories visées, une troisième ligne les marque et
+  les barres entre elles et le budget sont vert clair.
 
 Sur le **Tableau de bord** seulement :
 
 - **Aujourd'hui** : l'anneau se remplit avec vos repas ; au centre, ce qu'il reste ou le
-  dépassement ;
+  dépassement. Un trait marque vos calories visées ;
+- **Protéines**, si vous avez un objectif : le total du jour et la moyenne des 7 derniers jours
+  terminés, avec la mention « Objectif atteint » ou « Sous votre minimum » ;
 - **Calories de la semaine** : une ligne par jour depuis lundi, découpée par moment de repas.
 
 La liste des repas est groupée par jour, le plus récent en premier, avec le total du

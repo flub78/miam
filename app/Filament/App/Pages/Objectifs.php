@@ -2,6 +2,7 @@
 
 namespace App\Filament\App\Pages;
 
+use App\Assistant\ConseilObjectifs;
 use App\Exceptions\DonneesInsuffisantes;
 use App\Models\Goal;
 use App\Models\Profile;
@@ -11,6 +12,7 @@ use App\Services\DetailBudget;
 use App\Services\Nombre;
 use App\Services\WeightTrend;
 use BackedEnum;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\TextInput;
@@ -18,6 +20,7 @@ use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -25,12 +28,15 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Auth;
+use Laraskel\Llm\EchecLlm;
+use Livewire\Attributes\Locked;
 use UnitEnum;
 
 /**
  * Objectifs (FR-6 à FR-10) : le budget calorique proposé et son calcul
  * détaillé, la saisie de l'objectif (valeur proposée acceptée ou valeurs
- * manuelles) et l'historique. Chaque enregistrement crée un nouvel objectif,
+ * manuelles, au besoin sur conseil de l'assistant, FR-69) et l'historique. Chaque enregistrement crée un nouvel objectif,
  * l'ancien reste consultable (FR-9).
  *
  * @property-read Schema $form
@@ -56,6 +62,14 @@ class Objectifs extends Page implements HasTable
     /** @var array<string, mixed>|null */
     public ?array $data = [];
 
+    /**
+     * Dernier conseil de l'assistant (FR-69), à reprendre ou non.
+     *
+     * @var array{valeurs: array<string, ?int>, explication: string, avertissement: ?string, mention: string}|null
+     */
+    #[Locked]
+    public ?array $conseil = null;
+
     public function mount(): void
     {
         $courant = Goal::courant();
@@ -66,7 +80,9 @@ class Objectifs extends Page implements HasTable
             'target_weight_kg' => $courant?->target_weight_kg,
             'target_rate_kg_per_week' => $rythme,
             'daily_calorie_budget' => $courant !== null ? $courant->daily_calorie_budget : $this->proposition($rythme)?->budget,
+            'calorie_target_kcal' => $courant?->calorie_target_kcal,
             'protein_target_g' => $courant?->protein_target_g,
+            'protein_minimum_g' => $courant?->protein_minimum_g,
         ]);
     }
 
@@ -122,8 +138,41 @@ class Objectifs extends Page implements HasTable
                             ->visible(fn (): bool => $this->erreurCalcul() !== null)
                             ->state(fn (): ?string => $this->erreurCalcul()),
                     ]),
+                Section::make('Conseil de l\'assistant')
+                    ->key('conseil')
+                    ->visible(fn (): bool => $this->conseil !== null)
+                    ->columns(['default' => 2, 'lg' => 4])
+                    ->afterHeader([
+                        Action::make('utiliserConseil')
+                            ->label('Utiliser ces valeurs')
+                            ->action(function (Set $set): void {
+                                foreach ($this->conseil['valeurs'] ?? [] as $champ => $valeur) {
+                                    $set($champ, $valeur);
+                                }
+
+                                Notification::make()->success()->title('Valeurs reprises')->body('Modifiez-les au besoin, puis enregistrez l\'objectif.')->send();
+                            }),
+                    ])
+                    ->schema([
+                        TextEntry::make('conseilBudget')->label('Budget (plafond)')->state(fn (): string => $this->conseille('daily_calorie_budget', 'kcal')),
+                        TextEntry::make('conseilVisees')->label('Calories visées')->state(fn (): string => $this->conseille('calorie_target_kcal', 'kcal')),
+                        TextEntry::make('conseilProteines')->label('Protéines visées')->state(fn (): string => $this->conseille('protein_target_g', 'g')),
+                        TextEntry::make('conseilMinimum')->label('Protéines minimum')->state(fn (): string => $this->conseille('protein_minimum_g', 'g')),
+                        TextEntry::make('conseilExplication')
+                            ->hiddenLabel()
+                            ->columnSpanFull()
+                            ->state(fn (): string => trim(($this->conseil['explication'] ?? '').' '.($this->conseil['avertissement'] ?? '')))
+                            ->helperText(fn (): ?string => $this->conseil['mention'] ?? null),
+                    ]),
                 Section::make('Nouvel objectif')
-                    ->description('Acceptez le budget proposé ou saisissez vos propres valeurs. Enregistrer crée un nouvel objectif ; le précédent reste dans l\'historique.')
+                    ->key('objectif')
+                    ->description('Acceptez le budget proposé, demandez conseil à l\'assistant ou saisissez vos propres valeurs. Enregistrer crée un nouvel objectif ; le précédent reste dans l\'historique.')
+                    ->afterHeader([
+                        Action::make('demanderConseil')
+                            ->label('Demander conseil à l\'assistant')
+                            ->icon(Heroicon::OutlinedSparkles)
+                            ->action(fn () => $this->demanderConseil()),
+                    ])
                     ->columns(2)
                     ->schema([
                         TextInput::make('target_weight_kg')
@@ -149,19 +198,38 @@ class Objectifs extends Page implements HasTable
                         TextInput::make('daily_calorie_budget')
                             ->label('Budget calorique quotidien')
                             ->suffix('kcal')
+                            ->helperText('Plafond à tenir la plupart des jours.')
                             ->numeric()
                             ->integer()
-                            ->minValue(800)
-                            ->maxValue(6000)
+                            ->minValue(ConseilObjectifs::KCAL_MIN)
+                            ->maxValue(ConseilObjectifs::KCAL_MAX)
                             ->required()
                             ->validationMessages(['required' => 'Indiquez votre budget quotidien, ou cliquez sur « Utiliser ce budget ».']),
+                        TextInput::make('calorie_target_kcal')
+                            ->label('Calories visées')
+                            ->suffix('kcal')
+                            ->helperText('Facultatif : objectif souple, sous le budget. Le manquer un jour n\'est pas un échec.')
+                            ->numeric()
+                            ->integer()
+                            ->minValue(ConseilObjectifs::KCAL_MIN)
+                            ->rule(self::auPlus('daily_calorie_budget', 'Les calories visées ne peuvent pas dépasser le budget quotidien.')),
                         TextInput::make('protein_target_g')
                             ->label('Apport protéique cible')
                             ->suffix('g / jour')
                             ->numeric()
                             ->integer()
-                            ->minValue(10)
-                            ->maxValue(400),
+                            ->helperText('Facultatif : ce que vous visez.')
+                            ->minValue(ConseilObjectifs::PROTEINES_MIN)
+                            ->maxValue(ConseilObjectifs::PROTEINES_MAX),
+                        TextInput::make('protein_minimum_g')
+                            ->label('Protéines minimum')
+                            ->suffix('g / jour')
+                            ->helperText('Facultatif : à respecter en moyenne sur 7 jours, sous l\'apport cible.')
+                            ->numeric()
+                            ->integer()
+                            ->minValue(ConseilObjectifs::PROTEINES_MIN)
+                            ->maxValue(ConseilObjectifs::PROTEINES_MAX)
+                            ->rule(self::auPlus('protein_target_g', 'Le minimum de protéines ne peut pas dépasser l\'apport cible.')),
                         DatePicker::make('effective_from')
                             ->label('En vigueur à partir du')
                             ->maxDate(now())
@@ -182,7 +250,9 @@ class Objectifs extends Page implements HasTable
                 TextColumn::make('target_weight_kg')->label('Poids cible')->suffix(' kg')->numeric(1, ',', ' '),
                 TextColumn::make('target_rate_kg_per_week')->label('Rythme')->suffix(' kg/sem.')->numeric(2, ',', ' ')->visibleFrom('md'),
                 TextColumn::make('daily_calorie_budget')->label('Budget')->suffix(' kcal')->numeric(0, ',', ' '),
+                TextColumn::make('calorie_target_kcal')->label('Visé')->suffix(' kcal')->numeric(0, ',', ' ')->placeholder('—')->visibleFrom('md'),
                 TextColumn::make('protein_target_g')->label('Protéines')->suffix(' g')->placeholder('—')->visibleFrom('md'),
+                TextColumn::make('protein_minimum_g')->label('Protéines min.')->suffix(' g')->placeholder('—')->visibleFrom('md'),
                 TextColumn::make('indicative_target_date')
                     ->label('Date cible indicative')
                     ->visibleFrom('md')
@@ -215,6 +285,62 @@ class Objectifs extends Page implements HasTable
             ->send();
 
         $this->resetTable();
+    }
+
+    /**
+     * Demande à l'assistant des valeurs pour le poids cible et le rythme saisis
+     * (FR-69). Assistant indisponible : message explicite, la saisie à la main
+     * reste possible.
+     */
+    private function demanderConseil(): void
+    {
+        $poidsCible = $this->data['target_weight_kg'] ?? null;
+        $rythme = $this->data['target_rate_kg_per_week'] ?? null;
+
+        try {
+            if (! is_numeric($poidsCible) || ! is_numeric($rythme)) {
+                throw new EchecLlm('Indiquez d\'abord votre poids cible et votre rythme visé : le conseil en dépend.');
+            }
+
+            $conseil = app(ConseilObjectifs::class)->conseiller(
+                Auth::user() ?? throw new EchecLlm('Session expirée : reconnectez-vous pour utiliser l\'assistant.'),
+                (float) $poidsCible,
+                (float) $rythme,
+                $this->propositionCourante(),
+            );
+        } catch (EchecLlm $echec) {
+            Notification::make()
+                ->danger()
+                ->title('Conseil impossible')
+                ->body($echec->getMessage()."\nVous pouvez saisir vos objectifs vous-même.")
+                ->persistent()
+                ->send();
+
+            return;
+        }
+
+        $this->conseil = (array) $conseil;
+
+        Notification::make()->success()->title('Conseil reçu')->body('Il est affiché au-dessus de votre objectif. Rien n\'est enregistré.')->send();
+    }
+
+    private function conseille(string $champ, string $unite): string
+    {
+        $valeur = $this->conseil['valeurs'][$champ] ?? null;
+
+        return $valeur === null ? 'non conseillé' : Nombre::entier($valeur).' '.$unite;
+    }
+
+    /**
+     * Règle : la valeur ne dépasse pas celle d'un autre champ, s'il est rempli.
+     */
+    private static function auPlus(string $autreChamp, string $message): Closure
+    {
+        return fn (Get $get): Closure => function (string $attribut, mixed $valeur, Closure $echouer) use ($get, $autreChamp, $message): void {
+            if (is_numeric($get($autreChamp)) && (int) $valeur > (int) $get($autreChamp)) {
+                $echouer($message);
+            }
+        };
     }
 
     /**

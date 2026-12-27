@@ -20,7 +20,9 @@ use Laraskel\Users\Models\Concerns\TracksAuthor;
  * @property string $label
  * @property string $normalized_label
  * @property ?string $kcal_per_100
+ * @property ?string $protein_per_100 grammes, `null` si inconnues
  * @property ?string $kcal_per_unit
+ * @property ?string $protein_per_unit grammes, `null` si inconnues
  * @property ?string $unit_label
  */
 class ReferenceFood extends Model
@@ -34,7 +36,7 @@ class ReferenceFood extends Model
 
     protected $table = 'reference_foods';
 
-    protected $fillable = ['label', 'kcal_per_100', 'kcal_per_unit', 'unit_label'];
+    protected $fillable = ['label', 'kcal_per_100', 'protein_per_100', 'kcal_per_unit', 'protein_per_unit', 'unit_label'];
 
     protected static function booted(): void
     {
@@ -50,7 +52,9 @@ class ReferenceFood extends Model
     {
         return [
             'kcal_per_100' => 'decimal:1',
+            'protein_per_100' => 'decimal:1',
             'kcal_per_unit' => 'decimal:1',
+            'protein_per_unit' => 'decimal:1',
         ];
     }
 
@@ -81,8 +85,21 @@ class ReferenceFood extends Model
      */
     public static function valeurPour(string $libelle, string $unite): ?float
     {
-        $entree = self::query()->where('normalized_label', self::normaliser($libelle))->first();
-        $valeur = in_array($unite, MealItem::UNITES_POUR_100, true) ? $entree?->kcal_per_100 : $entree?->kcal_per_unit;
+        return self::valeurConnue($libelle, in_array($unite, MealItem::UNITES_POUR_100, true) ? 'kcal_per_100' : 'kcal_per_unit');
+    }
+
+    /**
+     * Protéines connues de l'utilisateur connecté pour cette unité (FR-70), en
+     * grammes pour 100 g / 100 ml, ou par pièce ou portion ; `null` sinon.
+     */
+    public static function proteinesPour(string $libelle, string $unite): ?float
+    {
+        return self::valeurConnue($libelle, in_array($unite, MealItem::UNITES_POUR_100, true) ? 'protein_per_100' : 'protein_per_unit');
+    }
+
+    private static function valeurConnue(string $libelle, string $champ): ?float
+    {
+        $valeur = self::query()->where('normalized_label', self::normaliser($libelle))->value($champ);
 
         return $valeur === null ? null : (float) $valeur;
     }

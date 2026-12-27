@@ -39,7 +39,9 @@ class Goal <<historise>> {
   target_weight_kg
   target_rate_kg_per_week
   daily_calorie_budget
+  calorie_target_kcal
   protein_target_g
+  protein_minimum_g
   indicative_target_date
 }
 
@@ -80,12 +82,15 @@ class MealItem {
   quantity
   unit
   kcal
+  protein_g
 }
 
 class ReferenceFood {
   label
   kcal_per_100
+  protein_per_100
   kcal_per_unit
+  protein_per_unit
   unit_label
 }
 

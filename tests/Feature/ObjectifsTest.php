@@ -81,6 +81,37 @@ class ObjectifsTest extends TestCase
         $this->assertSame('2027-05-20', $objectif->indicative_target_date?->toDateString());
     }
 
+    public function test_les_objectifs_souples_sont_ceux_que_l_utilisateur_fixe(): void
+    {
+        $this->actingAs($this->utilisateurAvecProfil());
+
+        // rien n'est proposé d'office
+        Livewire::test(Objectifs::class)
+            ->assertSchemaStateSet(['calorie_target_kcal' => null, 'protein_target_g' => null, 'protein_minimum_g' => null])
+            ->fillForm(['target_weight_kg' => 80, 'daily_calorie_budget' => 2100, 'calorie_target_kcal' => 2200, 'protein_target_g' => 120, 'protein_minimum_g' => 130])
+            ->call('enregistrer')
+            ->assertHasFormErrors(['calorie_target_kcal', 'protein_minimum_g'])
+            ->assertSee('Les calories visées ne peuvent pas dépasser le budget quotidien.')
+            ->fillForm(['calorie_target_kcal' => 1900, 'protein_minimum_g' => 100])
+            ->call('enregistrer')
+            ->assertHasNoFormErrors();
+
+        $objectif = Goal::sole();
+        $this->assertSame([2100, 1900, 120, 100], [$objectif->daily_calorie_budget, $objectif->calorie_target_kcal, $objectif->protein_target_g, $objectif->protein_minimum_g]);
+    }
+
+    public function test_un_minimum_de_proteines_se_fixe_sans_cible(): void
+    {
+        $this->actingAs($this->utilisateurAvecProfil());
+
+        Livewire::test(Objectifs::class)
+            ->fillForm(['target_weight_kg' => 80, 'protein_minimum_g' => 90])
+            ->call('enregistrer')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame([null, 90], [Goal::sole()->protein_target_g, Goal::sole()->protein_minimum_g]);
+    }
+
     public function test_un_changement_d_objectif_cree_une_nouvelle_ligne_et_garde_l_ancienne(): void
     {
         $utilisateur = $this->utilisateurAvecProfil();

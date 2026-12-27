@@ -19,6 +19,7 @@ use Laraskel\Users\Models\Concerns\TracksAuthor;
  * @property ?string $quantity
  * @property ?string $unit
  * @property int $kcal
+ * @property ?string $protein_g protéines en grammes, `null` si inconnues
  */
 class MealItem extends Model
 {
@@ -42,7 +43,7 @@ class MealItem extends Model
      */
     public const UNITES = ['g' => 'g', 'ml' => 'ml', 'pièce' => 'pièce(s)', 'portion' => 'portion(s)'];
 
-    protected $fillable = ['reference_food_id', 'label', 'quantity', 'unit', 'kcal'];
+    protected $fillable = ['reference_food_id', 'label', 'quantity', 'unit', 'kcal', 'protein_g'];
 
     /**
      * @return array<string, string>
@@ -52,6 +53,7 @@ class MealItem extends Model
         return [
             'quantity' => 'decimal:1',
             'kcal' => 'integer',
+            'protein_g' => 'decimal:1',
         ];
     }
 
@@ -87,5 +89,13 @@ class MealItem extends Model
     public static function calories(float $valeur, float $quantite, string $unite): int
     {
         return (int) round($valeur * $quantite / (in_array($unite, self::UNITES_POUR_100, true) ? 100 : 1));
+    }
+
+    /**
+     * Protéines d'une quantité, en grammes au dixième, sur le même principe.
+     */
+    public static function proteines(float $valeur, float $quantite, string $unite): float
+    {
+        return round($valeur * $quantite / (in_array($unite, self::UNITES_POUR_100, true) ? 100 : 1), 1);
     }
 }

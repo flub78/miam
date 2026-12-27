@@ -25,6 +25,9 @@
                             style="stroke: {{ $restant < 0 ? 'var(--miam-teinte-4-vif)' : 'url(#miam-anneau)' }}"
                         />
                     @endif
+                    @if ($repere !== null)
+                        <line x1="100" y1="1" x2="100" y2="23" stroke-width="4" stroke="currentColor" transform="rotate({{ $repere }} 100 100)" />
+                    @endif
                 </svg>
                 <div class="absolute inset-0 grid place-content-center text-center text-sm">
                     <span>{{ $restant < 0 ? 'Dépassé de' : 'Il reste' }}</span>
@@ -33,6 +36,15 @@
                 </div>
             </div>
             <p class="mt-4 text-center text-sm">{{ Nombre::entier($calories) }} kcal consommées sur {{ Nombre::entier($budget) }}</p>
+            @if ($visees !== null && $restant >= 0)
+                <p class="mt-1 text-center text-sm">
+                    @if ($calories <= $visees)
+                        Visé : {{ Nombre::entier($visees) }} kcal, encore {{ Nombre::entier($visees - $calories) }}.
+                    @else
+                        Au-delà des {{ Nombre::entier($visees) }} kcal visées, mais dans le budget.
+                    @endif
+                </p>
+            @endif
         @endif
     </x-filament::section>
 </x-filament-widgets::widget>

@@ -17,13 +17,15 @@ use App\Models\WeighIn;
 use App\Services\ContextImpact;
 use App\Services\DailyBalance;
 use App\Services\Mensurations;
+use App\Services\ProteinIntake;
 use App\Services\WeightTrend;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 
 /**
  * Données de l'utilisateur transmises à l'assistant (FR-45), réduites à ce que
- * chaque demande exige : {@see self::pourCoaching()}, {@see self::pourMenu()}
+ * chaque demande exige : {@see self::pourCoaching()}, {@see self::pourMenu()},
+ * {@see self::pourObjectifs()}
  * et {@see self::alimentsConnus()} pour l'estimation d'un repas.
  *
  * Ce que Miam sait calculer (tendance du poids, budget restant, totaux par
@@ -115,11 +117,30 @@ final readonly class AssistantContext
             'poids' => $this->poids($utilisateur),
             'mensurations' => $this->mensurations($utilisateur),
             'calories' => $this->calories($utilisateur),
+            'proteines' => $this->proteines($utilisateur),
             'impact_des_contextes' => $this->contextes($utilisateur),
             'derniers_repas' => $this->derniersRepas($utilisateur),
             'suspensions' => $this->suspensions($utilisateur),
             'journal_de_suivi' => $this->journal($utilisateur),
             ...$this->habitudes($utilisateur),
+        ]);
+    }
+
+    /**
+     * Contexte d'un conseil sur les objectifs (FR-69) : la situation et ce que
+     * l'utilisateur mange réellement, sans le détail de ses repas.
+     *
+     * @return array<string, mixed>
+     */
+    public function pourObjectifs(User $utilisateur): array
+    {
+        return self::sansVides([
+            'profil' => $this->profil($utilisateur, avecDepart: true),
+            'objectif_en_vigueur' => $this->objectifs($utilisateur)[0] ?? null,
+            'poids' => $this->poids($utilisateur),
+            'mensurations' => $this->mensurations($utilisateur),
+            'calories' => $this->calories($utilisateur),
+            'proteines' => $this->proteines($utilisateur),
         ]);
     }
 
@@ -234,7 +255,9 @@ final readonly class AssistantContext
                 'poids_cible_kg' => self::nombre($objectif->target_weight_kg),
                 'rythme_kg_par_semaine' => self::nombre($objectif->target_rate_kg_per_week),
                 'budget_kcal_par_jour' => $objectif->daily_calorie_budget,
+                'calories_visees_par_jour' => $objectif->calorie_target_kcal,
                 'proteines_g_par_jour' => $objectif->protein_target_g,
+                'proteines_minimum_g_par_jour_en_moyenne' => $objectif->protein_minimum_g,
             ])
             ->all();
     }
@@ -354,6 +377,28 @@ final readonly class AssistantContext
             ],
             'moyenne_des_jours_saisis' => $totaux === [] ? null : (int) round(array_sum($totaux) / count($totaux)),
             'total_par_jour_saisi' => $totaux,
+        ];
+    }
+
+    /**
+     * Protéines moyennes des derniers jours complets, calculées par {@see ProteinIntake}.
+     *
+     * @return array<string, mixed>
+     */
+    private function proteines(User $utilisateur): array
+    {
+        $aujourdhui = CarbonImmutable::today();
+        $recent = (new ProteinIntake(
+            $utilisateur->meals()
+                ->withoutGlobalScope('utilisateur_courant')
+                ->whereBetween('eaten_at', [$aujourdhui->subDays(ProteinIntake::JOURS_MOYENNE), $aujourdhui])
+                ->get(['id', 'user_id', 'eaten_at', 'protein_g']),
+            $utilisateur->suspensionPeriods()->withoutGlobalScope('utilisateur_courant')->get(),
+        ))->moyenneRecente($aujourdhui);
+
+        return $recent['moyenne'] === null ? [] : [
+            'moyenne_g_par_jour_sur_'.ProteinIntake::JOURS_MOYENNE.'_jours' => $recent['moyenne'],
+            'jours_complets' => $recent['complets'],
         ];
     }
 

@@ -1,18 +1,20 @@
 # Table de référence
 
 La table de référence rassemble les aliments que vous avez déjà rencontrés, avec leurs
-calories :
+calories et leurs protéines :
 
 - pour 100 g ou 100 ml ;
 - par pièce ou portion (« 1 pot », « 1 part (~75 g) »…) ;
 - ou les deux.
 
-Elle sert à calculer les calories d'un aliment quand vous détaillez un
+Elle sert à calculer les calories et les protéines d'un aliment quand vous détaillez un
 [repas](repas.md).
 
 Chaque compte a sa propre table. À la création du compte, elle est remplie avec près de
 300 aliments courants. Ce sont des ordres de grandeur, pas des valeurs de table
 nutritionnelle officielle.
+
+Une case de protéines vide veut dire « inconnues », pas zéro.
 
 ## Consulter la table
 
@@ -42,6 +44,8 @@ pièce ou portion) :
 - **aliment connu sans ce type de valeur** (par exemple une valeur pour 100 g, mais
   rien par pièce) : la valeur manquante est ajoutée.
 
+Les protéines suivent les mêmes règles, quand l'aliment du repas les indique.
+
 Les noms sont reconnus sans tenir compte des majuscules ni des espaces en trop. Un
 aliment saisi sans quantité ne modifie pas la table.
 
@@ -49,6 +53,6 @@ Quand vous corrigez un repas, seuls les aliments ajoutés ou modifiés comptent 
 la note ou l'heure ne change pas la table.
 
 Une valeur invraisemblable n'est pas retenue : plus de 900 kcal pour 100 g ou 100 ml
-(c'est la densité de l'huile) ou plus de 9 000 kcal par pièce ou portion. C'est presque
+(c'est la densité de l'huile) ou plus de 9 000 kcal par pièce ou portion, ou plus de 100 g de protéines pour 100 g. C'est presque
 toujours une faute de frappe sur la quantité. Le repas est quand même enregistré, et un
 message liste les aliments concernés : corrigez le repas si besoin.

@@ -11,6 +11,7 @@ use App\Filament\App\Widgets\BudgetDuJour;
 use App\Filament\App\Widgets\BudgetHebdomadaire;
 use App\Filament\App\Widgets\CaloriesDeLaSemaine;
 use App\Filament\App\Widgets\CaloriesParJour;
+use App\Filament\App\Widgets\Proteines;
 use App\Models\Goal;
 use App\Models\Meal;
 use App\Models\Profile;
@@ -83,6 +84,77 @@ class WidgetsAlimentationTest extends TestCase
         $this->assertSame(CaloriesParJour::COULEUR_MAINTENANCE, CaloriesParJour::couleur(2200, 1800, 2200));
         $this->assertSame(CaloriesParJour::COULEUR_MAINTENANCE, CaloriesParJour::couleur(1900, 1800, null));
         $this->assertSame(Palette::NEUTRE, CaloriesParJour::couleur(1900, null, 2200));
+    }
+
+    public function test_les_calories_visees_distinguent_un_jour_vise_d_un_jour_dans_le_budget(): void
+    {
+        Goal::query()->update(['daily_calorie_budget' => 2050, 'calorie_target_kcal' => 1900]);
+
+        $donnees = $this->donnees(Livewire::test(CaloriesParJour::class)->assertSee('vert clair : dans le budget')->set('filter', '4s')->instance());
+
+        $this->assertSame(['Calories', 'Calories visées', 'Budget', 'Maintenance'], array_column($donnees['datasets'], 'label'));
+        $this->assertSame(1900, $donnees['datasets'][1]['data'][0]);
+        // 1 700, 2 000 et 2 600 kcal
+        $this->assertSame(
+            [CaloriesParJour::COULEUR_BUDGET, CaloriesParJour::COULEUR_DANS_LE_BUDGET, CaloriesParJour::COULEUR_MAINTENANCE],
+            array_values(array_intersect_key($donnees['datasets'][0]['backgroundColor'], [0 => 1, 1 => 1, 3 => 1])),
+        );
+
+        // jours passés de la semaine : (1 700 + 2 000) / 2, sans aujourd'hui
+        Livewire::test(BudgetHebdomadaire::class)->assertSee(['1 850 kcal/jour', 'Objectif atteint. Visé : 1 900 kcal, budget : 2 050 kcal']);
+    }
+
+    public function test_l_anneau_situe_le_jour_entre_calories_visees_et_budget(): void
+    {
+        Goal::query()->update(['daily_calorie_budget' => 2000, 'calorie_target_kcal' => 1500]);
+        $manger = fn (int $kcal) => Meal::query()->whereDate('eaten_at', '2026-12-03')->update(['estimated_kcal' => $kcal]);
+
+        $manger(600);
+        Livewire::test(BudgetDuJour::class)->assertSee('Visé : 1 500 kcal, encore 900.')->assertSeeHtml('rotate(270 100 100)');
+
+        $manger(1800);
+        Livewire::test(BudgetDuJour::class)->assertSee('Au-delà des 1 500 kcal visées, mais dans le budget.');
+
+        $manger(2100);
+        Livewire::test(BudgetDuJour::class)->assertSee('Dépassé de')->assertDontSee('kcal visées');
+    }
+
+    public function test_sans_calories_visees_rien_ne_change(): void
+    {
+        Livewire::test(BudgetDuJour::class)->assertDontSee('Visé')->assertDontSeeHtml('<line ');
+        Livewire::test(BudgetHebdomadaire::class)->assertDontSee('Moyenne des jours passés');
+    }
+
+    public function test_les_proteines_comparent_la_moyenne_des_jours_complets_a_l_objectif_de_l_utilisateur(): void
+    {
+        Meal::query()->where('user_id', $this->utilisateur->id)->delete();
+        Goal::query()->update(['protein_target_g' => 125, 'protein_minimum_g' => 105]);
+
+        foreach (['2026-11-26' => 200, '2026-11-27' => 100, '2026-11-28' => 120, '2026-11-29' => 110, '2026-11-30' => null, '2026-12-01' => 110, '2026-12-03' => 30] as $jour => $grammes) {
+            Meal::factory()->for($this->utilisateur)->create(['eaten_at' => $jour.' 12:00', 'protein_g' => $grammes]);
+        }
+
+        // le 30/11, sans protéines, est exclu ; aujourd'hui, inachevé, ne compte pas
+        Livewire::test(Proteines::class)
+            ->assertSee(['30 g', '128 g/jour', 'Objectif atteint. Visé : 125 g, minimum : 105 g.', '1 jour(s) exclu(s)'])
+            ->assertDontSee('Trop peu');
+
+        Goal::query()->update(['protein_target_g' => 180, 'protein_minimum_g' => 150]);
+        Livewire::test(Proteines::class)->assertSee('Sous votre minimum.');
+
+        Meal::factory()->for($this->utilisateur)->create(['eaten_at' => '2026-11-26 20:00', 'protein_g' => null]);
+        Meal::factory()->for($this->utilisateur)->create(['eaten_at' => '2026-11-27 20:00', 'protein_g' => null]);
+
+        Livewire::test(Proteines::class)->assertSee(['Trop peu de jours complets pour conclure (3).', '3 jour(s) exclu(s)']);
+    }
+
+    public function test_les_proteines_ne_s_affichent_que_si_l_utilisateur_a_un_objectif(): void
+    {
+        Goal::query()->update(['protein_target_g' => null, 'protein_minimum_g' => null]);
+        $this->assertFalse(Proteines::canView());
+
+        Goal::query()->update(['protein_minimum_g' => 90]);
+        $this->assertTrue(Proteines::canView());
     }
 
     public function test_sans_repas_le_graphique_invite_a_en_saisir(): void

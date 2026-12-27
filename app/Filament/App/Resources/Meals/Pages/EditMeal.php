@@ -28,7 +28,7 @@ class EditMeal extends EditRecord
      * Lignes du repas avant correction : seules les lignes ajoutées ou modifiées
      * enrichissent la table de référence.
      *
-     * @var array<int, string>
+     * @var array<int, array{kcal: string, protein_g: string}>
      */
     private array $empreintesAvant = [];
 

@@ -20,7 +20,9 @@ use Laraskel\Users\Models\Concerns\TracksAuthor;
  * @property string $target_weight_kg
  * @property string $target_rate_kg_per_week
  * @property int $daily_calorie_budget
+ * @property ?int $calorie_target_kcal objectif souple, sous le budget
  * @property ?int $protein_target_g
+ * @property ?int $protein_minimum_g minimum en moyenne, sous la cible
  * @property ?Carbon $indicative_target_date
  */
 class Goal extends Model
@@ -34,7 +36,7 @@ class Goal extends Model
 
     protected $fillable = [
         'effective_from', 'target_weight_kg', 'target_rate_kg_per_week', 'daily_calorie_budget',
-        'protein_target_g', 'indicative_target_date',
+        'calorie_target_kcal', 'protein_target_g', 'protein_minimum_g', 'indicative_target_date',
     ];
 
     /**
@@ -47,7 +49,9 @@ class Goal extends Model
             'target_weight_kg' => 'decimal:1',
             'target_rate_kg_per_week' => 'decimal:2',
             'daily_calorie_budget' => 'integer',
+            'calorie_target_kcal' => 'integer',
             'protein_target_g' => 'integer',
+            'protein_minimum_g' => 'integer',
             'indicative_target_date' => 'date',
         ];
     }

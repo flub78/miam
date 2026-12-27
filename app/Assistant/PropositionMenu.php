@@ -69,14 +69,13 @@ final class PropositionMenu
             $menu->items()->createMany($repas);
         });
 
-        $budget = $utilisateur->goals()
+        $objectif = $utilisateur->goals()
             ->withoutGlobalScope('utilisateur_courant')
             ->latest('effective_from')
             ->latest('id')
-            ->first()
-            ?->daily_calorie_budget;
+            ->first();
 
-        return new MenuPropose(self::avertissements($repas, $budget, $avecRepasLibre), $reponse->mentionTransparence());
+        return new MenuPropose(self::avertissements($repas, $objectif?->daily_calorie_budget, $avecRepasLibre, $objectif?->calorie_target_kcal), $reponse->mentionTransparence());
     }
 
     /**
@@ -84,12 +83,13 @@ final class PropositionMenu
      * {@see self::TOLERANCE_BUDGET} près, repas libre demandé mais absent. Le
      * jour du repas libre, non quantifié, n'est pas comparé au budget. Le menu
      * est gardé malgré eux : l'utilisateur le corrige plus vite qu'il n'attend
-     * une nouvelle proposition.
+     * une nouvelle proposition. Avec des calories visées (FR-67), un jour
+     * convient entre elles, à la tolérance près, et le budget.
      *
      * @param  list<array{day: int, moment: string, description: string, indicative_kcal: ?int, is_free_meal: bool}>  $repas
      * @return list<string>
      */
-    public static function avertissements(array $repas, ?int $budget, bool $avecRepasLibre): array
+    public static function avertissements(array $repas, ?int $budget, bool $avecRepasLibre, ?int $visees = null): array
     {
         $avertissements = [];
         $joursLibres = array_column(array_filter($repas, fn (array $unRepas): bool => $unRepas['is_free_meal']), 'day');
@@ -102,18 +102,26 @@ final class PropositionMenu
             return $avertissements;
         }
 
+        $reference = $visees ?? $budget;
+        $minimum = $reference * (1 - self::TOLERANCE_BUDGET);
+        $maximum = $visees === null ? $budget * (1 + self::TOLERANCE_BUDGET) : $budget;
         $horsBudget = [];
 
         foreach (array_diff_key(MenuItem::JOURS, array_flip($joursLibres)) as $jour => $nom) {
             $total = array_sum(array_column(array_filter($repas, fn (array $unRepas): bool => $unRepas['day'] === $jour), 'indicative_kcal'));
 
-            if (abs($total - $budget) > $budget * self::TOLERANCE_BUDGET) {
+            if ($total < $minimum || $total > $maximum) {
                 $horsBudget[] = mb_strtolower($nom).' ('.Nombre::entier($total).' kcal)';
             }
         }
 
         if ($horsBudget !== []) {
-            $avertissements[] = sprintf(
+            $avertissements[] = $visees !== null ? sprintf(
+                'Jours loin de vos %s kcal visées ou au-dessus de votre budget de %s kcal : %s. Ajustez les quantités de ces jours.',
+                Nombre::entier($visees),
+                Nombre::entier($budget),
+                implode(', ', $horsBudget),
+            ) : sprintf(
                 'Jours à plus de %d %% de votre budget de %s kcal : %s. Ajustez les quantités de ces jours.',
                 self::TOLERANCE_BUDGET * 100,
                 Nombre::entier($budget),

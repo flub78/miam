@@ -11,7 +11,7 @@ une seule fois.
    l'appareil photo, ou **Parcourir** pour choisir une photo de la galerie. Ajoutez au besoin une description
    (« sauce à part », « demi-portion de frites ») : elle aide l'assistant.
 3. Touchez **Estimer avec l'assistant**. Après quelques secondes, la liste des
-   **Aliments** se remplit : nom, quantité, unité et calories de chacun, et le total.
+   **Aliments** se remplit : nom, quantité, unité, calories et protéines de chacun, et les totaux.
    Un message indique ce qui rend l'estimation incertaine.
 4. Lisez le **budget restant ce jour-là** sous le total. Si le repas vous fait
    dépasser, retirez un aliment (icône de corbeille) : le total et le budget se
@@ -30,7 +30,7 @@ enrichissent votre [table de référence](table-reference.md).
 
 L'assistant reçoit la photo, la description et les noms des aliments de votre
 [table de référence](table-reference.md). Quand il en reconnaît un, Miam calcule les
-calories avec votre valeur : corriger la table améliore donc les estimations suivantes.
+calories et les protéines avec vos valeurs : corriger la table améliore donc les estimations suivantes.
 Avec une description seule, nommez l'aliment comme dans la table (« riz basmati ») pour
 qu'il soit reconnu.
 

@@ -2,6 +2,7 @@
 
 namespace App\Filament\App\Widgets;
 
+use App\Enums\NiveauObjectif;
 use App\Services\DailyBalance;
 use App\Services\Nombre;
 use Carbon\CarbonImmutable;
@@ -47,7 +48,7 @@ class BudgetHebdomadaire extends StatsOverviewWidget
         $budgetSemaine = (int) $bilan->budgetHebdomadaire($aujourdhui);
         $budgetAuJour = (int) $bilan->budgetCumule($debut, $aujourdhui);
 
-        return [
+        return array_filter([
             $this->statRestant('Reste aujourd\'hui', (int) $bilan->restantDuJour($aujourdhui), sprintf(
                 '%s kcal consommées sur %s',
                 Nombre::entier($bilan->caloriesDuJour($aujourdhui)),
@@ -62,7 +63,36 @@ class BudgetHebdomadaire extends StatsOverviewWidget
             Stat::make('Écart au rythme de la semaine', Nombre::entier($semaine - $budgetAuJour, signe: true).' kcal')
                 ->description(sprintf('Budget cumulé sur %d jour(s) : %s kcal', $joursEcoules, Nombre::entier($budgetAuJour)))
                 ->color($semaine > $budgetAuJour ? 'warning' : 'success'),
-        ];
+            $this->statMoyenne($bilan, $aujourdhui),
+        ]);
+    }
+
+    /**
+     * Moyenne quotidienne de la semaine face aux deux niveaux (FR-67) ; absente
+     * si l'utilisateur n'a pas fixé de calories visées.
+     */
+    private function statMoyenne(DailyBalance $bilan, CarbonImmutable $aujourdhui): ?Stat
+    {
+        $visees = $bilan->viseesDuJour($aujourdhui);
+
+        if ($visees === null) {
+            return null;
+        }
+
+        $budget = (int) $bilan->budgetDuJour($aujourdhui);
+        $moyenne = $bilan->moyenneDeLaSemaine($aujourdhui);
+
+        $niveau = $moyenne === null ? null : NiveauObjectif::calories($moyenne, $visees, $budget);
+        $constat = match ($niveau) {
+            NiveauObjectif::Atteint => 'Objectif atteint. ',
+            NiveauObjectif::Acceptable => 'Dans le budget. ',
+            NiveauObjectif::HorsLimite => 'Au-dessus du budget. ',
+            null => '',
+        };
+
+        return Stat::make('Moyenne des jours passés de la semaine', $moyenne === null ? '—' : Nombre::entier($moyenne).' kcal/jour')
+            ->description($constat.sprintf('Visé : %s kcal, budget : %s kcal', Nombre::entier($visees), Nombre::entier($budget)))
+            ->color($niveau?->couleur() ?? 'gray');
     }
 
     private function statRestant(string $libelle, int $restant, string $detail): Stat

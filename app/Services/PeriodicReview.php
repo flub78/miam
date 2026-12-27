@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\NiveauObjectif;
 use App\Enums\Sex;
 use App\Models\Goal;
 use App\Models\Meal;
@@ -70,6 +71,13 @@ final class PeriodicReview
      */
     public readonly ?int $maintenanceObservee;
 
+    /**
+     * Protéines moyennes des jours complets de la période (FR-68).
+     *
+     * @var array{moyenne: ?int, complets: int, incomplets: int}
+     */
+    public readonly array $proteines;
+
     private readonly bool $peseesSuffisantes;
 
     /**
@@ -92,6 +100,8 @@ final class PeriodicReview
         $this->peseesSuffisantes = $this->verifierLesPesees();
         $this->pente = $this->peseesSuffisantes ? $tendance->pente($this->debut, $this->fin) : null;
         $this->consommationMoyenne = $this->calculerLaConsommation();
+        $this->proteines = (new ProteinIntake($repas->reject(fn (Meal $unRepas): bool => $tendance->estSuspendu($unRepas->eaten_at)), new Collection))
+            ->moyenne($this->debut, $this->fin->subDay());
         $this->maintenanceObservee = $this->calculerLaMaintenance();
     }
 
@@ -105,7 +115,7 @@ final class PeriodicReview
         return $objectif === null ? null : new self(
             $objectif,
             new WeightTrend(WeighIn::query()->get(), SuspensionPeriod::query()->get()),
-            Meal::query()->get(['id', 'user_id', 'eaten_at', 'estimated_kcal', 'context_tag'])->toBase(),
+            Meal::query()->get(['id', 'user_id', 'eaten_at', 'estimated_kcal', 'protein_g', 'context_tag'])->toBase(),
             Review::dernier()?->reviewed_on,
             $intervalle,
             $aujourdhui,
@@ -160,6 +170,68 @@ final class PeriodicReview
         $propose = max($actuel - $ajustement, CalorieBudget::plancher($this->sexe));
 
         return $propose < $actuel ? $propose : null;
+    }
+
+    /**
+     * Calories visées à la suite d'un changement de budget (FR-67) : décalées
+     * d'autant, sans dépasser le budget ni passer sous le minimum conseillé, sauf
+     * si l'utilisateur les avait déjà fixées plus bas. `null` s'il n'en a pas.
+     */
+    public function viseesPour(int $budget): ?int
+    {
+        $visees = $this->objectif->calorie_target_kcal;
+
+        if ($visees === null) {
+            return null;
+        }
+
+        return min($budget, max(
+            $visees + $budget - $this->objectif->daily_calorie_budget,
+            min($visees, CalorieBudget::plancher($this->sexe)),
+        ));
+    }
+
+    /**
+     * Moyennes de la période face aux objectifs à deux niveaux de l'utilisateur
+     * (FR-67, FR-68), en phrases ; vide s'il n'en a pas fixé. Manquer la valeur
+     * visée n'est pas un échec : seule la limite l'est.
+     *
+     * @return list<string>
+     */
+    public function constats(): array
+    {
+        $constats = [];
+        $visees = $this->objectif->calorie_target_kcal;
+
+        if ($visees !== null && $this->consommationMoyenne !== null) {
+            $constats[] = 'Calories : '.Nombre::entier($this->consommationMoyenne).' kcal par jour en moyenne, '
+                .match (NiveauObjectif::calories($this->consommationMoyenne, $visees, $this->objectif->daily_calorie_budget)) {
+                    NiveauObjectif::Atteint => 'dans les '.Nombre::entier($visees).' kcal visées.',
+                    NiveauObjectif::Acceptable => 'au-delà des '.Nombre::entier($visees).' kcal visées mais dans le budget de '.Nombre::entier($this->objectif->daily_calorie_budget).' kcal.',
+                    NiveauObjectif::HorsLimite => 'au-dessus du budget de '.Nombre::entier($this->objectif->daily_calorie_budget).' kcal.',
+                };
+        }
+
+        [$cible, $minimum] = [$this->objectif->protein_target_g, $this->objectif->protein_minimum_g];
+
+        if ($cible === null && $minimum === null) {
+            return $constats;
+        }
+
+        if ($this->proteines['moyenne'] === null || $this->proteines['complets'] < ProteinIntake::JOURS_POUR_JUGER) {
+            $constats[] = 'Protéines : trop peu de jours où tous les repas ont leurs protéines notées pour conclure ('.$this->proteines['complets'].').';
+
+            return $constats;
+        }
+
+        $constats[] = 'Protéines : '.Nombre::entier($this->proteines['moyenne']).' g par jour en moyenne sur '.$this->proteines['complets'].' jours complets, '
+            .match (NiveauObjectif::proteines($this->proteines['moyenne'], $cible, $minimum)) {
+                NiveauObjectif::HorsLimite => 'sous votre minimum de '.Nombre::entier((int) $minimum).' g.',
+                NiveauObjectif::Acceptable => ($minimum === null ? '' : 'au-dessus du minimum de '.Nombre::entier($minimum).' g, ').'sous les '.Nombre::entier((int) $cible).' g visés.',
+                default => $cible === null ? 'au-dessus de votre minimum de '.Nombre::entier((int) $minimum).' g.' : 'les '.Nombre::entier($cible).' g visés sont atteints.',
+            };
+
+        return $constats;
     }
 
     /**

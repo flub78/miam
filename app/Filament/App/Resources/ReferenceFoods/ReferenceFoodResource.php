@@ -70,7 +70,7 @@ class ReferenceFoodResource extends Resource
                     ])
                     ->columnSpanFull(),
                 TextInput::make('kcal_per_100')
-                    ->label('Pour 100 g ou 100 ml')
+                    ->label('Calories pour 100 g ou 100 ml')
                     ->suffix('kcal')
                     ->numeric()
                     ->minValue(0)
@@ -80,19 +80,33 @@ class ReferenceFoodResource extends Resource
                     ->validationMessages([
                         'required' => 'Indiquez au moins une valeur : pour 100 g / 100 ml, ou par pièce ou portion.',
                     ]),
+                TextInput::make('protein_per_100')
+                    ->label('Protéines pour 100 g ou 100 ml')
+                    ->suffix('g')
+                    ->numeric()
+                    ->minValue(0)
+                    ->maxValue(ReferenceFoodLearning::PROTEINES_MAXIMUM_POUR_100)
+                    ->step(0.1),
                 TextInput::make('kcal_per_unit')
-                    ->label('Par pièce ou portion')
+                    ->label('Calories par pièce ou portion')
                     ->suffix('kcal')
                     ->numeric()
                     ->minValue(0)
                     ->maxValue(ReferenceFoodLearning::MAXIMUM_PAR_PORTION)
                     ->step(0.1)
                     ->live(onBlur: true),
+                TextInput::make('protein_per_unit')
+                    ->label('Protéines par pièce ou portion')
+                    ->suffix('g')
+                    ->numeric()
+                    ->minValue(0)
+                    ->maxValue(ReferenceFoodLearning::PROTEINES_MAXIMUM_PAR_PORTION)
+                    ->step(0.1),
                 TextInput::make('unit_label')
                     ->label('Portion de référence')
                     ->placeholder('Ex. : 1 pot, 1 part (~75 g)')
                     ->maxLength(60)
-                    ->requiredWith('kcal_per_unit')
+                    ->requiredWith('kcal_per_unit,protein_per_unit')
                     ->validationMessages([
                         'required_with' => 'Précisez la portion à laquelle correspond la valeur par pièce (ex. : 1 pot).',
                     ]),
@@ -108,12 +122,14 @@ class ReferenceFoodResource extends Resource
             ->columns([
                 TextColumn::make('label')->label('Aliment')->searchable()->sortable()->wrap(),
                 TextColumn::make('kcal_per_100')->label('kcal / 100 g')->numeric(0, ',', ' ')->placeholder('—')->sortable(),
+                TextColumn::make('protein_per_100')->label('Protéines / 100 g')->suffix(' g')->numeric(1, ',', ' ')->placeholder('—')->sortable()->visibleFrom('md'),
                 TextColumn::make('kcal_per_unit')
                     ->label('kcal / portion')
                     ->numeric(0, ',', ' ')
                     ->placeholder('—')
                     ->description(fn (ReferenceFood $aliment): ?string => $aliment->unit_label)
                     ->sortable(),
+                TextColumn::make('protein_per_unit')->label('Protéines / portion')->suffix(' g')->numeric(1, ',', ' ')->placeholder('—')->sortable()->visibleFrom('md'),
             ])
             ->filters([
                 TernaryFilter::make('par_portion')
@@ -127,8 +143,8 @@ class ReferenceFoodResource extends Resource
                     ),
             ])
             ->recordActions([
-                EditAction::make()->button()->labeledFrom('md'),
-                DeleteAction::make()->button()->labeledFrom('md'),
+                EditAction::make()->button()->labeledFrom('2xl'),
+                DeleteAction::make()->button()->labeledFrom('2xl'),
             ]);
     }
 

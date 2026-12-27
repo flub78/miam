@@ -18,6 +18,7 @@ use App\Models\SuspensionPeriod;
 use App\Models\TrackingSettings;
 use App\Models\User;
 use App\Models\WeighIn;
+use App\Services\PeriodicReview;
 use App\Services\ReviewSchedule;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Testing\TestAction;
@@ -98,6 +99,62 @@ class BilanTest extends TestCase
 
         Livewire::test(Bilan::class)->assertSee('Bilan du jour enregistré')->call('cloturer')->assertNotified('Bilan non enregistré');
         $this->assertSame(1, Review::count());
+    }
+
+    public function test_les_objectifs_souples_sont_commentes_et_suivent_le_budget(): void
+    {
+        $this->objectif()->update(['calorie_target_kcal' => 1800, 'protein_minimum_g' => 100]);
+        $this->suiviStable();
+        Meal::query()->update(['protein_g' => 110]);
+
+        $this->get('/app/bilan')->assertOk()
+            ->assertSee('au-delà des 1 800 kcal visées mais dans le budget de 1 900 kcal.')
+            ->assertSee('Protéines : 110 g par jour en moyenne')
+            ->assertSee('au-dessus du minimum de 100 g, sous les 120 g visés.');
+
+        Livewire::test(Bilan::class)
+            ->fillForm(['decision' => DecisionBilan::Accepter->value])
+            ->assertSchemaStateSet(['calories_visees' => 1650])
+            ->fillForm(['calories_visees' => 1800])
+            ->call('cloturer')
+            ->assertHasFormErrors(['calories_visees' => 'max'])
+            ->fillForm(['calories_visees' => 1700])
+            ->call('cloturer')
+            ->assertHasNoFormErrors();
+
+        $objectif = Goal::courant();
+        $this->assertSame([1750, 1700, 120, 100], [$objectif->daily_calorie_budget, $objectif->calorie_target_kcal, $objectif->protein_target_g, $objectif->protein_minimum_g]);
+        $this->assertStringContainsString('Calories visées : 1 800 → 1 700 kcal par jour.', JournalEntry::sole()->body);
+    }
+
+    public function test_les_calories_visees_se_modifient_sans_toucher_au_budget(): void
+    {
+        $this->objectif()->update(['calorie_target_kcal' => 1800]);
+        $this->suiviStable();
+
+        Livewire::test(Bilan::class)
+            ->fillForm(['decision' => DecisionBilan::Modifier->value, 'budget' => 1900])
+            ->fillForm(['calories_visees' => 1700])
+            ->call('cloturer')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame([1900, 1700], [Goal::courant()->daily_calorie_budget, Goal::courant()->calorie_target_kcal]);
+    }
+
+    public function test_les_calories_visees_ne_passent_pas_sous_le_minimum_conseille(): void
+    {
+        Profile::factory()->for($this->utilisateur)->create(['sex' => Sex::Homme]);
+        $objectif = $this->objectif();
+        $visees = function (int $visees, int $budget) use ($objectif): ?int {
+            $objectif->update(['calorie_target_kcal' => $visees]);
+
+            return PeriodicReview::utilisateurCourant(21, today())?->viseesPour($budget);
+        };
+
+        $this->assertSame(1500, $visees(1600, 1750));
+        $this->assertSame(1400, $visees(1400, 1750), 'une valeur choisie plus bas n\'est pas relevée');
+        $this->assertSame(1450, $visees(1600, 1450), 'jamais au-dessus du budget');
+        $this->assertSame(1700, $visees(1600, 2000));
     }
 
     public function test_l_ajustement_peut_etre_refuse_ou_modifie(): void

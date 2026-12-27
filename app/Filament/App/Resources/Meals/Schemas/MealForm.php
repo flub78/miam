@@ -109,12 +109,13 @@ class MealForm
                             ->relationship()
                             ->defaultItems(0)
                             ->addActionLabel('Ajouter un aliment')
-                            ->columns(['default' => 2, 'md' => 4])
+                            ->columns(['default' => 2, 'md' => 5])
                             ->live()
                             ->afterStateUpdated(fn (Get $get, Set $set) => self::reporterLeTotal($get, $set))
                             ->schema([
                                 // valeur de l'estimation, pour recalculer les calories si la quantité est corrigée
                                 Hidden::make('kcal_reference')->dehydrated(false),
+                                Hidden::make('protein_reference')->dehydrated(false),
                                 TextInput::make('label')
                                     ->label('Aliment')
                                     ->datalist(fn (): array => self::libellesConnus()->all())
@@ -152,6 +153,18 @@ class MealForm
                                         $set('kcal_reference', null);
                                         self::reporterLeTotal($get, $set, '../../');
                                     }),
+                                TextInput::make('protein_g')
+                                    ->label('Protéines')
+                                    ->suffix('g')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->maxValue(1000)
+                                    ->step(0.1)
+                                    ->live(onBlur: true)
+                                    ->afterStateUpdated(function (Get $get, Set $set): void {
+                                        $set('protein_reference', null);
+                                        self::reporterLeTotal($get, $set, '../../');
+                                    }),
                             ]),
                     ]),
                 Section::make('Total')
@@ -172,14 +185,25 @@ class MealForm
                             ->validationMessages([
                                 'required' => 'Indiquez les calories du repas (ou détaillez les aliments) : elles alimentent le budget du jour.',
                             ]),
+                        // dernier total de protéines calculé, à ne pas confondre avec un total saisi
+                        Hidden::make('proteines_calculees')
+                            ->dehydrated(false)
+                            ->afterStateHydrated(fn (Hidden $component, ?Meal $record) => $component->state(
+                                $record !== null && $record->items->isNotEmpty() && ! $record->items->contains('protein_g', null) ? $record->protein_g : null,
+                            )),
                         TextInput::make('protein_g')
-                            ->label('Protéines')
+                            ->label('Protéines du repas')
                             ->suffix('g')
                             ->numeric()
                             ->minValue(0)
                             ->maxValue(1000)
                             ->step(0.1)
-                            ->helperText('Facultatif.'),
+                            ->readOnly(fn (Get $get): bool => filled($get('items')) && self::alimentsSansProteines($get('items')) === [])
+                            ->helperText(fn (Get $get): string => match (true) {
+                                blank($get('items')) => 'Facultatif.',
+                                self::alimentsSansProteines($get('items')) === [] => 'Somme des aliments détaillés : corrigez leurs protéines pour la modifier.',
+                                default => 'Protéines inconnues pour : '.implode(', ', self::alimentsSansProteines($get('items'))).'. Complétez-les, ou saisissez le total.',
+                            }),
                         Callout::make(fn (Get $get, ?Meal $record, Component $livewire): string => self::titreBudget(self::budget($get, $record, $livewire)))
                             ->description(fn (Get $get, ?Meal $record, Component $livewire): ?string => self::detailBudget(self::budget($get, $record, $livewire)))
                             ->color(fn (Get $get, ?Meal $record, Component $livewire): string => self::couleurBudget(self::budget($get, $record, $livewire))),
@@ -221,7 +245,7 @@ class MealForm
         }
 
         $set('items', collect($estimation->lignes)->mapWithKeys(fn (array $ligne): array => [(string) Str::uuid() => $ligne])->all());
-        $set('estimated_kcal', $estimation->kcalTotal);
+        self::reporterLeTotal($get, $set);
 
         $aCompleter = $estimation->alimentsACompleter();
 
@@ -291,6 +315,16 @@ class MealForm
             }
         }
 
+        if ($quantite > 0 && is_numeric($get('protein_reference'))) {
+            $set('protein_g', MealItem::proteines((float) $get('protein_reference'), $quantite, (string) $get('unit')));
+        } elseif ($libelle !== '' && $quantite > 0 && blank($get('protein_g'))) {
+            $proteines = ReferenceFood::proteinesPour($libelle, (string) $get('unit'));
+
+            if ($proteines !== null) {
+                $set('protein_g', MealItem::proteines($proteines, $quantite, (string) $get('unit')));
+            }
+        }
+
         self::reporterLeTotal($get, $set, '../../');
     }
 
@@ -300,11 +334,14 @@ class MealForm
     private static function oublierLaReference(Get $get, Set $set): void
     {
         $set('kcal_reference', null);
+        $set('protein_reference', null);
         self::proposerLesCalories($get, $set);
     }
 
     /**
-     * Total des lignes reporté sur le repas, quand des lignes existent.
+     * Total des lignes reporté sur le repas, quand des lignes existent. Les
+     * protéines ne sont totalisées que si toutes les lignes ont les leurs ; sinon,
+     * un total calculé auparavant est retiré, un total saisi est gardé.
      */
     private static function reporterLeTotal(Get $get, Set $set, string $racine = ''): void
     {
@@ -315,6 +352,29 @@ class MealForm
         }
 
         $set($racine.'estimated_kcal', (int) array_sum(array_map(fn (array $ligne): int => (int) ($ligne['kcal'] ?? 0), $lignes)));
+
+        $total = self::alimentsSansProteines($lignes) === []
+            ? round(array_sum(array_map(fn (array $ligne): float => (float) $ligne['protein_g'], $lignes)), 1)
+            : null;
+        $calcule = $get($racine.'proteines_calculees');
+
+        if ($total !== null || (is_numeric($calcule) && (float) $calcule === (float) $get($racine.'protein_g'))) {
+            $set($racine.'protein_g', $total);
+        }
+
+        $set($racine.'proteines_calculees', $total);
+    }
+
+    /**
+     * @param  array<array<string, mixed>>  $lignes  état des lignes du formulaire
+     * @return list<string> noms des aliments dont les protéines sont inconnues
+     */
+    private static function alimentsSansProteines(array $lignes): array
+    {
+        return array_values(array_map(
+            fn (array $ligne): string => filled($ligne['label'] ?? null) ? (string) $ligne['label'] : 'aliment sans nom',
+            array_filter($lignes, fn (array $ligne): bool => ! is_numeric($ligne['protein_g'] ?? null)),
+        ));
     }
 
     /**
