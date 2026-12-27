@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\DonneesInsuffisantes;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -15,6 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
         //
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // donnée à saisir, dite à l'utilisateur : pas une panne à consigner
+        $exceptions->dontReport(DonneesInsuffisantes::class);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
