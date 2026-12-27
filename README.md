@@ -6,7 +6,18 @@ sur [Laraskel](https://github.com/flub78/laraskel). Voir le
 [documentation utilisateur](doc/users/README.md).
 
 ## Lancer le projet en local
+### Démarrer
 
+```bash
+composer dev
+```
+
+Lance le serveur, la file d'attente, les logs et Vite (rechargement à chaud).
+L'application répond sur <http://localhost:8000> :
+
+- `/app` — l'application ;
+- `/admin` — le panel d'administration (comptes, table de référence…).
+  
 ### Prérequis
 
 - PHP ≥ 8.3 avec les extensions habituelles de Laravel (dont `pdo_sqlite`), Composer,
@@ -67,18 +78,6 @@ bord ont du contenu. Relancer la commande recrée ces données à partir du jour
 Le mot de passe se change avec `LARASKEL_DEMO_PASSWORD`. En mode démo, il est affiché en
 clair sur la page d'accueil : ne jamais activer ce mode sur une base contenant des
 données réelles.
-
-### Démarrer
-
-```bash
-composer dev
-```
-
-Lance le serveur, la file d'attente, les logs et Vite (rechargement à chaud).
-L'application répond sur <http://localhost:8000> :
-
-- `/app` — l'application ;
-- `/admin` — le panel d'administration (comptes, table de référence…).
 
 ### Mettre à jour
 
