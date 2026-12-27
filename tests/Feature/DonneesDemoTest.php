@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\App\Widgets\CaloriesParJour;
 use App\Filament\App\Widgets\CourbeImc;
+use App\Filament\App\Widgets\CourbeMasseGrasse;
 use App\Filament\App\Widgets\CourbePoids;
 use App\Filament\App\Widgets\CourbeTourDeTaille;
 use App\Filament\App\Widgets\JaugeImc;
@@ -79,7 +80,7 @@ class DonneesDemoTest extends TestCase
         $this->artisan('laraskel:demo')->assertSuccessful();
         $this->actingAs(User::query()->where('email', DonneesDemoSeeder::EMAIL)->firstOrFail());
 
-        foreach ([CourbePoids::class, JaugeImc::class, CourbeImc::class, CourbeTourDeTaille::class, CaloriesParJour::class] as $widget) {
+        foreach ([CourbePoids::class, JaugeImc::class, CourbeImc::class, CourbeTourDeTaille::class, CourbeMasseGrasse::class, CaloriesParJour::class] as $widget) {
             Livewire::test($widget)->assertDontSee('Saisissez votre première pesée')->assertDontSee('Enregistrez vos repas')->assertDontSee('Saisissez votre tour de taille');
         }
     }

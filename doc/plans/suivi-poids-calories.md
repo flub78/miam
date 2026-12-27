@@ -555,8 +555,9 @@ CU-6 (croisement bilan / contexte).
       `auditColumns()` ; modèle, politique et fabrique.
 - [x] *Resource* Filament « Mensurations » : saisie, correction, suppression.
 - [x] Courbe du rapport tour de taille / taille, sur l'écran et le tableau de bord.
+- [x] Courbe de la masse grasse (mensurations et pesées), sur les zones de `pdp` pour un homme.
 - [x] Import et export de `waist.csv` et `bodyfat.csv`.
-- [x] Tours de taille dans les données de démonstration.
+- [x] Tours de taille et masses grasses dans les données de démonstration.
 
 **Tests.**
 - [x] Feature : saisie, bornes selon la mesure, correction, suppression, isolation ; courbe

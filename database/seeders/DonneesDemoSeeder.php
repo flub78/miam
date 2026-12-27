@@ -129,9 +129,13 @@ class DonneesDemoSeeder extends Seeder
 
             $poids = $this->creerPesees($utilisateur, $debut, $aujourdhui, $vacances);
 
-            // un tour de taille toutes les trois semaines
+            // tour de taille et masse grasse, toutes les trois semaines
             foreach ([84 => 101.0, 63 => 100.0, 42 => 100.5, 21 => 98.5, 0 => 97.0] as $joursAvant => $tourDeTaille) {
                 $this->creer($utilisateur, new BodyMeasurement(['kind' => TypeMesure::TourDeTaille, 'measured_on' => $aujourdhui->subDays($joursAvant)->toDateString(), 'value' => $tourDeTaille]));
+            }
+
+            foreach ([84 => 31.2, 63 => 30.6, 42 => 30.9, 21 => 29.4, 0 => 28.5] as $joursAvant => $masseGrasse) {
+                $this->creer($utilisateur, new BodyMeasurement(['kind' => TypeMesure::MasseGrasse, 'measured_on' => $aujourdhui->subDays($joursAvant)->toDateString(), 'value' => $masseGrasse]));
             }
 
             $this->creerObjectif($utilisateur, $profil, $debut, self::POIDS_DE_DEPART, 0.5);

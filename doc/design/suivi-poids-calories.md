@@ -137,6 +137,7 @@ matérialisée.
 | Moyenne mobile 7 j du poids, pente kg/semaine (FR-13, FR-14) | `WeightTrend` | pesées, périodes de suspension |
 | IMC + zone de corpulence (FR-29) | `Bmi` | poids courant, taille |
 | Rapport tour de taille / taille (FR-65) | `CourbeTourDeTaille`, `ZoneTourDeTaille` | mensurations, taille |
+| Masse grasse et ses zones (FR-66) | `CourbeMasseGrasse`, `ZoneMasseGrasse` | mensurations, pesées, sexe |
 | Budget calorique initial : Mifflin-St Jeor × facteur d'activité − déficit (FR-6, FR-7) | `CalorieBudget` | profil, rythme visé |
 | Budget restant du jour (FR-17), budget hebdomadaire (FR-31) | `DailyBalance` | objectif courant, repas de la période |
 | Régularité de saisie, détection de baisse (FR-51) | `LoggingRegularity` | pesées, repas, suspensions |

@@ -165,7 +165,7 @@ Description fonctionnelle, sans schéma de base.
 - **FR-13** — L'application calcule et expose une **moyenne mobile 7 jours** du poids, utilisée comme signal de tendance de préférence à la pesée brute.
 - **FR-14** — L'application estime la **pente de poids réelle** (kg/semaine) sur une période donnée, à partir de la moyenne mobile.
 - **FR-65** — L'utilisateur saisit, corrige et supprime son **tour de taille** (date, valeur en cm, note). L'application affiche la courbe du **rapport tour de taille / taille** sur ses zones de risque (sain sous 0,5 ; accru de 0,5 à 0,6 ; élevé à partir de 0,6), avec le repère 0,5.
-- **FR-66** — L'utilisateur saisit, corrige et supprime de même un pourcentage de **masse grasse** mesuré indépendamment d'une pesée.
+- **FR-66** — L'utilisateur saisit, corrige et supprime de même un pourcentage de **masse grasse** mesuré indépendamment d'une pesée. L'application affiche la courbe de toutes ses masses grasses, y compris celles saisies avec une pesée ; pour un homme, sur les zones athlétique (moins de 10 %), normale (10 à 20 %), limite (20 à 25 %), élevée (25 à 30 %) et obésité (30 % ou plus), avec le repère 20 %.
 
 ### 7.4 Journal alimentaire et estimation
 

@@ -17,7 +17,7 @@ Si votre balance donne la masse grasse avec le poids, vous pouvez la saisir dans
 
 L'assistant connaît votre dernière mesure de chaque type et son évolution sur 90 jours.
 
-## Lire la courbe
+## Lire la courbe du tour de taille
 
 La courbe **Tour de taille / taille**, au-dessus de la liste et sur le tableau de bord, divise
 votre tour de taille par votre taille :
@@ -32,7 +32,22 @@ La ligne en pointillés est le repère 0,5 : un tour de taille inférieur à la 
 taille. Survolez ou touchez un point pour lire la mesure en centimètres. Il faut avoir renseigné sa taille dans **Mon profil**. Un point gris est une mesure
 faite pendant une [suspension](suspension.md).
 
-La masse grasse n'a pas de courbe : elle se lit dans la liste.
+## Lire la courbe de masse grasse
+
+La courbe **Masse grasse** réunit les mesures saisies ici et celles saisies avec une pesée.
+Pour un homme, elle s'affiche sur ces zones :
+
+| Masse grasse | Zone |
+|---|---|
+| moins de 10 % | athlétique |
+| de 10 à 20 % | normale |
+| de 20 à 25 % | limite |
+| de 25 à 30 % | élevée |
+| 30 % ou plus | obésité |
+
+La ligne en pointillés est la limite haute de la zone normale (20 %). Ces zones sont celles
+d'un homme adulte (Gallagher et al., AJCN 2000 ; ACE) : si votre profil indique « Femme » ou ne
+précise pas le sexe, la courbe s'affiche sans zones ni repère.
 
 ## Reprendre un historique
 

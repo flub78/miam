@@ -31,7 +31,7 @@ Sur le **Tableau de bord** :
 - **IMC** : votre IMC sur les zones de corpulence de l'OMS (maigreur, normale,
   surpoids, obésité), et l'IMC de votre poids cible en pointillés. Il faut avoir
   renseigné sa taille dans **Mon profil** ;
-- **Tour de taille / taille** : voir [Mensurations](mensurations.md).
+- **Tour de taille / taille** et **Masse grasse** : voir [Mensurations](mensurations.md).
 
 Choisissez la période affichée (4 semaines, 3 mois, 12 mois, tout) dans le sélecteur de
 chaque courbe. Survolez ou touchez un point pour lire sa date et sa valeur. Les points

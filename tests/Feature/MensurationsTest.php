@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Sex;
 use App\Enums\TypeMesure;
 use App\Filament\App\Resources\BodyMeasurements\Pages\ManageBodyMeasurements;
 use App\Filament\App\Widgets\CourbeImc;
+use App\Filament\App\Widgets\CourbeMasseGrasse;
 use App\Filament\App\Widgets\CourbePoids;
 use App\Filament\App\Widgets\CourbeTourDeTaille;
 use App\Models\BodyMeasurement;
@@ -19,7 +21,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Mensurations : saisie (FR-65, FR-66), courbe du tour de taille, rafraîchissement
+ * Mensurations : saisie (FR-65, FR-66), courbes, rafraîchissement
  * (FR-32), suspensions grisées (FR-36), isolation (FR-5).
  */
 class MensurationsTest extends TestCase
@@ -37,9 +39,9 @@ class MensurationsTest extends TestCase
     /**
      * @return array{labels: list<string>, datasets: list<array<string, mixed>>}
      */
-    private function donnees(string $periode = 'tout'): array
+    private function donnees(string $periode = 'tout', string $courbe = CourbeTourDeTaille::class): array
     {
-        $graphique = Livewire::test(CourbeTourDeTaille::class)->set('filter', $periode)->instance();
+        $graphique = Livewire::test($courbe)->set('filter', $periode)->instance();
 
         return (fn () => $this->getCachedData())->call($graphique);
     }
@@ -148,15 +150,56 @@ class MensurationsTest extends TestCase
     {
         Profile::factory()->for($this->utilisateur)->create();
         BodyMeasurement::factory()->for($this->utilisateur)->create(['measured_on' => '2026-05-01']);
-        WeighIn::factory()->for($this->utilisateur)->create(['measured_on' => '2026-05-01']);
+        WeighIn::factory()->for($this->utilisateur)->create(['measured_on' => '2026-05-01', 'body_fat_pct' => 28]);
 
-        foreach ([CourbeTourDeTaille::class, CourbePoids::class, CourbeImc::class] as $courbe) {
+        foreach ([CourbeTourDeTaille::class, CourbeMasseGrasse::class, CourbePoids::class, CourbeImc::class] as $courbe) {
             Livewire::test($courbe)->assertSee('Essayez une période plus longue')->set('filter', 'tout')->assertDontSee('Essayez une période plus longue');
         }
     }
 
+    public function test_la_courbe_de_masse_grasse_reunit_mesures_et_pesees_sur_les_zones_d_un_homme(): void
+    {
+        Profile::factory()->for($this->utilisateur)->create(['sex' => Sex::Homme]);
+        SuspensionPeriod::factory()->for($this->utilisateur)->create(['starts_on' => '2026-12-14', 'ends_on' => '2026-12-16']);
+        WeighIn::factory()->for($this->utilisateur)->create(['measured_on' => '2026-12-10', 'body_fat_pct' => 31]);
+        WeighIn::factory()->for($this->utilisateur)->create(['measured_on' => '2026-12-12', 'body_fat_pct' => null]);
+
+        foreach (['2026-12-10' => 30, '2026-12-15' => 29.5] as $date => $valeur) {
+            BodyMeasurement::factory()->for($this->utilisateur)->masseGrasse()->create(['measured_on' => $date, 'value' => $valeur]);
+        }
+
+        BodyMeasurement::factory()->for($this->utilisateur)->create(['measured_on' => '2026-12-11']);
+        BodyMeasurement::factory()->for(User::factory()->create())->masseGrasse()->create(['measured_on' => '2026-12-13']);
+
+        [$masses, $repere] = $this->donnees(courbe: CourbeMasseGrasse::class)['datasets'];
+        $options = (fn () => $this->getOptions())->call(Livewire::test(CourbeMasseGrasse::class)->instance());
+
+        $this->assertSame([0 => 30.5, 5 => 29.5], array_filter($masses['data'], fn (?float $valeur): bool => $valeur !== null));
+        $this->assertSame('%', $masses['unite']);
+        $this->assertSame(Palette::NEUTRE, $masses['pointBackgroundColor'][5]);
+        $this->assertSame([20.0], array_values(array_unique($repere['data'])));
+        $this->assertSame([17.0, 33.0], [$options['scales']['y']['min'], $options['scales']['y']['max']]);
+        $this->assertSame(
+            ['Athlétique (< 10 %)', 'Normale (10 à 20 %)', 'Limite (20 à 25 %)', 'Élevée (25 à 30 %)', 'Obésité (≥ 30 %)'],
+            array_column($options['plugins']['laraskel']['bandes'], 'libelle'),
+        );
+    }
+
+    public function test_la_courbe_de_masse_grasse_n_applique_pas_les_zones_d_un_homme_aux_autres_profils(): void
+    {
+        BodyMeasurement::factory()->for($this->utilisateur)->masseGrasse()->create(['measured_on' => '2026-12-10']);
+        Livewire::test(CourbeMasseGrasse::class)->assertSee('renseignez-le dans « Mon profil »');
+
+        Profile::factory()->for($this->utilisateur)->create(['sex' => Sex::Femme]);
+        $courbe = Livewire::test(CourbeMasseGrasse::class)->assertSee('Les zones ne sont pas affichées');
+
+        $this->assertCount(1, $this->donnees(courbe: CourbeMasseGrasse::class)['datasets']);
+        $this->assertArrayNotHasKey('laraskel', (fn () => $this->getOptions())->call($courbe->instance())['plugins']);
+    }
+
     public function test_la_courbe_dit_quoi_saisir_sans_mesure_ou_sans_taille(): void
     {
+        Livewire::test(CourbeMasseGrasse::class)->assertSee('Saisissez votre masse grasse dans « Mensurations »');
         Livewire::test(CourbeTourDeTaille::class)->assertSee('Saisissez votre tour de taille dans « Mensurations »');
 
         BodyMeasurement::factory()->for($this->utilisateur)->create();
