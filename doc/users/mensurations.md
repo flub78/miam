@@ -36,19 +36,23 @@ faite pendant une [suspension](suspension.md).
 
 La courbe **Masse grasse** réunit les mesures saisies ici et celles saisies avec une pesée,
 qui se corrigent dans **Pesées**.
-Pour un homme, elle s'affiche sur ces zones :
+Elle s'affiche sur des zones qui dépendent du sexe et de l'âge indiqués dans **Mon profil** :
 
-| Masse grasse | Zone |
-|---|---|
-| moins de 10 % | athlétique |
-| de 10 à 20 % | normale |
-| de 20 à 25 % | limite |
-| de 25 à 30 % | élevée |
-| 30 % ou plus | obésité |
+| Profil | Basse | Normale | Élevée | Obésité |
+|---|---|---|---|---|
+| Femme, 20 à 39 ans | moins de 21 % | 21 à 33 % | 33 à 39 % | 39 % ou plus |
+| Femme, 40 à 59 ans | moins de 23 % | 23 à 34 % | 34 à 40 % | 40 % ou plus |
+| Femme, 60 ans et plus | moins de 24 % | 24 à 36 % | 36 à 42 % | 42 % ou plus |
+| Homme, 20 à 39 ans | moins de 8 % | 8 à 20 % | 20 à 25 % | 25 % ou plus |
+| Homme, 40 à 59 ans | moins de 11 % | 11 à 22 % | 22 à 28 % | 28 % ou plus |
+| Homme, 60 ans et plus | moins de 13 % | 13 à 25 % | 25 à 30 % | 30 % ou plus |
 
-La ligne en pointillés est la limite haute de la zone normale (20 %). Ces zones sont celles
-d'un homme adulte (Gallagher et al., AJCN 2000 ; ACE) : si votre profil indique « Femme » ou ne
-précise pas le sexe, la courbe s'affiche sans zones ni repère.
+La ligne en pointillés est la limite haute de la zone normale. Toute la courbe utilise votre
+âge actuel : les zones changent donc à 40 et à 60 ans, y compris sous les mesures passées.
+Si votre profil ne précise pas le sexe, ou avant 20 ans, la courbe s'affiche sans zones ni repère.
+
+Ces zones sont des repères, pas un diagnostic : il n'existe pas de norme unique. Source :
+Gallagher et al., AJCN 2000 (étude jusqu'à 79 ans).
 
 ## Reprendre un historique
 
