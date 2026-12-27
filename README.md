@@ -6,7 +6,11 @@ sur [Laraskel](https://github.com/flub78/laraskel). Voir le
 [documentation utilisateur](doc/users/README.md).
 
 ## Lancer le projet en local
+
 ### Démarrer
+
+Une fois le projet installé (sinon, commencer par les [prérequis](#prérequis) et
+l'[installation](#installation)) :
 
 ```bash
 composer dev
@@ -16,12 +20,13 @@ Lance le serveur, la file d'attente, les logs et Vite (rechargement à chaud).
 L'application répond sur <http://localhost:8000> :
 
 - `/app` — l'application ;
-- `/admin` — le panel d'administration (comptes, table de référence…).
-  
+- `/admin` — le panel d'administration (comptes, journal des échanges avec l'assistant),
+  réservé aux administrateurs.
+
 ### Prérequis
 
-- PHP ≥ 8.3 avec les extensions habituelles de Laravel (dont `pdo_sqlite`), Composer,
-  Node.js et npm ;
+- PHP ≥ 8.4.1 avec les extensions habituelles de Laravel (dont `pdo_sqlite`), ainsi que
+  `intl` et `zip` ; Composer, Node.js et npm ;
 - le dépôt **laraskel cloné à côté de Miam** : Miam consomme les packages Laraskel en
   *path repository* (`../laraskel/packages/*`).
 
