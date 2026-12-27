@@ -6,7 +6,7 @@
 
         <title>{{ config('app.name', 'Miam...') }} — Suivez vos calories, atteignez vos objectifs</title>
 
-        <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+        @include('partials.icones')
 
         @fonts
         @vite(['resources/css/app.css', 'resources/js/app.js'])

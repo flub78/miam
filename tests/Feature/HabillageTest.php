@@ -51,6 +51,32 @@ class HabillageTest extends TestCase
             ->assertSee('http://vite.test/'.AppPanelProvider::THEME, false);
     }
 
+    public function test_les_pages_proposent_des_icones_nettes_pour_l_ecran_d_accueil_d_un_telephone(): void
+    {
+        $accueil = $this->get('/')->assertOk()->getContent();
+        $this->assertStringContainsString('images/icones/miam-192.png', $this->get('/login')->assertOk()->getContent());
+        $administrateur = User::factory()->admin()->create();
+
+        foreach (['/' => $accueil, '/app' => null, '/admin' => null] as $page => $html) {
+            $html ??= $this->actingAs($administrateur)->get($page)->assertOk()->getContent();
+            $this->assertMatchesRegularExpression('~rel="apple-touch-icon" href="[^"]+/apple-touch-icon\.png"~', $html, $page);
+            $this->assertMatchesRegularExpression('~rel="manifest" href="[^"]+/manifest\.json"~', $html, $page);
+        }
+    }
+
+    public function test_chaque_icone_declaree_existe_a_la_taille_annoncee(): void
+    {
+        $manifeste = json_decode((string) file_get_contents(public_path('manifest.json')), true, flags: JSON_THROW_ON_ERROR);
+        $icones = [['src' => '/apple-touch-icon.png', 'sizes' => '180x180'], ...$manifeste['icons']];
+
+        foreach ($icones as $icone) {
+            [$largeur, $hauteur] = getimagesize(public_path($icone['src']));
+            $this->assertSame($icone['sizes'], "{$largeur}x{$hauteur}", $icone['src']);
+        }
+
+        $this->assertContains('maskable', array_column($icones, 'purpose'));
+    }
+
     public function test_l_ecran_de_connexion_charge_la_charte_apres_le_style_integre_avec_logo_et_nom(): void
     {
         $html = $this->get('/login')->assertOk()->getContent();
