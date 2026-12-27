@@ -188,6 +188,7 @@ Description fonctionnelle, sans schéma de base.
 - **FR-24** — Si un aliment déjà présent reçoit une nouvelle estimation significativement différente, la valeur existante est **ajustée** (pas de doublon).
 - **FR-25** — L'assistant réutilise la table de référence en priorité pour estimer un aliment déjà connu.
 - **FR-26** — L'utilisateur peut consulter, corriger et supprimer les entrées de la table ; la liste est triable et filtrable par libellé.
+- **FR-70** — Chaque aliment porte aussi ses **protéines** (en grammes, pour 100 g ou par portion), facultatives : la table initiale en donne un ordre de grandeur, l'utilisateur les corrige, les repas les enrichissent comme les calories, et l'assistant les estime quand la table ne les a pas. Les protéines d'un repas sont la somme de celles de ses aliments ; s'il en manque une, l'application le dit et laisse saisir le total.
 - **FR-27** — La table est initialisée avec le contenu de `calories_reference.md` de `pdp`.
 
 ### 7.6 Visualisations

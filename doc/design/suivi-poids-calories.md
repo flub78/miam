@@ -206,6 +206,10 @@ Choix retenus au Lot 7 (objectifs à deux niveaux) :
 - **Protéines jugées en moyenne** sur 7 jours terminés, à partir de 4 jours complets. Écartés :
   compter pour zéro un repas sans protéines (moyenne faussement basse) ; alerter sur
   plusieurs jours bas de suite (un troisième seuil à régler).
+- **Protéines des aliments (FR-70)** : colonnes `protein_per_100` et `protein_per_unit`, `null`
+  si inconnues, apprises à part des calories (corriger l'une ne fait pas recompter l'autre).
+  Le modèle les estime pour tous les aliments, la table prime. Écarté : signaler au modèle les
+  aliments connus sans protéines (liste plus longue pour un gain nul).
 - **Conseil** : l'assistant propose dans l'écran des objectifs, l'utilisateur reprend. Écarté :
   remplir directement le formulaire (écraserait sa saisie).
 
@@ -261,7 +265,7 @@ données brutes à dépouiller ; valeurs absentes et rubriques vides sont omises
 
 | Demande | Données transmises | Calculé par Miam |
 |---|---|---|
-| Estimation | description ou photo ; **noms** des aliments connus (texte : ceux qui partagent un mot avec la description ; photo : tous, bornés) | calories des lignes et total |
+| Estimation | description ou photo ; **noms** des aliments connus (texte : ceux qui partagent un mot avec la description ; photo : tous, bornés) | calories et protéines des lignes et total |
 | Coaching | profil, objectifs, derniers repas et pesées, habitudes, suspensions récentes, 5 dernières entrées du journal, derniers échanges | tendance du poids (`WeightTrend`), dernière mensuration de chaque type et son écart sur 90 jours, budgets restants et totaux par jour (`DailyBalance`), impact des contextes (`ContextImpact`) |
 | Conseil sur les objectifs | profil, objectif en vigueur, poids, mensurations, calories, protéines, poids cible et rythme saisis | budget calculé (`CalorieBudget`), minimum conseillé, cohérence des valeurs reçues |
 | Menu | profil, objectif en vigueur, aliments fréquents, habitudes, saison, consignes | total de chaque jour comparé au budget (± 10 %) ou, si elles sont fixées, compris entre les calories visées (− 10 %) et le budget ; repas libre |

@@ -569,7 +569,7 @@ CU-6 (croisement bilan / contexte).
 
 ### Lot 7 — Objectifs à deux niveaux
 
-**Couvre.** FR-67 à FR-69.
+**Couvre.** FR-67 à FR-70.
 
 - [x] Migration `goals` : `calorie_target_kcal`, `protein_minimum_g` ; formulaire et historique.
 - [x] Conseil de l'assistant (`ConseilObjectifs`), repris ou non par l'utilisateur.
@@ -577,14 +577,15 @@ CU-6 (croisement bilan / contexte).
 - [x] Encart « Protéines » du tableau de bord (`ProteinIntake`).
 - [x] Bilan : commentaires, calories visées qui suivent le budget.
 - [x] Assistant et menus : les deux niveaux transmis, contrôle des jours du menu.
-- [ ] _(ultérieur)_ Faire estimer les protéines d'un repas par l'assistant, avec ses calories.
+- [x] Protéines dans la table de référence (table initiale et comptes existants complétés),
+      sur les lignes d'un repas et dans l'estimation de l'assistant (FR-70).
 
 **Tests.**
 - [x] Feature : saisie et cohérence, conseil (reprise, refus, assistant absent), couleurs et
       moyennes, jours incomplets, bilan, menus ; sans objectif souple, rien ne change.
 
 **Documentation utilisateur.**
-- [x] `doc/users/objectifs.md`, `repas.md`, `bilan.md`, `menus.md`.
+- [x] `doc/users/objectifs.md`, `repas.md`, `repas-photo.md`, `table-reference.md`, `bilan.md`, `menus.md`.
 
 ### Plus tard — Sauvegarde hors du serveur (idée, non planifiée)
 

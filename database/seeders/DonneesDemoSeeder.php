@@ -272,7 +272,7 @@ class DonneesDemoSeeder extends Seeder
         ]));
 
         foreach ($plats as [$libelle, $quantite, $unite, $kcal]) {
-            $repas->items()->create(['label' => $libelle, 'quantity' => $quantite, 'unit' => $unite, 'kcal' => $kcal]);
+            $repas->items()->create(['label' => $libelle, 'quantity' => $quantite, 'unit' => $unite, 'kcal' => $kcal, 'protein_g' => round($kcal * 0.2 / 4, 1)]);
         }
     }
 }

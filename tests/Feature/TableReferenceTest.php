@@ -45,9 +45,48 @@ class TableReferenceTest extends TestCase
         $entrees = collect(InitialReferenceFoods::entrees())->keyBy('label');
 
         $this->assertCount(293, $entrees);
-        $this->assertSame(['label' => 'Baguette tradition', 'kcal_per_100' => 270.0, 'kcal_per_unit' => null, 'unit_label' => null], $entrees['Baguette tradition']);
-        $this->assertSame(['label' => 'Yaourt Oikos', 'kcal_per_100' => null, 'kcal_per_unit' => 125.0, 'unit_label' => '1 pot'], $entrees['Yaourt Oikos']);
-        $this->assertSame(['label' => 'Miel', 'kcal_per_100' => 300.0, 'kcal_per_unit' => 30.0, 'unit_label' => '1 cc (~10g)'], $entrees['Miel']);
+        $this->assertSame(['label' => 'Baguette tradition', 'kcal_per_100' => 270.0, 'protein_per_100' => 9.0, 'kcal_per_unit' => null, 'protein_per_unit' => null, 'unit_label' => null], $entrees['Baguette tradition']);
+        $this->assertSame(['label' => 'Yaourt Oikos', 'kcal_per_100' => null, 'protein_per_100' => null, 'kcal_per_unit' => 125.0, 'protein_per_unit' => 5.0, 'unit_label' => '1 pot'], $entrees['Yaourt Oikos']);
+        $this->assertSame(['label' => 'Miel', 'kcal_per_100' => 300.0, 'protein_per_100' => 0.4, 'kcal_per_unit' => 30.0, 'protein_per_unit' => 0.0, 'unit_label' => '1 cc (~10g)'], $entrees['Miel']);
+    }
+
+    public function test_les_aliments_des_comptes_existants_recoivent_leurs_proteines_sans_perdre_une_correction(): void
+    {
+        $utilisateur = User::factory()->avecTableReference()->create();
+        ReferenceFood::withoutGlobalScopes()->update(['protein_per_100' => null, 'protein_per_unit' => null]);
+        $this->entree($utilisateur, 'Skyr nature 0%')?->update(['protein_per_100' => 12]);
+        $this->entree($utilisateur, 'Kiwi')?->update(['unit_label' => '1 gros']);
+        $inconnu = ReferenceFood::factory()->for($utilisateur)->create(['label' => 'Plat maison']);
+
+        InitialReferenceFoods::completerLesProteines();
+
+        $this->assertSame('1.1', $this->entree($utilisateur, 'Banane')?->protein_per_100);
+        $this->assertSame('5.0', $this->entree($utilisateur, 'Yaourt Oikos')?->protein_per_unit);
+        $this->assertSame('12.0', $this->entree($utilisateur, 'Skyr nature 0%')?->protein_per_100);
+        $this->assertNull($this->entree($utilisateur, 'Kiwi')?->protein_per_unit, 'autre portion, autre valeur');
+        $this->assertNull($inconnu->refresh()->protein_per_100);
+    }
+
+    public function test_la_table_apprend_les_proteines_a_part_des_calories(): void
+    {
+        $utilisateur = User::factory()->create();
+        $riz = ReferenceFood::factory()->for($utilisateur)->create(['label' => 'Riz', 'kcal_per_100' => 130, 'protein_per_100' => 3]);
+        $beurre = ReferenceFood::factory()->for($utilisateur)->create(['label' => 'Beurre', 'kcal_per_100' => 750, 'protein_per_100' => 0.7]);
+
+        $ecartees = ReferenceFoodLearning::apprendre($this->repasAvec($utilisateur, [
+            ['label' => 'Riz', 'quantity' => 200, 'unit' => 'g', 'kcal' => 260, 'protein_g' => 10], // 5 g/100 g : ajusté
+            ['label' => 'Beurre', 'quantity' => 5, 'unit' => 'g', 'kcal' => 38, 'protein_g' => 0], // écart dû au seul arrondi
+            ['label' => 'Tofu', 'quantity' => 100, 'unit' => 'g', 'kcal' => 120, 'protein_g' => 12.5], // inconnu : ajouté
+            ['label' => 'Œuf', 'quantity' => 2, 'unit' => 'pièce', 'kcal' => 150, 'protein_g' => null],
+            ['label' => 'Thon', 'quantity' => 10, 'unit' => 'g', 'kcal' => 12, 'protein_g' => 25], // faute de frappe
+        ]));
+
+        $this->assertSame(['130.0', '4.0'], [$riz->refresh()->kcal_per_100, $riz->protein_per_100]);
+        $this->assertSame('0.7', $beurre->refresh()->protein_per_100);
+        $this->assertSame('12.5', $this->entree($utilisateur, 'Tofu')?->protein_per_100);
+        $this->assertNull($this->entree($utilisateur, 'Œuf')?->protein_per_unit);
+        $this->assertSame(['120.0', null], [$this->entree($utilisateur, 'Thon')?->kcal_per_100, $this->entree($utilisateur, 'Thon')?->protein_per_100]);
+        $this->assertSame(['Thon : 250 g de protéines pour 100 g (maximum 100)'], $ecartees);
     }
 
     public function test_un_fichier_absent_est_signale_avec_son_chemin(): void
@@ -211,11 +250,12 @@ class TableReferenceTest extends TestCase
             ->searchTable('banane')
             ->assertCanSeeTableRecords([$banane])
             ->assertCanNotSeeTableRecords([$avocat, $this->entree($autre, 'Banane')])
-            ->callAction(TestAction::make('edit')->table($banane), data: ['kcal_per_100' => 92])
+            ->callAction(TestAction::make('edit')->table($banane), data: ['kcal_per_100' => 92, 'protein_per_100' => 1.3])
             ->assertHasNoFormErrors()
             ->callAction(TestAction::make('delete')->table($avocat));
 
         $this->assertSame('92.0', $banane?->refresh()->kcal_per_100);
+        $this->assertSame('1.3', $banane->protein_per_100);
         $this->assertModelMissing($avocat);
         $this->assertFalse($utilisateur->can('update', $this->entree($autre, 'Banane')));
     }

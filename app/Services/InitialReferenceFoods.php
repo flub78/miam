@@ -10,7 +10,7 @@ use RuntimeException;
 /**
  * Table de référence initiale (FR-27), lue dans `database/data/calories_reference.md`
  * (repris du projet `pdp`) : deux tableaux Markdown, « Par 100 g / 100 ml »
- * (aliment | kcal/100g) et « Par pièce / portion fixe » (aliment | portion | kcal).
+ * (aliment | kcal/100g | protéines) et « Par pièce / portion fixe » (aliment | portion | kcal | protéines).
  * Un aliment présent dans les deux tableaux donne une seule entrée portant les
  * deux valeurs.
  *
@@ -22,7 +22,7 @@ final class InitialReferenceFoods
     public const FICHIER = 'data/calories_reference.md';
 
     /**
-     * @return list<array{label: string, kcal_per_100: ?float, kcal_per_unit: ?float, unit_label: ?string}>
+     * @return list<array{label: string, kcal_per_100: ?float, protein_per_100: ?float, kcal_per_unit: ?float, protein_per_unit: ?float, unit_label: ?string}>
      */
     public static function entrees(?string $chemin = null): array
     {
@@ -48,19 +48,21 @@ final class InitialReferenceFoods
             }
 
             $cellules = array_map(trim(...), explode('|', trim($ligne, " \t|")));
-            $kcal = str_replace(',', '.', (string) end($cellules));
+            [$kcal, $proteines] = array_map(fn (string $cellule): string => str_replace(',', '.', $cellule), array_slice($cellules, -2) + ['', '']);
 
-            if (! is_numeric($kcal)) {
+            if (! is_numeric($kcal) || ! is_numeric($proteines)) {
                 continue; // en-tête ou séparateur
             }
 
             $cle = ReferenceFood::normaliser($cellules[0]);
-            $entrees[$cle] ??= ['label' => $cellules[0], 'kcal_per_100' => null, 'kcal_per_unit' => null, 'unit_label' => null];
+            $entrees[$cle] ??= ['label' => $cellules[0], 'kcal_per_100' => null, 'protein_per_100' => null, 'kcal_per_unit' => null, 'protein_per_unit' => null, 'unit_label' => null];
 
             if ($section === 'cent') {
                 $entrees[$cle]['kcal_per_100'] = (float) $kcal;
+                $entrees[$cle]['protein_per_100'] = (float) $proteines;
             } else {
                 $entrees[$cle]['kcal_per_unit'] = (float) $kcal;
+                $entrees[$cle]['protein_per_unit'] = (float) $proteines;
                 $entrees[$cle]['unit_label'] = $cellules[1] ?? null;
             }
         }
@@ -102,5 +104,31 @@ final class InitialReferenceFoods
         });
 
         return count($lignes);
+    }
+
+    /**
+     * Renseigne les protéines inconnues des aliments initiaux déjà présents,
+     * dans tous les comptes (FR-70). Une valeur par portion n'est reprise que
+     * pour la même portion ; aucune valeur saisie n'est remplacée.
+     */
+    public static function completerLesProteines(): void
+    {
+        if (! DB::table('reference_foods')->exists()) {
+            return;
+        }
+
+        DB::transaction(function (): void {
+            foreach (self::entrees() as $entree) {
+                $aliments = fn () => DB::table('reference_foods')->where('normalized_label', ReferenceFood::normaliser($entree['label']));
+
+                if ($entree['protein_per_100'] !== null) {
+                    $aliments()->whereNotNull('kcal_per_100')->whereNull('protein_per_100')->update(['protein_per_100' => $entree['protein_per_100']]);
+                }
+
+                if ($entree['protein_per_unit'] !== null) {
+                    $aliments()->where('unit_label', $entree['unit_label'])->whereNull('protein_per_unit')->update(['protein_per_unit' => $entree['protein_per_unit']]);
+                }
+            }
+        });
     }
 }

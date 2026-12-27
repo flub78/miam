@@ -82,12 +82,15 @@ class MealItem {
   quantity
   unit
   kcal
+  protein_g
 }
 
 class ReferenceFood {
   label
   kcal_per_100
+  protein_per_100
   kcal_per_unit
+  protein_per_unit
   unit_label
 }
 

@@ -9,12 +9,14 @@ Pour chaque aliment, donne :
 - une quantité plausible et son unité : « g » pour un solide, « ml » pour un liquide,
   « pièce » pour un aliment compté (œuf, fruit, biscuit), « portion » sinon ;
 - « kcal_reference » : ses kilocalories pour 100 g ou 100 ml si l'unité est « g » ou
-  « ml », par pièce ou portion sinon. L'application calcule les calories du repas.
+  « ml », par pièce ou portion sinon ;
+- « proteines_reference » : ses protéines en grammes, pour la même référence.
+L'application calcule les calories et les protéines du repas.
 @if ($alimentsConnus !== [])
 
 L'application connaît déjà les calories des aliments listés plus bas. Si un aliment du
 repas y figure, reprends son nom exact, dans une unité admise pour lui, et laisse
-« kcal_reference » à null. N'y rattache pas un aliment différent.
+« kcal_reference » à null, mais donne ses protéines. N'y rattache pas un aliment différent.
 @endif
 
 Donne enfin, dans « remarque », en une phrase, ce qui rend

@@ -38,7 +38,7 @@ class EstimationRepasTest extends TestCase
 
         $this->utilisateur = User::factory()->create();
         Goal::factory()->for($this->utilisateur)->create(['effective_from' => '2026-11-01', 'daily_calorie_budget' => 1800]);
-        $riz = new ReferenceFood(['label' => 'Riz basmati cuit', 'kcal_per_100' => 130]);
+        $riz = new ReferenceFood(['label' => 'Riz basmati cuit', 'kcal_per_100' => 130, 'protein_per_100' => 2.7]);
         $riz->user_id = $this->utilisateur->id;
         $riz->save();
         $this->actingAs($this->utilisateur);
@@ -54,9 +54,9 @@ class EstimationRepasTest extends TestCase
     {
         return [
             'aliments' => [
-                ['libelle' => 'riz basmati cuit', 'quantite' => 200, 'unite' => 'g', 'kcal_reference' => null],
-                ['libelle' => 'Poulet rôti', 'quantite' => 150, 'unite' => 'g', 'kcal_reference' => 190],
-                ['libelle' => 'Sauce curry', 'quantite' => 2, 'unite' => 'cuillère', 'kcal_reference' => 45.2],
+                ['libelle' => 'riz basmati cuit', 'quantite' => 200, 'unite' => 'g', 'kcal_reference' => null, 'proteines_reference' => 2.5],
+                ['libelle' => 'Poulet rôti', 'quantite' => 150, 'unite' => 'g', 'kcal_reference' => 190, 'proteines_reference' => 26],
+                ['libelle' => 'Sauce curry', 'quantite' => 2, 'unite' => 'cuillère', 'kcal_reference' => 45.2, 'proteines_reference' => 0.5],
                 ['libelle' => '  ', 'quantite' => 10, 'unite' => 'g', 'kcal_reference' => 50],
             ],
             'remarque' => 'La quantité de sauce est difficile à juger sur la photo.',
@@ -73,9 +73,9 @@ class EstimationRepasTest extends TestCase
         $estimation = EstimationRepas::depuisDonnees($this->reponseDuModele(), 'mention');
 
         $this->assertSame([
-            ['label' => 'riz basmati cuit', 'quantity' => 200.0, 'unit' => 'g', 'kcal' => 260, 'kcal_reference' => 130.0],
-            ['label' => 'Poulet rôti', 'quantity' => 150.0, 'unit' => 'g', 'kcal' => 285, 'kcal_reference' => 190.0],
-            ['label' => 'Sauce curry', 'quantity' => 2.0, 'unit' => 'portion', 'kcal' => 90, 'kcal_reference' => 45.2],
+            ['label' => 'riz basmati cuit', 'quantity' => 200.0, 'unit' => 'g', 'kcal' => 260, 'kcal_reference' => 130.0, 'protein_g' => 5.4, 'protein_reference' => 2.7],
+            ['label' => 'Poulet rôti', 'quantity' => 150.0, 'unit' => 'g', 'kcal' => 285, 'kcal_reference' => 190.0, 'protein_g' => 39.0, 'protein_reference' => 26.0],
+            ['label' => 'Sauce curry', 'quantity' => 2.0, 'unit' => 'portion', 'kcal' => 90, 'kcal_reference' => 45.2, 'protein_g' => 1.0, 'protein_reference' => 0.5],
         ], $estimation->lignes);
         $this->assertSame(635, $estimation->kcalTotal);
         $this->assertSame([], $estimation->alimentsACompleter());
@@ -158,6 +158,7 @@ class EstimationRepasTest extends TestCase
 
         $repas = Meal::query()->with('items')->sole();
         $this->assertSame(450, $repas->estimated_kcal);
+        $this->assertSame('44.4', $repas->protein_g);
         $this->assertSame(['riz basmati cuit', 'Poulet rôti'], $repas->items->pluck('label')->all());
         $this->assertSame('repas amis', $repas->context_tag);
 
@@ -184,6 +185,33 @@ class EstimationRepasTest extends TestCase
             ->set("data.items.{$cles[2]}.label", 'Sauce tomate')
             ->set("data.items.{$cles[2]}.quantity", 4)
             ->assertSet("data.items.{$cles[2]}.kcal", 90);
+    }
+
+    public function test_les_proteines_suivent_les_aliments_ou_restent_a_saisir(): void
+    {
+        $this->simulerLeModele();
+        $formulaire = Livewire::test(CreateMeal::class)
+            ->fillForm(['description' => 'riz et poulet au curry'])
+            ->callAction(TestAction::make('estimer')->schemaComponent('assistant'))
+            ->assertSet('data.protein_g', 45.4);
+        $cles = array_keys($formulaire->get('data.items'));
+
+        $formulaire->set("data.items.{$cles[1]}.quantity", 100)
+            ->assertSet("data.items.{$cles[1]}.protein_g", 26.0)
+            ->assertSet('data.protein_g', 32.4)
+            // sans les protéines d'un aliment, un total serait faussement bas
+            ->set("data.items.{$cles[1]}.protein_g", null)
+            ->assertSet('data.protein_g', null)
+            ->assertSee('Protéines inconnues pour : Poulet rôti.')
+            // un total saisi à la main est gardé
+            ->set('data.protein_g', 40)
+            ->set("data.items.{$cles[0]}.quantity", 100)
+            ->assertSet('data.protein_g', 40)
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('40.0', Meal::query()->sole()->protein_g);
+        $this->assertNull(Meal::query()->sole()->items()->where('label', 'Poulet rôti')->value('protein_g'));
     }
 
     public function test_un_aliment_sans_calories_est_signale_et_doit_etre_complete_avant_l_enregistrement(): void
