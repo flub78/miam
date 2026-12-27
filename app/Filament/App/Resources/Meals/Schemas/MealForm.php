@@ -278,7 +278,7 @@ class MealForm
                 $estimation->officiels === [] ? null : sprintf(
                     'Valeurs officielles (%s) : %s.',
                     Ciqual::MENTION,
-                    implode(' ; ', array_map(fn (string $libelle, string $nom): string => "{$libelle} = « {$nom} »", array_keys($estimation->officiels), $estimation->officiels)),
+                    implode(' ; ', array_map(fn (array $officiel): string => sprintf('%s = « %s »%s', $officiel['libelle'], $officiel['nom'], $officiel['proteines_seules'] ? ' (protéines seulement)' : ''), $estimation->officiels)),
                 ),
                 $estimation->remarque,
                 'Vérifiez les aliments et les quantités ci-dessous, retirez ou corrigez ce qui ne convient pas, puis enregistrez.',
@@ -304,7 +304,7 @@ class MealForm
             return;
         }
 
-        $libelle = mb_substr($aliment['nom'], 0, 150);
+        $libelle = Ciqual::nomEnregistrable($aliment);
         $quantite = round((float) $data['quantity'], 1);
         $kcal = ReferenceFood::valeurPour($libelle, 'g') ?? $aliment['kcal'];
         $proteines = ReferenceFood::proteinesPour($libelle, 'g') ?? $aliment['proteines'];

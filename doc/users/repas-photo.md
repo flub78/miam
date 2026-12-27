@@ -35,8 +35,10 @@ Avec une description seule, nommez l'aliment comme dans la table (« riz basmati
 qu'il soit reconnu.
 
 Pour un aliment absent de votre table, Miam prend les valeurs de la
-[table officielle](table-reference.md#chercher-dans-la-table-officielle) quand il y reconnaît
-sûrement l'aliment, et le message d'estimation les liste. Sinon, il garde l'estimation de l'assistant.
+[table officielle](table-reference.md#chercher-dans-la-table-officielle) quand un aliment
+y correspond par son nom et ses valeurs. Le message d'estimation indique lequel : vérifiez que c'est le
+bon. En cas de doute (morceau de viande non précisé, par exemple), Miam garde l'estimation de
+l'assistant.
 
 ## Quand l'assistant ne répond pas
 

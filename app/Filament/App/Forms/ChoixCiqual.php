@@ -5,6 +5,7 @@ namespace App\Filament\App\Forms;
 use App\Services\Ciqual;
 use App\Services\Nombre;
 use Filament\Forms\Components\Select;
+use Illuminate\Support\HtmlString;
 
 /**
  * Recherche d'un aliment dans la table officielle Ciqual (FR-71). La valeur du
@@ -28,7 +29,12 @@ final class ChoixCiqual
             })
             ->noSearchResultsMessage('Aucun aliment trouvé : essayez un nom plus court ou plus général.')
             ->searchPrompt('Tapez un nom d\'aliment.')
-            ->helperText('Valeurs pour 100 g. Source : '.Ciqual::MENTION.'.');
+            ->helperText(new HtmlString(sprintf(
+                'Valeurs pour 100 g. Source : <a href="%s" target="_blank" rel="noopener" class="underline">%s</a>, extrait aux valeurs arrondies, licence <a href="%s" target="_blank" rel="noopener" class="underline">CC BY 4.0</a>.',
+                Ciqual::SOURCE,
+                e(Ciqual::MENTION),
+                Ciqual::LICENCE,
+            )));
     }
 
     /**

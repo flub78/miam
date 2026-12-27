@@ -118,7 +118,7 @@ sans ambiguïté viennent de la table Ciqual 2025 de l'Anses (CC BY 4.0).
 | Jus d'orange | 45 | 0,7 |
 | Jus de pamplemousse | 40 | 0,5 |
 | Jus de pomme | 47 | 0,2 |
-| Jus multifruit | 47 | 0,2 |
+| Jus multifruit | 47 | 0,3 |
 | Légumes poêlés courgette/poivrons/oignon (sans huile) | 25 | 1,2 |
 | Légumes rôtis (tomates/poivrons/courgettes) | 45 | 1,3 |
 | Légumes rôtis (mélange) | 45 | 1,5 |
@@ -154,7 +154,7 @@ sans ambiguïté viennent de la table Ciqual 2025 de l'Anses (CC BY 4.0).
 | Pain complet | 245 | 9 |
 | Pain d'épeautre | 250 | 10 |
 | Pain d'épices | 330 | 3,1 |
-| Pain de campagne | 250 | 8,2 |
+| Pain de campagne | 250 | 8,3 |
 | Pain de thon | 180 | 13 |
 | Pain feuilleté | 343 | 7 |
 | Pain multicéréales | 255 | 9,5 |
@@ -165,7 +165,7 @@ sans ambiguïté viennent de la table Ciqual 2025 de l'Anses (CC BY 4.0).
 | Pâtisserie orientale (baklava, corne de gazelle…) | 400 | 7 |
 | Persil frais | 36 | 3 |
 | Pizza trois fromages (peu garnie) | 241 | 11 |
-| Poire | 60 | 0,2 |
+| Poire | 60 | 0,3 |
 | Poivrons rouges/verts (cuits sans MG) | 30 | 1 |
 | Pomme | 52 | 0,3 |
 | Pomme de terre vapeur | 81 | 1,8 |

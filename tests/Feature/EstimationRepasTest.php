@@ -4,13 +4,17 @@ namespace Tests\Feature;
 
 use App\Assistant\EstimationRepas;
 use App\Filament\App\Resources\Meals\Pages\CreateMeal;
+use App\Filament\App\Resources\Meals\Pages\EditMeal;
 use App\Models\Goal;
 use App\Models\Meal;
 use App\Models\ReferenceFood;
 use App\Models\User;
+use App\Services\Ciqual;
 use Filament\Actions\Testing\TestAction;
+use Filament\Notifications\Notification;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
 use Laraskel\Llm\EchecLlm;
 use Laraskel\Llm\Models\EchangeLlm;
@@ -19,6 +23,8 @@ use Prism\Prism\Facades\Prism;
 use Prism\Prism\Testing\PrismFake;
 use Prism\Prism\Testing\StructuredResponseFake;
 use Prism\Prism\ValueObjects\Usage;
+use ReflectionProperty;
+use RuntimeException;
 use Tests\TestCase;
 
 /**
@@ -94,15 +100,64 @@ class EstimationRepasTest extends TestCase
         ReferenceFood::factory()->for($this->utilisateur)->create(['label' => 'Morbier', 'kcal_per_100' => 340, 'protein_per_100' => null]);
 
         $estimation = EstimationRepas::depuisDonnees(['aliments' => [
-            ['libelle' => 'Comté', 'quantite' => 100, 'unite' => 'g', 'kcal_reference' => 400, 'proteines_reference' => 20],
+            ['libelle' => 'Comté', 'quantite' => 100, 'unite' => 'g', 'kcal_reference' => 400, 'proteines_reference' => 26],
             ['libelle' => 'Feta', 'quantite' => 100, 'unite' => 'g', 'kcal_reference' => 120, 'proteines_reference' => 8], // trop loin : doute
             ['libelle' => 'Cheddar', 'quantite' => 1, 'unite' => 'portion', 'kcal_reference' => 400, 'proteines_reference' => 5], // valeur d'une portion
-            ['libelle' => 'Morbier', 'quantite' => 100, 'unite' => 'g', 'kcal_reference' => null, 'proteines_reference' => 10], // calories de l'utilisateur
+            ['libelle' => 'Morbier', 'quantite' => 100, 'unite' => 'g', 'kcal_reference' => null, 'proteines_reference' => 21], // calories de l'utilisateur
         ]], 'mention');
 
         $this->assertSame([413, 120, 400, 340], array_column($estimation->lignes, 'kcal'));
         $this->assertSame([27.2, 8.0, 5.0, 22.4], array_column($estimation->lignes, 'protein_g'));
-        $this->assertSame(['Comté' => 'Comté', 'Morbier' => 'Morbier'], $estimation->officiels);
+        $this->assertSame([
+            ['libelle' => 'Comté', 'nom' => 'Comté', 'proteines_seules' => false],
+            ['libelle' => 'Morbier', 'nom' => 'Morbier', 'proteines_seules' => true],
+        ], $estimation->officiels);
+    }
+
+    public function test_les_valeurs_officielles_sont_annoncees_a_l_utilisateur(): void
+    {
+        ReferenceFood::factory()->for($this->utilisateur)->create(['label' => 'Morbier', 'kcal_per_100' => 340, 'protein_per_100' => null]);
+        Prism::fake([StructuredResponseFake::make()->withUsage(new Usage(1, 1))->withStructured(['remarque' => '', 'aliments' => [
+            ['libelle' => 'Comté', 'quantite' => 100, 'unite' => 'g', 'kcal_reference' => 400, 'proteines_reference' => 26],
+            ['libelle' => 'Morbier', 'quantite' => 100, 'unite' => 'g', 'kcal_reference' => null, 'proteines_reference' => 21],
+        ]])]);
+
+        Livewire::test(CreateMeal::class)
+            ->fillForm(['description' => 'fromages'])
+            ->callAction(TestAction::make('estimer')->schemaComponent('assistant'))
+            ->assertNotified(Notification::make()->success()->persistent()->title('Estimation : 753 kcal')->body(implode("\n", [
+                'Valeurs officielles (Anses, table Ciqual 2025) : Comté = « Comté » ; Morbier = « Morbier » (protéines seulement).',
+                'Vérifiez les aliments et les quantités ci-dessous, retirez ou corrigez ce qui ne convient pas, puis enregistrez.',
+                'Réponse générée par un modèle de langage (anthropic / modele-de-test) : elle peut contenir des erreurs, vérifiez-la.',
+            ])));
+    }
+
+    public function test_une_table_officielle_illisible_ne_fait_pas_perdre_l_estimation(): void
+    {
+        Exceptions::fake();
+        $cache = new ReflectionProperty(Ciqual::class, 'aliments');
+        $cache->setValue(null, null);
+        $this->app->useDatabasePath(sys_get_temp_dir().'/absent-'.uniqid());
+
+        $estimation = EstimationRepas::depuisDonnees(['aliments' => [['libelle' => 'Comté', 'quantite' => 100, 'unite' => 'g', 'kcal_reference' => 400, 'proteines_reference' => 26]]], 'mention');
+
+        $this->assertSame(400, $estimation->kcalTotal);
+        Exceptions::assertReported(fn (RuntimeException $erreur): bool => str_contains($erreur->getMessage(), 'Table Ciqual introuvable'));
+    }
+
+    public function test_un_aliment_officiel_s_ajoute_a_un_repas_existant_sans_toucher_aux_autres(): void
+    {
+        $repas = Meal::factory()->for($this->utilisateur)->create(['estimated_kcal' => 130]);
+        $riz = $repas->items()->create(['label' => 'Riz basmati cuit', 'quantity' => 100, 'unit' => 'g', 'kcal' => 130, 'protein_g' => 2.7]);
+
+        Livewire::test(EditMeal::class, ['record' => $repas->id])
+            ->callAction(TestAction::make('ciqual')->schemaComponent('table-officielle'), data: ['ciqual' => '9811', 'quantity' => 200])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(464, $repas->refresh()->estimated_kcal);
+        $this->assertSame([$riz->id], $repas->items()->where('label', 'Riz basmati cuit')->pluck('id')->all());
+        $this->assertSame(2, $repas->items()->count());
     }
 
     public function test_un_aliment_de_la_table_officielle_s_ajoute_au_repas_avec_ses_valeurs(): void

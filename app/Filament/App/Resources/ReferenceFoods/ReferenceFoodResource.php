@@ -70,7 +70,7 @@ class ReferenceFoodResource extends Resource
                         $set('protein_per_100', $aliment['proteines']);
 
                         if (blank($get('label'))) {
-                            $set('label', mb_substr($aliment['nom'], 0, 150));
+                            $set('label', Ciqual::nomEnregistrable($aliment));
                         }
                     })
                     ->columnSpanFull(),
