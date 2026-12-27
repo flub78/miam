@@ -11,6 +11,7 @@ Menu **Mon profil → Import et export**. Vous n'agissez que sur vos propres don
    - masses grasses (`bodyfat.csv`) : `date,bodyfat_pct,notes`
 2. Déposez-le (2 Mo et 10 000 lignes au plus) : l'import démarre aussitôt. Miam reconnaît le
    type à la première ligne ; importez un fichier à la fois.
+   Un import ne s'annule pas : vérifiez le fichier avant de le déposer.
 3. Lisez le rapport : lignes importées, déjà présentes, rejetées.
 
 Exemple de repas :

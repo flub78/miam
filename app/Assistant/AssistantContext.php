@@ -2,7 +2,7 @@
 
 namespace App\Assistant;
 
-use App\Enums\TypeHistorique;
+use App\Enums\TypeMesure;
 use App\Filament\App\Widgets\Tendance;
 use App\Models\AcquiredHabitChange;
 use App\Models\Goal;
@@ -16,7 +16,7 @@ use App\Models\User;
 use App\Models\WeighIn;
 use App\Services\ContextImpact;
 use App\Services\DailyBalance;
-use App\Services\ExportHistorique;
+use App\Services\Mensurations;
 use App\Services\WeightTrend;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
@@ -299,16 +299,16 @@ final readonly class AssistantContext
     {
         $mensurations = [];
 
-        foreach (['tour_de_taille_cm' => TypeHistorique::ToursDeTaille, 'masse_grasse_pct' => TypeHistorique::MassesGrasses] as $cle => $type) {
-            $mesures = ExportHistorique::lignes($utilisateur, $type);
+        foreach (['tour_de_taille_cm' => TypeMesure::TourDeTaille, 'masse_grasse_pct' => TypeMesure::MasseGrasse] as $cle => $type) {
+            $mesures = Mensurations::toutes($utilisateur, $type);
 
             if ($mesures->isEmpty()) {
                 continue;
             }
 
-            [$date, $valeur] = $mesures->last();
-            $debut = CarbonImmutable::parse((string) $date)->subDays(self::JOURS_MENSURATIONS)->toDateString();
-            [$dateDebut, $valeurDebut] = $mesures->first(fn (array $mesure): bool => $mesure[0] >= $debut);
+            ['date' => $date, 'valeur' => $valeur] = $mesures->last();
+            $debut = CarbonImmutable::parse($date)->subDays(self::JOURS_MENSURATIONS)->toDateString();
+            ['date' => $dateDebut, 'valeur' => $valeurDebut] = $mesures->first(fn (array $mesure): bool => $mesure['date'] >= $debut);
 
             $mensurations[$cle] = [
                 'date' => $date,

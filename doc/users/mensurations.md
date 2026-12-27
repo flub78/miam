@@ -34,7 +34,8 @@ faite pendant une [suspension](suspension.md).
 
 ## Lire la courbe de masse grasse
 
-La courbe **Masse grasse** réunit les mesures saisies ici et celles saisies avec une pesée.
+La courbe **Masse grasse** réunit les mesures saisies ici et celles saisies avec une pesée,
+qui se corrigent dans **Pesées**.
 Pour un homme, elle s'affiche sur ces zones :
 
 | Masse grasse | Zone |

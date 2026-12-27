@@ -3,19 +3,11 @@
 namespace App\Filament\App\Widgets;
 
 use App\Enums\Sex;
-use App\Enums\TypeHistorique;
 use App\Enums\TypeMesure;
 use App\Enums\ZoneMasseGrasse;
 use App\Filament\App\Charte;
-use App\Filament\App\Widgets\Concerns\JoursSuivis;
+use App\Filament\App\Widgets\Concerns\MensurationsParJour;
 use App\Models\Profile;
-use App\Models\SuspensionPeriod;
-use App\Models\User;
-use App\Services\ExportHistorique;
-use App\Services\WeightTrend;
-use Carbon\CarbonImmutable;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Auth;
 use Laraskel\Charts\Donnees\JeuDeDonnees;
 use Laraskel\Charts\Donnees\Serie;
 use Laraskel\Charts\Periode;
@@ -28,7 +20,7 @@ use Laraskel\Charts\Widgets\Graphique;
  */
 class CourbeMasseGrasse extends Graphique
 {
-    use JoursSuivis;
+    use MensurationsParJour;
 
     protected ?string $heading = 'Masse grasse';
 
@@ -42,10 +34,10 @@ class CourbeMasseGrasse extends Graphique
 
     public function getDescription(): string
     {
-        return match ($this->sexe()) {
-            Sex::Homme => 'Mesures saisies seules ou avec une pesée, sur les zones d\'un homme adulte ; en pointillés, la limite haute de la zone normale (20 %).',
-            Sex::Femme => 'Mesures saisies seules ou avec une pesée. Les zones ne sont pas affichées : Miam ne connaît que celles des hommes.',
-            null => 'Mesures saisies seules ou avec une pesée. Les zones dépendent du sexe : renseignez-le dans « Mon profil » (Miam ne connaît que celles des hommes).',
+        return 'Mesures saisies dans « Mensurations » et celles saisies avec une pesée, à corriger dans « Pesées ». '.match ($this->sexe()) {
+            Sex::Homme => 'Zones d\'un homme adulte ; en pointillés, la limite haute de la zone normale (20 %).',
+            Sex::Femme => 'Les zones ne sont pas affichées : Miam ne connaît que celles des hommes.',
+            null => 'Les zones dépendent du sexe : renseignez-le dans « Mon profil » (Miam ne connaît que celles des hommes).',
         };
     }
 
@@ -56,14 +48,9 @@ class CourbeMasseGrasse extends Graphique
 
     protected function jeuDeDonnees(?Periode $periode): JeuDeDonnees
     {
-        $utilisateur = Auth::user();
-        // moyenne du jour, comme pour les pesées
-        $mesures = ! $utilisateur instanceof User ? new Collection : ExportHistorique::lignes($utilisateur, TypeHistorique::MassesGrasses)
-            ->groupBy(fn (array $ligne): string => (string) $ligne[0])
-            ->map(fn (Collection $duJour): float => round((float) $duJour->avg(fn (array $ligne): float => (float) $ligne[1]), 1));
-        $premier = $mesures->keys()->first();
-        $jours = $this->joursDepuis($premier === null ? null : CarbonImmutable::parse($premier), $periode);
-        $masses = array_map(fn (CarbonImmutable $jour): ?float => $mesures->get($jour->toDateString()), $jours);
+        $mesures = $this->mesuresParJour(TypeMesure::MasseGrasse);
+        $jours = $this->joursMesures($mesures, $periode);
+        $masses = $this->valeursAlignees($mesures, $jours);
         $valeurs = array_filter($masses, fn (?float $masse): bool => $masse !== null);
 
         if ($valeurs === []) {
@@ -73,8 +60,7 @@ class CourbeMasseGrasse extends Graphique
         }
 
         $unite = TypeMesure::MasseGrasse->unite();
-        $suspensions = new WeightTrend(new Collection, SuspensionPeriod::query()->get());
-        $series = [new Serie('Masse grasse', $masses, couleur: Charte::TEINTE_3, couleursParPoint: $this->couleursDesPoints($suspensions, $jours, Charte::TEINTE_3), unite: $unite)];
+        $series = [new Serie('Masse grasse', $masses, couleur: Charte::TEINTE_3, couleursParPoint: $this->couleursDesMesures($jours, Charte::TEINTE_3), unite: $unite)];
         $avecZones = $this->sexe() === Sex::Homme;
 
         if ($avecZones) {
@@ -96,6 +82,6 @@ class CourbeMasseGrasse extends Graphique
 
     private function sexe(): ?Sex
     {
-        return Profile::query()->first()?->sex;
+        return once(fn (): ?Sex => Profile::query()->first()?->sex);
     }
 }

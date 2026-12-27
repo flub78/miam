@@ -1,8 +1,24 @@
 <x-filament-panels::page>
     <x-filament::section heading="Importer un historique" description="Ajoute à votre compte les pesées, les repas, les tours de taille ou les masses grasses d'un fichier. Une ligne déjà présente n'est pas ajoutée une seconde fois : vous pouvez corriger un fichier et le réimporter.">
         <div class="grid gap-y-4">
-            <div wire:key="depot-{{ $depots }}">
-                {{ $this->form }}
+            {{-- Un fichier à la fois : la zone est neutralisée (`inert`) pendant l'envoi et
+                 l'import, sinon un second dépôt annulerait le premier. Un fichier lâché
+                 dessus est alors ignoré, au lieu d'être ouvert par le navigateur. --}}
+            <div wire:key="depot-{{ $depots }}" x-on:dragover.prevent x-on:drop.prevent
+                x-data="{
+                    occupe: false,
+                    {{-- en JavaScript : un attribut HTML perdrait les majuscules de ces évènements --}}
+                    init() {
+                        // dès le dépôt, avant l'envoi, sauf si le navigateur refuse le fichier
+                        this.$el.addEventListener('FilePond:addfile', (evenement) => this.occupe = ! evenement.detail.error)
+                        for (const fin of ['processfile', 'processfileabort', 'removefile']) {
+                            this.$el.addEventListener(`FilePond:${fin}`, () => this.occupe = false)
+                        }
+                    },
+                }">
+                <div x-bind:inert="occupe" x-bind:class="occupe && 'opacity-60'">
+                    {{ $this->form }}
+                </div>
             </div>
 
             <p role="status" class="text-sm text-gray-600 dark:text-gray-400">

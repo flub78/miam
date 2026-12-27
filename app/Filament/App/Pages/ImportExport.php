@@ -17,6 +17,7 @@ use Filament\Pages\Page;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -90,22 +91,18 @@ class ImportExport extends Page
      */
     private function importer(): void
     {
-        $fichier = $this->form->getState()['fichier'] ?? null;
-
-        if (! $fichier instanceof TemporaryUploadedFile) {
-            Notification::make()->danger()->title('Import impossible')->body('Le fichier n\'a pas été reçu. Déposez-le à nouveau.')->persistent()->send();
-
-            return;
-        }
-
         try {
-            $rapport = ImportHistorique::importer($this->utilisateur(), (string) $fichier->get(), $fichier->getClientOriginalName());
-        } catch (FichierRefuse $refus) {
-            Notification::make()->danger()->title('Fichier refusé, rien n\'a été importé')->body($refus->getMessage())->persistent()->send();
+            $rapport = $this->importerFichier();
+        } catch (FichierRefuse|ValidationException $refus) {
+            Notification::make()->danger()
+                ->title('Fichier refusé, rien n\'a été importé')
+                ->body($refus instanceof FichierRefuse ? $refus->getMessage() : 'Ce fichier est vide, n\'est pas un CSV ou dépasse 2 Mo. Vérifiez-le, puis déposez-le à nouveau.')
+                ->persistent()
+                ->send();
 
             return;
         } finally {
-            $fichier->delete();
+            // accepté ou refusé, la zone est prête pour le fichier suivant
             $this->form->fill();
             $this->depots++;
         }
@@ -115,6 +112,24 @@ class ImportExport extends Page
             ->title($rapport->rows_rejected > 0 ? 'Import terminé, des lignes sont à corriger' : 'Import terminé')
             ->body(Nombre::entier($rapport->rows_imported).' importée(s), '.Nombre::entier($rapport->rows_skipped).' déjà présente(s), '.Nombre::entier($rapport->rows_rejected).' rejetée(s).')
             ->send();
+    }
+
+    /**
+     * @throws FichierRefuse|ValidationException
+     */
+    private function importerFichier(): ImportBatch
+    {
+        $fichier = $this->form->getState()['fichier'] ?? null;
+
+        if (! $fichier instanceof TemporaryUploadedFile) {
+            throw new FichierRefuse('Le fichier n\'a pas été reçu. Déposez-le à nouveau.');
+        }
+
+        try {
+            return ImportHistorique::importer($this->utilisateur(), (string) $fichier->get(), $fichier->getClientOriginalName());
+        } finally {
+            $fichier->delete();
+        }
     }
 
     public function exporterPeseesAction(): Action

@@ -6,13 +6,8 @@ use App\Enums\TypeMesure;
 use App\Enums\ZoneTourDeTaille;
 use App\Exceptions\DonneesInsuffisantes;
 use App\Filament\App\Charte;
-use App\Filament\App\Widgets\Concerns\JoursSuivis;
-use App\Models\BodyMeasurement;
+use App\Filament\App\Widgets\Concerns\MensurationsParJour;
 use App\Models\Profile;
-use App\Models\SuspensionPeriod;
-use App\Services\WeightTrend;
-use Carbon\CarbonImmutable;
-use Illuminate\Support\Collection;
 use Laraskel\Charts\Donnees\JeuDeDonnees;
 use Laraskel\Charts\Donnees\Serie;
 use Laraskel\Charts\Periode;
@@ -25,7 +20,7 @@ use Laraskel\Charts\Widgets\Graphique;
  */
 class CourbeTourDeTaille extends Graphique
 {
-    use JoursSuivis;
+    use MensurationsParJour;
 
     protected ?string $heading = 'Tour de taille / taille';
 
@@ -104,22 +99,15 @@ class CourbeTourDeTaille extends Graphique
 
     protected function jeuDeDonnees(?Periode $periode): JeuDeDonnees
     {
-        // moyenne du jour, comme pour les pesées
-        $mesures = BodyMeasurement::query()->where('kind', TypeMesure::TourDeTaille)->orderBy('measured_on')->get()
-            ->groupBy(fn (BodyMeasurement $mesure): string => $mesure->measured_on->toDateString())
-            ->map(fn (Collection $duJour): float => (float) $duJour->avg(fn (BodyMeasurement $mesure): float => (float) $mesure->value));
-        $premier = $mesures->keys()->first();
-        $jours = $this->joursDepuis($premier === null ? null : CarbonImmutable::parse($premier), $periode);
+        $mesures = $this->mesuresParJour(TypeMesure::TourDeTaille);
+        $jours = $this->joursMesures($mesures, $periode);
         $taille = Profile::query()->value('height_cm');
 
         if ($mesures->isNotEmpty() && $taille === null) {
             throw new DonneesInsuffisantes('Renseignez votre taille dans « Mon profil » pour comparer votre tour de taille à votre taille.');
         }
 
-        $rapports = array_map(
-            fn (CarbonImmutable $jour): ?float => $mesures->has($jour->toDateString()) ? round($mesures[$jour->toDateString()] / (int) $taille, 3) : null,
-            $jours,
-        );
+        $rapports = $this->valeursAlignees($mesures, $jours, decimales: 3, diviseur: (float) ($taille ?? 1));
         $valeurs = array_filter($rapports, fn (?float $rapport): bool => $rapport !== null);
 
         if ($valeurs === []) {
@@ -130,14 +118,12 @@ class CourbeTourDeTaille extends Graphique
 
         $valeurs[] = ZoneTourDeTaille::REPERE;
         $this->tailleCm = (int) $taille;
-        $this->centimetres = array_map(fn (CarbonImmutable $jour): ?float => $mesures->has($jour->toDateString()) ? round($mesures[$jour->toDateString()], 1) : null, $jours);
-        // seules les suspensions servent ici, pas les pesées
-        $suspensions = new WeightTrend(new Collection, SuspensionPeriod::query()->get());
+        $this->centimetres = $this->valeursAlignees($mesures, $jours);
 
         return new JeuDeDonnees(
             $this->etiquettes($jours),
             [
-                new Serie('Tour de taille / taille', $rapports, couleur: Charte::TEINTE_3, couleursParPoint: $this->couleursDesPoints($suspensions, $jours, Charte::TEINTE_3)),
+                new Serie('Tour de taille / taille', $rapports, couleur: Charte::TEINTE_3, couleursParPoint: $this->couleursDesMesures($jours, Charte::TEINTE_3)),
                 new Serie('Repère', array_fill(0, count($jours), ZoneTourDeTaille::REPERE), pointilles: true),
             ],
             axeY: 'Rapport',

@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\WeighIn;
 use App\Services\ExportHistorique;
 use App\Services\ImportHistorique;
+use Filament\Notifications\Notification;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
@@ -79,13 +80,27 @@ class ImportExportTest extends TestCase
         $this->assertSame(0, ImportBatch::count());
     }
 
-    public function test_un_fichier_qui_n_est_pas_un_csv_est_signale_des_son_depot(): void
+    /**
+     * La clé de la zone change après chaque fichier : sans cela, elle garde
+     * l'ancien fichier et le dépôt suivant est perdu.
+     */
+    public function test_un_fichier_invalide_est_refuse_et_le_suivant_est_importe(): void
     {
         Livewire::test(ImportExport::class)
+            ->assertSeeHtml('wire:key="depot-0"')
             ->set('data.fichier', UploadedFile::fake()->image('photo.png'))
-            ->assertHasFormErrors(['fichier']);
+            ->assertNotified(Notification::make()->danger()->persistent()
+                ->title('Fichier refusé, rien n\'a été importé')
+                ->body('Ce fichier est vide, n\'est pas un CSV ou dépasse 2 Mo. Vérifiez-le, puis déposez-le à nouveau.'))
+            ->assertSet('data.fichier', [])
+            ->assertSeeHtml('wire:key="depot-1"')
+            ->set('data.fichier', UploadedFile::fake()->createWithContent('waist.csv', "date,waist_cm,notes\n2026-08-31,95,\n"))
+            ->assertNotified('Import terminé')
+            ->assertSeeHtml('wire:key="depot-2"')
+            ->set('data.fichier', UploadedFile::fake()->createWithContent('weight.csv', "date,weight_kg,notes\n2026-08-31,84.3,\n"))
+            ->assertNotified('Import terminé');
 
-        $this->assertSame(0, ImportBatch::count());
+        $this->assertSame(['waist.csv', 'weight.csv'], ImportBatch::query()->orderBy('id')->pluck('source_filename')->all());
     }
 
     public function test_une_colonne_inconnue_est_signalee_plutot_que_perdue(): void
