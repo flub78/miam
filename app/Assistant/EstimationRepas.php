@@ -5,6 +5,7 @@ namespace App\Assistant;
 use App\Models\MealItem;
 use App\Models\ReferenceFood;
 use App\Models\User;
+use App\Services\Ciqual;
 use Laraskel\Llm\Assistant;
 use Laraskel\Llm\EchecLlm;
 use Prism\Prism\Schema\ArraySchema;
@@ -12,6 +13,7 @@ use Prism\Prism\Schema\EnumSchema;
 use Prism\Prism\Schema\NumberSchema;
 use Prism\Prism\Schema\ObjectSchema;
 use Prism\Prism\Schema\StringSchema;
+use RuntimeException;
 
 /**
  * Cas d'usage « estimer un repas » (FR-15, FR-16) : une description et/ou une
@@ -25,6 +27,10 @@ use Prism\Prism\Schema\StringSchema;
  * par pièce ou portion. Miam en déduit les calories des lignes et le total. Il en
  * va de même des protéines (FR-70), que le modèle estime pour chaque aliment
  * puisque la table ne les a pas toujours.
+ *
+ * Pour un aliment en g ou ml absent de la table, l'estimation sert d'abord à
+ * retrouver sa valeur officielle dans {@see Ciqual} (FR-71) : elle n'est gardée
+ * qu'en cas de doute, ou si cette table est illisible.
  */
 final class EstimationRepas
 {
@@ -100,8 +106,9 @@ final class EstimationRepas
      * est ignorée ; une unité inconnue devient « portion » ; une quantité nulle
      * (une fois arrondie au dixième) ou négative est omise. Les calories sont
      * calculées à partir de la table de référence (utilisateur connecté), à
-     * défaut de la valeur estimée par le modèle ; sans l'une ni l'autre, ou sans
-     * quantité, elles restent à saisir plutôt que d'être comptées pour zéro.
+     * défaut de la table officielle Ciqual, à défaut de la valeur estimée par le
+     * modèle ; sans aucune des trois, ou sans quantité, elles restent à saisir
+     * plutôt que d'être comptées pour zéro.
      * Le total est la somme des lignes. Des protéines inconnues le restent.
      *
      * @param  array<string, mixed>  $donnees
@@ -111,6 +118,7 @@ final class EstimationRepas
     public static function depuisDonnees(array $donnees, string $mention): Estimation
     {
         $lignes = [];
+        $officiels = [];
 
         foreach (is_array($donnees['aliments'] ?? null) ? $donnees['aliments'] : [] as $aliment) {
             if (! is_array($aliment) || ! is_string($aliment['libelle'] ?? null) || trim($aliment['libelle']) === '') {
@@ -122,9 +130,17 @@ final class EstimationRepas
             $quantite = is_numeric($aliment['quantite'] ?? null) ? round((float) $aliment['quantite'], 1) : 0.0;
             $quantite = $quantite > 0 ? $quantite : null;
             $estimee = is_numeric($aliment['kcal_reference'] ?? null) && $aliment['kcal_reference'] >= 0 ? (float) $aliment['kcal_reference'] : null;
-            $reference = ReferenceFood::valeurPour($libelle, $unite) ?? $estimee;
             $proteinesEstimees = is_numeric($aliment['proteines_reference'] ?? null) && $aliment['proteines_reference'] >= 0 ? (float) $aliment['proteines_reference'] : null;
-            $proteines = ReferenceFood::proteinesPour($libelle, $unite) ?? $proteinesEstimees;
+            $connue = ReferenceFood::valeurPour($libelle, $unite);
+            $proteinesConnues = ReferenceFood::proteinesPour($libelle, $unite);
+            $kcal = $connue ?? $estimee;
+            $officiel = $kcal !== null && in_array($unite, MealItem::UNITES_POUR_100, true) ? self::officiel($libelle, $kcal, $proteinesConnues ?? $proteinesEstimees) : null;
+            $reference = $connue ?? $officiel['kcal'] ?? $estimee;
+            $proteines = $proteinesConnues ?? $officiel['proteines'] ?? $proteinesEstimees;
+
+            if ($officiel !== null && ($connue === null || $proteinesConnues === null)) {
+                $officiels[] = ['libelle' => $libelle, 'nom' => $officiel['nom'], 'proteines_seules' => $connue !== null];
+            }
 
             $lignes[] = [
                 'label' => $libelle,
@@ -148,6 +164,24 @@ final class EstimationRepas
             kcalTotal: (int) array_sum(array_column($lignes, 'kcal')),
             remarque: $remarque,
             mention: $mention,
+            officiels: $officiels,
         );
+    }
+
+    /**
+     * Une table officielle illisible est signalée dans le journal, sans faire
+     * perdre l'estimation déjà obtenue du modèle.
+     *
+     * @return ?array{code: string, nom: string, kcal: float, proteines: float}
+     */
+    private static function officiel(string $libelle, float $kcal, ?float $proteines): ?array
+    {
+        try {
+            return Ciqual::correspondance($libelle, $kcal, $proteines);
+        } catch (RuntimeException $erreur) {
+            report($erreur);
+
+            return null;
+        }
     }
 }

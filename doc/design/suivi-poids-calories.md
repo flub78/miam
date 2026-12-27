@@ -210,6 +210,14 @@ Choix retenus au Lot 7 (objectifs à deux niveaux) :
   si inconnues, apprises à part des calories (corriger l'une ne fait pas recompter l'autre).
   Le modèle les estime pour tous les aliments, la table prime. Écarté : signaler au modèle les
   aliments connus sans protéines (liste plus longue pour un gain nul).
+- **Table officielle (FR-71)** : `App\Services\Ciqual` lit `database/data/ciqual_2025.csv`,
+  extrait de la [table Ciqual 2025](https://doi.org/10.5281/zenodo.17550133) de l'Anses (CC BY 4.0 ;
+  calories et protéines, 3 300 aliments). Ordre des valeurs : table de l'utilisateur, Ciqual,
+  modèle. Les calories et protéines estimées par le modèle doivent confirmer la correspondance
+  (écart de 20 % au plus) ; si plusieurs aliments conviennent avec des protéines différentes, aucun
+  n'est retenu. Nouvelle édition : télécharger les XML `alim` et `compo`, puis
+  `php artisan miam:extraire-ciqual <dossier>`. Écartés : une table en base (données fixes, versionnées avec le code) ;
+  copier Ciqual dans chaque compte (3 300 lignes par personne) ; envoyer la liste au modèle (coût).
 - **Conseil** : l'assistant propose dans l'écran des objectifs, l'utilisateur reprend. Écarté :
   remplir directement le formulaire (écraserait sa saisie).
 

@@ -12,12 +12,14 @@ final readonly class Estimation
      * @param  list<array{label: string, quantity: ?float, unit: string, kcal: ?int, kcal_reference: ?float, protein_g: ?float, protein_reference: ?float}>  $lignes  lignes du formulaire de repas ; `kcal` est `null` quand ni la table de référence ni l'assistant ne permettent de les calculer ; `kcal_reference` : valeur pour 100 g / 100 ml, ou par pièce ou portion ; de même pour les protéines, en grammes
      * @param  ?string  $remarque  ce qui rend l'estimation incertaine, selon l'assistant
      * @param  string  $mention  mention de transparence de la brique LLM (réponse générée ou simulée)
+     * @param  list<array{libelle: string, nom: string, proteines_seules: bool}>  $officiels  aliments du repas dont les valeurs, ou les seules protéines, viennent de la table Ciqual, avec leur nom dans cette table
      */
     public function __construct(
         public array $lignes,
         public int $kcalTotal,
         public ?string $remarque,
         public string $mention,
+        public array $officiels = [],
     ) {}
 
     /**

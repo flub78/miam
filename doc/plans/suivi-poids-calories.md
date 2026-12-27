@@ -569,7 +569,7 @@ CU-6 (croisement bilan / contexte).
 
 ### Lot 7 — Objectifs à deux niveaux
 
-**Couvre.** FR-67 à FR-70.
+**Couvre.** FR-67 à FR-71.
 
 - [x] Migration `goals` : `calorie_target_kcal`, `protein_minimum_g` ; formulaire et historique.
 - [x] Conseil de l'assistant (`ConseilObjectifs`), repris ou non par l'utilisateur.
@@ -579,6 +579,9 @@ CU-6 (croisement bilan / contexte).
 - [x] Assistant et menus : les deux niveaux transmis, contrôle des jours du menu.
 - [x] Protéines dans la table de référence (table initiale et comptes existants complétés),
       sur les lignes d'un repas et dans l'estimation de l'assistant (FR-70).
+- [x] Table officielle Ciqual 2025 (FR-71) : recherche dans un repas et dans la table de
+      référence, estimation de l'assistant, protéines initiales remplacées si la correspondance est sûre.
+- [ ] _(ultérieur)_ Produits de marque par code-barres (Open Food Facts).
 
 **Tests.**
 - [x] Feature : saisie et cohérence, conseil (reprise, refus, assistant absent), couleurs et

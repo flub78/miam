@@ -34,6 +34,12 @@ calories et les protéines avec vos valeurs : corriger la table améliore donc l
 Avec une description seule, nommez l'aliment comme dans la table (« riz basmati ») pour
 qu'il soit reconnu.
 
+Pour un aliment absent de votre table, Miam prend les valeurs de la
+[table officielle](table-reference.md#chercher-dans-la-table-officielle) quand un aliment
+y correspond par son nom et ses valeurs. Le message d'estimation indique lequel : vérifiez que c'est le
+bon. En cas de doute (morceau de viande non précisé, par exemple), Miam garde l'estimation de
+l'assistant.
+
 ## Quand l'assistant ne répond pas
 
 Si l'assistant est indisponible (pas de réseau, service en panne, assistant non
