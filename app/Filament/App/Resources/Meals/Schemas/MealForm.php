@@ -3,6 +3,7 @@
 namespace App\Filament\App\Resources\Meals\Schemas;
 
 use App\Assistant\EstimationRepas;
+use App\Filament\App\Forms\BoutonPhoto;
 use App\Models\Meal;
 use App\Models\MealItem;
 use App\Models\ReferenceFood;
@@ -58,6 +59,7 @@ class MealForm
                             ->maxLength(1000),
                         FileUpload::make('photo_path')
                             ->label('Photo')
+                            ->aboveContent(BoutonPhoto::make())
                             ->image()
                             ->disk(Meal::DISQUE_PHOTOS)
                             ->directory(fn (): string => Meal::dossierPhotos((int) Auth::id()))

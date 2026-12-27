@@ -296,3 +296,10 @@ html:not(.dark) {
         }
     }
 }
+
+/* Bouton « Prendre une photo » (App\Filament\App\Forms\BoutonPhoto) : sans objet à la souris. */
+@media not all and (pointer: coarse) {
+    .miam-prendre-photo {
+        display: none;
+    }
+}

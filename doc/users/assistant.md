@@ -11,7 +11,8 @@ Menu **Assistant** :
 
 1. Écrivez votre question : « ma perte ralentit depuis deux semaines, que faut-il en
    penser ? », « que manger ce soir pour rester dans mon budget ? »…
-2. Au besoin, joignez une **photo** (une assiette, une étiquette).
+2. Au besoin, joignez une photo (une assiette, une étiquette) : sur smartphone, **Prendre
+   une photo** ouvre l'appareil photo et **Parcourir** la galerie.
 3. **Envoyer**. Un indicateur tourne dans le bouton et un message signale que l'assistant
    prépare sa réponse, ce qui peut prendre une minute ou plus. La réponse s'affiche
    ensuite sous votre question ; posez la suivante, l'assistant tient compte de la

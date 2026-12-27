@@ -3,6 +3,7 @@
 namespace App\Filament\App\Pages;
 
 use App\Assistant\Coaching;
+use App\Filament\App\Forms\BoutonPhoto;
 use App\Models\User;
 use App\Services\PhotoPrivee;
 use BackedEnum;
@@ -91,6 +92,7 @@ class Assistant extends Page
                     ->maxLength(2000),
                 FileUpload::make('photo')
                     ->label('Photo (facultative)')
+                    ->aboveContent(BoutonPhoto::make())
                     ->image()
                     ->disk(fn (): string => self::disquePhotos())
                     ->directory(fn (): string => self::dossierPhotos())

@@ -77,6 +77,19 @@ class HabillageTest extends TestCase
         $this->assertContains('maskable', array_column($icones, 'purpose'));
     }
 
+    public function test_l_assistant_et_la_saisie_d_un_repas_proposent_l_appareil_photo_du_telephone(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        foreach (['/app/assistant', '/app/repas/create'] as $page) {
+            $html = $this->get($page)->assertOk()->getContent();
+
+            $this->assertStringContainsString('window.miamPrendrePhoto($el)', $html, $page);
+            $this->assertStringContainsString('Prendre une photo', $html, $page);
+            $this->assertStringContainsString(AppPanelProvider::SCRIPT_PHOTO, $html, $page);
+        }
+    }
+
     public function test_l_ecran_de_connexion_charge_la_charte_apres_le_style_integre_avec_logo_et_nom(): void
     {
         $html = $this->get('/login')->assertOk()->getContent();
