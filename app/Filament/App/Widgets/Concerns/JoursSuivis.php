@@ -19,8 +19,14 @@ trait JoursSuivis
      */
     protected function joursAffiches(WeightTrend $tendance, ?Periode $periode): array
     {
-        $premier = $tendance->premierJour();
+        return $this->joursDepuis($tendance->premierJour(), $periode);
+    }
 
+    /**
+     * @return list<CarbonImmutable>
+     */
+    protected function joursDepuis(?CarbonImmutable $premier, ?Periode $periode): array
+    {
         if ($premier === null) {
             return [];
         }
@@ -38,8 +44,18 @@ trait JoursSuivis
     }
 
     /**
-     * Vrai si au moins un jour affiché porte une pesée : sinon, l'état vide de
-     * la brique invite à élargir la période.
+     * Graphique vide sur la période alors que des mesures existent : le message
+     * de la brique, qui invite à élargir la période, remplace l'invitation à saisir.
+     */
+    protected function inviterAElargir(bool $mesuresAilleurs): void
+    {
+        if ($mesuresAilleurs) {
+            $this->emptyStateDescription = null;
+        }
+    }
+
+    /**
+     * Vrai si au moins un jour affiché porte une pesée.
      *
      * @param  list<CarbonImmutable>  $jours
      */

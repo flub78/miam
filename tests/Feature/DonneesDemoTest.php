@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Filament\App\Widgets\CaloriesParJour;
 use App\Filament\App\Widgets\CourbeImc;
 use App\Filament\App\Widgets\CourbePoids;
+use App\Filament\App\Widgets\CourbeTourDeTaille;
 use App\Filament\App\Widgets\JaugeImc;
+use App\Models\BodyMeasurement;
 use App\Models\Goal;
 use App\Models\Meal;
 use App\Models\MealItem;
@@ -77,8 +79,8 @@ class DonneesDemoTest extends TestCase
         $this->artisan('laraskel:demo')->assertSuccessful();
         $this->actingAs(User::query()->where('email', DonneesDemoSeeder::EMAIL)->firstOrFail());
 
-        foreach ([CourbePoids::class, JaugeImc::class, CourbeImc::class, CaloriesParJour::class] as $widget) {
-            Livewire::test($widget)->assertDontSee('Saisissez votre première pesée')->assertDontSee('Enregistrez vos repas');
+        foreach ([CourbePoids::class, JaugeImc::class, CourbeImc::class, CourbeTourDeTaille::class, CaloriesParJour::class] as $widget) {
+            Livewire::test($widget)->assertDontSee('Saisissez votre première pesée')->assertDontSee('Enregistrez vos repas')->assertDontSee('Saisissez votre tour de taille');
         }
     }
 
@@ -107,6 +109,7 @@ class DonneesDemoTest extends TestCase
 
         return [
             'pesees' => WeighIn::query()->where('user_id', $id)->count(),
+            'mensurations' => BodyMeasurement::query()->where('user_id', $id)->count(),
             'repas' => Meal::query()->where('user_id', $id)->count(),
             'lignes' => MealItem::query()->whereIn('meal_id', Meal::query()->where('user_id', $id)->select('id'))->count(),
             'objectifs' => Goal::query()->where('user_id', $id)->count(),

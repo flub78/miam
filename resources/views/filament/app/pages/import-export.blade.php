@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <x-filament::section heading="Importer un historique" description="Ajoute à votre compte les pesées ou les repas d'un fichier. Une ligne déjà présente n'est pas ajoutée une seconde fois : vous pouvez corriger un fichier et le réimporter.">
+    <x-filament::section heading="Importer un historique" description="Ajoute à votre compte les pesées, les repas, les tours de taille ou les masses grasses d'un fichier. Une ligne déjà présente n'est pas ajoutée une seconde fois : vous pouvez corriger un fichier et le réimporter.">
         <form wire:submit="importer" class="grid gap-y-4">
             {{ $this->form }}
 
@@ -29,7 +29,7 @@
             @if ($rapport->rows_rounded > 0)
                 <p class="mt-4 text-sm">
                     Lignes importées avec une valeur arrondie : {{ $rapport->rows_rounded }}. Miam garde une décimale
-                    pour les poids et les protéines, aucune pour les calories.
+                    pour les poids, les protéines et les mensurations, aucune pour les calories.
                 </p>
             @endif
 
@@ -56,10 +56,12 @@
         <div class="flex flex-wrap gap-3">
             {{ $this->exporterPeseesAction }}
             {{ $this->exporterRepasAction }}
+            {{ $this->exporterToursDeTailleAction }}
+            {{ $this->exporterMassesGrassesAction }}
         </div>
         <p class="mt-4 text-sm text-gray-600 dark:text-gray-400">
             Ces fichiers ne contiennent pas tout : l'heure et le contexte des repas, le détail des
-            aliments, les photos et les masses grasse et musculaire n'y figurent pas.
+            aliments, les photos et la masse musculaire n'y figurent pas.
         </p>
     </x-filament::section>
 </x-filament-panels::page>

@@ -19,6 +19,7 @@ ci-dessous s'étoffe lot par lot.
 
 - [Objectifs](objectifs.md) — budget calculé, ajustement manuel, historique
 - [Pesées](pesees.md) — saisir une pesée, lire les courbes et la tendance
+- [Mensurations](mensurations.md) — saisir son tour de taille, lire la courbe
 - [Suspension](suspension.md) — déclarer une période de suspension
 
 ### Journal alimentaire

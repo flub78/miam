@@ -11,7 +11,6 @@ use App\Models\Profile;
 use App\Services\Bmi;
 use App\Services\WeightTrend;
 use Carbon\CarbonImmutable;
-use Laraskel\Charts\Donnees\Bande;
 use Laraskel\Charts\Donnees\JeuDeDonnees;
 use Laraskel\Charts\Donnees\Serie;
 use Laraskel\Charts\Periode;
@@ -49,6 +48,8 @@ class CourbeImc extends Graphique
         $jours = $this->joursAffiches($tendance, $periode);
 
         if (! $this->unJourPese($tendance, $jours)) {
+            $this->inviterAElargir($tendance->poidsJournaliers() !== []);
+
             return JeuDeDonnees::vide();
         }
 
@@ -80,10 +81,7 @@ class CourbeImc extends Graphique
             axeY: 'IMC (kg/m²)',
             minimumY: floor(min($valeurs)) - 2,
             maximumY: ceil(max($valeurs)) + 2,
-            bandes: array_map(
-                fn (ZoneCorpulence $zone): Bande => new Bande($zone->libelle(), $zone->minimum(), $zone->maximum(), $zone->couleur()),
-                ZoneCorpulence::cases(),
-            ),
+            bandes: ZoneCorpulence::bandes(),
         );
     }
 }

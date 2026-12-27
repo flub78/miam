@@ -2,6 +2,7 @@
 
 namespace App\Assistant;
 
+use App\Enums\TypeHistorique;
 use App\Filament\App\Widgets\Tendance;
 use App\Models\AcquiredHabitChange;
 use App\Models\Goal;
@@ -15,6 +16,7 @@ use App\Models\User;
 use App\Models\WeighIn;
 use App\Services\ContextImpact;
 use App\Services\DailyBalance;
+use App\Services\ExportHistorique;
 use App\Services\WeightTrend;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
@@ -42,6 +44,11 @@ final readonly class AssistantContext
      * Jours dont le total de calories est détaillé.
      */
     public const JOURS_CALORIES = 14;
+
+    /**
+     * Période sur laquelle l'évolution d'une mensuration est calculée, en jours.
+     */
+    public const JOURS_MENSURATIONS = 90;
 
     public const AUTRES_OBJECTIFS = 3;
 
@@ -106,6 +113,7 @@ final readonly class AssistantContext
             'objectif_en_vigueur' => $objectifs[0] ?? null,
             'autres_objectifs' => array_slice($objectifs, 1, self::AUTRES_OBJECTIFS),
             'poids' => $this->poids($utilisateur),
+            'mensurations' => $this->mensurations($utilisateur),
             'calories' => $this->calories($utilisateur),
             'impact_des_contextes' => $this->contextes($utilisateur),
             'derniers_repas' => $this->derniersRepas($utilisateur),
@@ -278,6 +286,38 @@ final readonly class AssistantContext
                 'note' => $pesee->note,
             ])
             ->all();
+    }
+
+    /**
+     * Dernière valeur de chaque mensuration et écart avec la plus ancienne des
+     * {@see self::JOURS_MENSURATIONS} jours qui la précèdent. Les masses grasses
+     * saisies avec une pesée sont comprises.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function mensurations(User $utilisateur): array
+    {
+        $mensurations = [];
+
+        foreach (['tour_de_taille_cm' => TypeHistorique::ToursDeTaille, 'masse_grasse_pct' => TypeHistorique::MassesGrasses] as $cle => $type) {
+            $mesures = ExportHistorique::lignes($utilisateur, $type);
+
+            if ($mesures->isEmpty()) {
+                continue;
+            }
+
+            [$date, $valeur] = $mesures->last();
+            $debut = CarbonImmutable::parse((string) $date)->subDays(self::JOURS_MENSURATIONS)->toDateString();
+            [$dateDebut, $valeurDebut] = $mesures->first(fn (array $mesure): bool => $mesure[0] >= $debut);
+
+            $mensurations[$cle] = [
+                'date' => $date,
+                'valeur' => (float) $valeur,
+                ...($dateDebut === $date ? [] : ['ecart' => round((float) $valeur - (float) $valeurDebut, 1), 'ecart_depuis_le' => $dateDebut]),
+            ];
+        }
+
+        return $mensurations;
     }
 
     /**

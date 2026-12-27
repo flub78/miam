@@ -67,8 +67,8 @@ class ImportExport extends Page
                     ->maxSize(2048)
                     ->storeFiles(false)
                     ->required()
-                    ->validationMessages(['required' => 'Choisissez le fichier weight.csv ou food.csv à importer.'])
-                    ->helperText('weight.csv (pesées) ou food.csv (repas), un fichier à la fois, 2 Mo au plus. Miam reconnaît le type à la première ligne.'),
+                    ->validationMessages(['required' => 'Choisissez le fichier à importer : weight.csv, food.csv, waist.csv ou bodyfat.csv.'])
+                    ->helperText('weight.csv (pesées), food.csv (repas), waist.csv (tours de taille) ou bodyfat.csv (masses grasses), un fichier à la fois, 2 Mo au plus. Miam reconnaît le type à la première ligne.'),
             ]);
     }
 
@@ -110,21 +110,29 @@ class ImportExport extends Page
         return $this->actionExporter('exporterRepas', TypeHistorique::Repas);
     }
 
+    public function exporterToursDeTailleAction(): Action
+    {
+        return $this->actionExporter('exporterToursDeTaille', TypeHistorique::ToursDeTaille);
+    }
+
+    public function exporterMassesGrassesAction(): Action
+    {
+        return $this->actionExporter('exporterMassesGrasses', TypeHistorique::MassesGrasses);
+    }
+
     private function actionExporter(string $nom, TypeHistorique $type): Action
     {
         return Action::make($nom)
             ->label('Exporter les '.mb_strtolower($type->libelle()))
             ->icon(Heroicon::OutlinedArrowDownTray)
             ->action(function () use ($type): ?StreamedResponse {
-                $utilisateur = $this->utilisateur();
+                $csv = ExportHistorique::csv($this->utilisateur(), $type);
 
-                if (ExportHistorique::nombre($utilisateur, $type) === 0) {
+                if ($csv === null) {
                     Notification::make()->warning()->title('Rien à exporter')->body('Vous n\'avez encore rien enregistré : '.mb_strtolower($type->libelle()).'.')->send();
 
                     return null;
                 }
-
-                $csv = ExportHistorique::csv($utilisateur, $type);
 
                 return response()->streamDownload(function () use ($csv): void {
                     echo $csv;

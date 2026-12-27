@@ -28,6 +28,8 @@ zéro.
   préférences) ;
 - votre objectif en vigueur et les précédents ;
 - la tendance de votre poids sur 8 semaines, calculée par Miam, et vos 7 dernières pesées ;
+- vos dernières [mensurations](mensurations.md) (tour de taille, masse grasse) et leur
+  évolution sur 90 jours, sans leurs notes ;
 - votre budget restant du jour et de la semaine, vos calories des 14 derniers jours, et
   vos 12 derniers repas avec leurs aliments ;
 - les 5 dernières entrées de votre [journal de suivi](journal.md) ;

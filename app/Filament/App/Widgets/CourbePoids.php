@@ -60,6 +60,8 @@ class CourbePoids extends Graphique
         $jours = $this->joursAffiches($tendance, $periode);
 
         if (! $this->unJourPese($tendance, $jours)) {
+            $this->inviterAElargir($tendance->poidsJournaliers() !== []);
+
             return JeuDeDonnees::vide();
         }
 

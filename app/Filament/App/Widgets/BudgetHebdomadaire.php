@@ -17,7 +17,7 @@ use Livewire\Attributes\On;
  */
 class BudgetHebdomadaire extends StatsOverviewWidget
 {
-    protected static ?int $sort = 7;
+    protected static ?int $sort = 8;
 
     protected ?string $heading = 'Budget calorique';
 

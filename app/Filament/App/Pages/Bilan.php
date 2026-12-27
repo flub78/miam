@@ -52,7 +52,7 @@ class Bilan extends Page
 
     protected static ?string $navigationLabel = 'Bilan';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 5;
 
     protected string $view = 'filament.app.pages.bilan';
 

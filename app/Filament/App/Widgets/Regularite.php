@@ -17,7 +17,7 @@ use Livewire\Attributes\On;
  */
 class Regularite extends StatsOverviewWidget
 {
-    protected static ?int $sort = 9;
+    protected static ?int $sort = 10;
 
     protected ?string $heading = 'Régularité de saisie';
 

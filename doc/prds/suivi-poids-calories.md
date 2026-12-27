@@ -67,8 +67,8 @@ visualisation graphique et l'interface LLM sont fournies par Laraskel. Ce PRD d�
   de l'assistant ;
 - `calories_reference.md` → contenu initial de la table de référence calorique ;
 - `profile.md`, `goals.md`, `habits.md`, `journal.md` → structure des données de suivi ;
-- les trois graphiques (poids, IMC, calories/jour) → spécification des visualisations ;
-- `data/weight.csv` et `data/food.csv` → jeu de données d'amorçage (import).
+- les graphiques (poids, IMC, tour de taille, calories/jour) → spécification des visualisations ;
+- `data/weight.csv`, `data/food.csv`, `data/waist.csv` et `data/bodyfat.csv` → jeu de données d'amorçage (import).
 - On y ajoutera un suivi de pourcentage de masse graisseuse et de masse musculaire, si l'utilisateur dispose d'une balance qui le mesure.
 
 ## 3. Objectifs et métriques de succès
@@ -131,6 +131,7 @@ Description fonctionnelle, sans schéma de base.
 | **Profil** | Données personnelles stables : date de naissance, sexe, taille, poids et date de départ, niveau d'activité physique, contraintes médicales, allergies/intolérances, préférences alimentaires. |
 | **Objectif** | Poids cible (sans date impérative), rythme visé (kg/semaine), budget calorique quotidien, apport protéique cible, date cible indicative. Historisé : un changement d'objectif conserve l'ancienne valeur et sa date. |
 | **Pesée** | Une mesure de poids : date, poids en kg, note libre. Plusieurs par semaine, fréquence non imposée. |
+| **Mensuration** | Une mesure de tour de taille (cm) ou de masse grasse (%) : date, valeur, note libre. Indépendante des pesées, fréquence non imposée. |
 | **Repas** | Une prise alimentaire : date, moment (petit-déjeuner, déjeuner, collation, dîner, apéro, dessert…), description en texte libre, calories estimées, protéines optionnelles, note libre, tag de contexte optionnel, photo optionnelle. |
 | **Aliment de référence** | Une entrée de la table de référence calorique : libellé, valeur en kcal/100 g (ou 100 ml) **ou** kcal par pièce/portion fixe. Sert à fiabiliser les estimations suivantes. |
 | **Bilan** | Un point périodique : date, pente de poids réelle observée, comparaison au rythme visé, décision (ajustement du budget, de l'estimation de maintenance, ou statu quo), texte de conclusion. Fixe la date du bilan suivant. |
@@ -163,6 +164,8 @@ Description fonctionnelle, sans schéma de base.
 - **FR-12** — Il peut corriger ou supprimer une pesée.
 - **FR-13** — L'application calcule et expose une **moyenne mobile 7 jours** du poids, utilisée comme signal de tendance de préférence à la pesée brute.
 - **FR-14** — L'application estime la **pente de poids réelle** (kg/semaine) sur une période donnée, à partir de la moyenne mobile.
+- **FR-65** — L'utilisateur saisit, corrige et supprime son **tour de taille** (date, valeur en cm, note). L'application affiche la courbe du **rapport tour de taille / taille** sur ses zones de risque (sain sous 0,5 ; accru de 0,5 à 0,6 ; élevé à partir de 0,6), avec le repère 0,5.
+- **FR-66** — L'utilisateur saisit, corrige et supprime de même un pourcentage de **masse grasse** mesuré indépendamment d'une pesée.
 
 ### 7.4 Journal alimentaire et estimation
 
@@ -210,7 +213,7 @@ Description fonctionnelle, sans schéma de base.
 ### 7.8 Assistant de coaching et journal de suivi
 
 - **FR-44** — L'utilisateur dialogue avec un assistant qui adopte une **posture de diététicien/nutritionniste** : analyses fondées sur des données établies (physiologie, littérature sur la perte de poids, apports de référence), et non sur des régimes à la mode. En cas de données insuffisantes, l'assistant le dit plutôt que d'extrapoler.
-- **FR-45** — L'assistant dispose des données de l'utilisateur **utiles à la demande**, et d'elles seules, parmi : profil, objectifs (et historique), pesées, repas, table de référence, analyse des habitudes, entrées de journal. Ce que l'application sait calculer (tendance, budget restant, totaux, calories d'un aliment connu) lui est donné calculé ou est calculé après sa réponse.
+- **FR-45** — L'assistant dispose des données de l'utilisateur **utiles à la demande**, et d'elles seules, parmi : profil, objectifs (et historique), pesées, mensurations (dernière valeur et évolution), repas, table de référence, analyse des habitudes, entrées de journal. Ce que l'application sait calculer (tendance, budget restant, totaux, calories d'un aliment connu) lui est donné calculé ou est calculé après sa réponse.
 - **FR-46** — L'assistant peut recevoir texte et image (photo d'assiette).
 - **FR-47** — L'utilisateur tient un **journal de suivi** : entrées datées, la plus récente en premier, consignant décisions et ajustements. Une entrée peut être créée manuellement ou lors d'un bilan.
 - **FR-48** — Chaque entrée de journal note la **régularité de saisie** de la période (nombre de pesées et de repas enregistrés sur les 7 derniers jours).
@@ -230,10 +233,10 @@ Description fonctionnelle, sans schéma de base.
 
 ### 7.11 Import et export d'un historique
 
-- **FR-56** — L'utilisateur importe un historique de pesées (date, poids, note) et de repas (date, moment, description, calories estimées, protéines, note) au format des fichiers `pdp` (`weight.csv`, `food.csv`). L'import est déclenché par l'utilisateur, pour son seul compte.
+- **FR-56** — L'utilisateur importe un historique de pesées (date, poids, note), de repas (date, moment, description, calories estimées, protéines, note), de tours de taille et de masses grasses (date, valeur, note) au format des fichiers `pdp` (`weight.csv`, `food.csv`, `waist.csv`, `bodyfat.csv`). L'import est déclenché par l'utilisateur, pour son seul compte.
 - **FR-57** — L'import signale les lignes rejetées (format invalide, date manquante) avec un message permettant de corriger, sans interrompre l'import des lignes valides.
 - **FR-58** — L'import est rejouable sans créer de doublons pour des lignes identiques déjà présentes.
-- **FR-63** — L'utilisateur exporte ses pesées et ses repas au même format. Un fichier exporté puis réimporté ne crée ni perte ni doublon sur les données du format ; l'application indique ce que le format ne contient pas.
+- **FR-63** — L'utilisateur exporte ces quatre types de données au même format ; les masses grasses saisies avec une pesée sont comprises. Un fichier exporté puis réimporté ne crée ni perte ni doublon sur les données du format ; l'application indique ce que le format ne contient pas.
 
 ### 7.12 Suspension du suivi
 
@@ -277,7 +280,7 @@ Description fonctionnelle, sans schéma de base.
 
 1. L'administrateur crée le compte ; l'utilisateur définit son mot de passe.
 2. L'utilisateur renseigne son profil ; l'application propose un budget calorique, qu'il ajuste.
-3. Il importe ses fichiers `weight.csv` et `food.csv` existants.
+3. Il importe ses fichiers `weight.csv`, `food.csv`, `waist.csv` et `bodyfat.csv` existants.
 4. Deux lignes de repas sans date sont rejetées avec un message ; il les corrige et relance l'import sans créer de doublons.
 5. Les courbes affichent immédiatement l'historique importé.
 

@@ -8,7 +8,6 @@ use App\Models\Profile;
 use App\Services\Bmi;
 use App\Services\WeightTrend;
 use Carbon\CarbonImmutable;
-use Laraskel\Charts\Donnees\Bande;
 use Laraskel\Charts\Donnees\JeuDeDonnees;
 use Laraskel\Charts\Periode;
 use Laraskel\Charts\TypeGraphique;
@@ -64,10 +63,7 @@ class JaugeImc extends Graphique
         return JeuDeDonnees::jaugeAZones(
             'IMC',
             $imc,
-            array_map(
-                fn (ZoneCorpulence $zone): Bande => new Bande($zone->libelle(), $zone->minimum(), $zone->maximum(), $zone->couleur()),
-                ZoneCorpulence::cases(),
-            ),
+            ZoneCorpulence::bandes(),
             self::IMC_MINIMUM,
             self::IMC_MAXIMUM,
             sprintf('IMC actuel : %s — %s', number_format($imc, 1, ',', ' '), Bmi::zone($imc)->libelle()),
