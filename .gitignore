@@ -33,3 +33,6 @@ Thumbs.db
 /public/fonts/filament
 /public/js/filament
 /public/js/flub78
+
+# Déploiement : contient des secrets
+/deploy.*.env

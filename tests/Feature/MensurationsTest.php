@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Sex;
 use App\Enums\TypeMesure;
+use App\Exceptions\DonneesInsuffisantes;
 use App\Filament\App\Resources\BodyMeasurements\Pages\ManageBodyMeasurements;
 use App\Filament\App\Widgets\CourbeImc;
 use App\Filament\App\Widgets\CourbeMasseGrasse;
@@ -14,10 +15,12 @@ use App\Models\Profile;
 use App\Models\SuspensionPeriod;
 use App\Models\User;
 use App\Models\WeighIn;
+use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Support\Carbon;
 use Laraskel\Charts\Palette;
 use Laraskel\Charts\Widgets\Graphique;
 use Livewire\Livewire;
+use RuntimeException;
 use Tests\TestCase;
 
 /**
@@ -195,6 +198,14 @@ class MensurationsTest extends TestCase
 
         $this->assertCount(1, $this->donnees(courbe: CourbeMasseGrasse::class)['datasets']);
         $this->assertArrayNotHasKey('laraskel', (fn () => $this->getOptions())->call($courbe->instance())['plugins']);
+    }
+
+    public function test_une_donnee_a_saisir_n_est_pas_consignee_comme_une_panne(): void
+    {
+        $gestionnaire = $this->app->make(ExceptionHandler::class);
+
+        $this->assertFalse($gestionnaire->shouldReport(new DonneesInsuffisantes('Renseignez votre taille.')));
+        $this->assertTrue($gestionnaire->shouldReport(new RuntimeException('panne')));
     }
 
     public function test_la_courbe_dit_quoi_saisir_sans_mesure_ou_sans_taille(): void

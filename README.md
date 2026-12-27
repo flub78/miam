@@ -112,9 +112,21 @@ composer qa     # Pint + PHPStan + tests, à passer avant chaque commit
 
 ## Déploiement
 
-Le déploiement s'appuie sur le mécanisme automatisé de Laraskel :
-[procédure de déploiement](https://github.com/flub78/laraskel/blob/main/doc/users/deploiement-automatise.md).
+Sur un serveur administré par Hestia, depuis ce dossier :
 
-> Seule la cible « poste local » y est disponible pour l'instant ; les cibles distantes
-> (Oracle Cloud, Ionos) sont en cours de développement
-> ([plan](https://github.com/flub78/laraskel/blob/main/doc/plans/deploiement-automatise.md)).
+```bash
+php artisan laraskel:deployer --verifier   # contrôler, sans rien modifier
+php artisan laraskel:deployer              # installer, ou mettre à jour
+```
+
+Au premier lancement, la commande crée `deploy.hestia.env`, à compléter. Prérequis, DNS, mise à
+jour et sauvegardes : [déployer sur un serveur Hestia](https://github.com/flub78/laraskel/blob/main/doc/users/deploiement-hestia.md).
+
+Pour Miam :
+
+- **PHP 8.4** au moins, et `DEPLOY_APP=miam` ;
+- **assistant** : ajoutez à `deploy.hestia.env` les lignes `LARASKEL_LLM_FOURNISSEUR=anthropic`,
+  `LARASKEL_LLM_MODELE=…` et `ANTHROPIC_API_KEY=…`. Sans elles, ses réponses sont simulées ;
+- **vos données** : exportez-les de votre poste, puis importez-les en ligne
+  ([import et export](doc/users/import.md)). Le profil, les objectifs, le journal et les photos ne
+  sont pas compris.
