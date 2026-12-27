@@ -126,15 +126,13 @@ class ImportExport extends Page
             ->label('Exporter les '.mb_strtolower($type->libelle()))
             ->icon(Heroicon::OutlinedArrowDownTray)
             ->action(function () use ($type): ?StreamedResponse {
-                $utilisateur = $this->utilisateur();
+                $csv = ExportHistorique::csv($this->utilisateur(), $type);
 
-                if (ExportHistorique::nombre($utilisateur, $type) === 0) {
+                if ($csv === null) {
                     Notification::make()->warning()->title('Rien à exporter')->body('Vous n\'avez encore rien enregistré : '.mb_strtolower($type->libelle()).'.')->send();
 
                     return null;
                 }
-
-                $csv = ExportHistorique::csv($utilisateur, $type);
 
                 return response()->streamDownload(function () use ($csv): void {
                     echo $csv;

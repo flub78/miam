@@ -4,11 +4,14 @@ namespace Tests\Feature;
 
 use App\Enums\TypeMesure;
 use App\Filament\App\Resources\BodyMeasurements\Pages\ManageBodyMeasurements;
+use App\Filament\App\Widgets\CourbeImc;
+use App\Filament\App\Widgets\CourbePoids;
 use App\Filament\App\Widgets\CourbeTourDeTaille;
 use App\Models\BodyMeasurement;
 use App\Models\Profile;
 use App\Models\SuspensionPeriod;
 use App\Models\User;
+use App\Models\WeighIn;
 use Illuminate\Support\Carbon;
 use Laraskel\Charts\Palette;
 use Laraskel\Charts\Widgets\Graphique;
@@ -114,13 +117,42 @@ class MensurationsTest extends TestCase
         BodyMeasurement::factory()->for($this->utilisateur)->masseGrasse()->create(['measured_on' => '2026-12-12']);
         BodyMeasurement::factory()->for(User::factory()->create())->create(['measured_on' => '2026-12-11']);
 
-        ['labels' => $jours, 'datasets' => [$rapport, $repere]] = $this->donnees();
+        ['labels' => $jours, 'datasets' => [$rapport, $repere, $centimetres]] = $this->donnees();
 
         $this->assertSame(['10/12', '20/12'], [$jours[0], end($jours)]);
         $this->assertSame([0 => 0.55, 5 => 0.5, 10 => 0.45], array_filter($rapport['data'], fn (?float $valeur): bool => $valeur !== null));
+        $this->assertSame([0 => 99.0, 5 => 90.0, 10 => 81.0], array_filter($centimetres['data'], fn (?float $valeur): bool => $valeur !== null));
+        $this->assertSame('cm', $centimetres['unite']);
         $this->assertSame([0.5], array_values(array_unique($repere['data'])));
         $this->assertSame(Palette::NEUTRE, $rapport['pointBackgroundColor'][5]);
         $this->assertNotSame(Palette::NEUTRE, $rapport['pointBackgroundColor'][0]);
+    }
+
+    public function test_l_axe_montre_la_mesure_et_le_repere_sur_les_zones_de_risque(): void
+    {
+        Profile::factory()->for($this->utilisateur)->create(['height_cm' => 180]);
+        BodyMeasurement::factory()->for($this->utilisateur)->create(['measured_on' => '2026-12-10', 'value' => 113.4]);
+
+        $options = (fn () => $this->getOptions())->call(Livewire::test(CourbeTourDeTaille::class)->instance());
+
+        $this->assertSame([0.48, 0.66], [$options['scales']['y']['min'], $options['scales']['y']['max']]);
+        $this->assertSame(['mode' => 'index', 'intersect' => true], $options['interaction']);
+        $this->assertEqualsWithDelta([86.4, 118.8], [$options['scales']['cm']['min'], $options['scales']['cm']['max']], 0.001);
+        $this->assertSame(
+            ['Sain (< 0,5)', 'Risque accru (0,5 à 0,6)', 'Risque élevé (≥ 0,6)'],
+            array_column($options['plugins']['laraskel']['bandes'], 'libelle'),
+        );
+    }
+
+    public function test_une_mesure_hors_de_la_periode_invite_a_l_elargir(): void
+    {
+        Profile::factory()->for($this->utilisateur)->create();
+        BodyMeasurement::factory()->for($this->utilisateur)->create(['measured_on' => '2026-05-01']);
+        WeighIn::factory()->for($this->utilisateur)->create(['measured_on' => '2026-05-01']);
+
+        foreach ([CourbeTourDeTaille::class, CourbePoids::class, CourbeImc::class] as $courbe) {
+            Livewire::test($courbe)->assertSee('Essayez une période plus longue')->set('filter', 'tout')->assertDontSee('Essayez une période plus longue');
+        }
     }
 
     public function test_la_courbe_dit_quoi_saisir_sans_mesure_ou_sans_taille(): void

@@ -2,12 +2,16 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\EnBandes;
+
 /**
  * Zones de corpulence de l'OMS selon l'IMC (FR-29). Bornes basses incluses :
  * un IMC de 25,0 est en surpoids.
  */
 enum ZoneCorpulence: string
 {
+    use EnBandes;
+
     case Maigreur = 'maigreur';
     case Normale = 'normale';
     case Surpoids = 'surpoids';

@@ -2,12 +2,16 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\EnBandes;
+
 /**
  * Zones du rapport tour de taille / taille (FR-65), repères d'Ashwell repris de
  * `pdp`. Bornes basses incluses : un rapport de 0,5 est en risque accru.
  */
 enum ZoneTourDeTaille: string
 {
+    use EnBandes;
+
     /**
      * Repère : garder le tour de taille sous la moitié de la taille.
      */

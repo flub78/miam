@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Assistant\AssistantContext;
 use App\Models\AcquiredHabitChange;
+use App\Models\BodyMeasurement;
 use App\Models\Goal;
 use App\Models\HabitAnalysis;
 use App\Models\Meal;
@@ -73,6 +74,24 @@ class AssistantContextTest extends TestCase
         $this->assertSame([['depuis' => '2026-11-01', 'changement' => 'Plus de soda']], $contexte['habitudes_acquises']);
         $this->assertSame('## Freins identifiés'."\n\n".'- apéros', $contexte['analyse_des_habitudes']);
         $this->assertStringNotContainsString('Aliment de la table', (string) json_encode($contexte));
+    }
+
+    public function test_le_coaching_recoit_la_derniere_mensuration_et_son_evolution(): void
+    {
+        // la mesure de juin est trop ancienne pour l'évolution
+        foreach (['2026-06-01' => 110, '2026-10-01' => 101.5, '2026-11-01' => 100, '2026-12-01' => 98.5] as $date => $valeur) {
+            BodyMeasurement::factory()->for($this->utilisateur)->create(['measured_on' => $date, 'value' => $valeur, 'note' => 'note privée']);
+        }
+
+        WeighIn::factory()->for($this->utilisateur)->create(['measured_on' => '2026-12-02', 'body_fat_pct' => 29.5]);
+        BodyMeasurement::factory()->create(['measured_on' => '2026-12-03']);
+        $contexte = AssistantContext::depuisConfiguration();
+
+        $this->assertSame([
+            'tour_de_taille_cm' => ['date' => '2026-12-01', 'valeur' => 98.5, 'ecart' => -3.0, 'ecart_depuis_le' => '2026-10-01'],
+            'masse_grasse_pct' => ['date' => '2026-12-02', 'valeur' => 29.5],
+        ], $contexte->pourCoaching($this->utilisateur)['mensurations']);
+        $this->assertArrayNotHasKey('mensurations', $contexte->pourMenu($this->utilisateur));
     }
 
     public function test_un_compte_sans_donnees_n_envoie_aucune_rubrique_vide(): void

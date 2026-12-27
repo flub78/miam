@@ -240,7 +240,7 @@ données brutes à dépouiller ; valeurs absentes et rubriques vides sont omises
 | Demande | Données transmises | Calculé par Miam |
 |---|---|---|
 | Estimation | description ou photo ; **noms** des aliments connus (texte : ceux qui partagent un mot avec la description ; photo : tous, bornés) | calories des lignes et total |
-| Coaching | profil, objectifs, derniers repas et pesées, habitudes, suspensions récentes, 5 dernières entrées du journal, derniers échanges | tendance du poids (`WeightTrend`), budgets restants et totaux par jour (`DailyBalance`), impact des contextes (`ContextImpact`) |
+| Coaching | profil, objectifs, derniers repas et pesées, habitudes, suspensions récentes, 5 dernières entrées du journal, derniers échanges | tendance du poids (`WeightTrend`), dernière mensuration de chaque type et son écart sur 90 jours, budgets restants et totaux par jour (`DailyBalance`), impact des contextes (`ContextImpact`) |
 | Menu | profil, objectif en vigueur, aliments fréquents, habitudes, saison, consignes | total de chaque jour comparé au budget (± 10 %), repas libre |
 
 Mise en œuvre (`app/Assistant`) : `AssistantContext` (volumes dans `config/miam.php`),

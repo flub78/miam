@@ -47,6 +47,6 @@ enum TypeMesure: string
      */
     public static function options(): array
     {
-        return array_column(array_map(fn (self $type): array => [$type->value, $type->libelle()], self::cases()), 1, 0);
+        return collect(self::cases())->mapWithKeys(fn (self $type): array => [$type->value => $type->libelle()])->all();
     }
 }

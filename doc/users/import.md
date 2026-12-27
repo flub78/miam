@@ -28,7 +28,10 @@ date,meal,description,calories_est,protein_g,notes
 - le fichier ne donne pas l'heure des repas : Miam prend l'heure usuelle du moment
   (déjeuner à 12 h 30…) ou celle écrite dans le moment (« collation 17h00 ») ;
 - Miam garde une décimale pour les poids, les protéines et les mensurations, aucune pour
-  les calories. Le rapport signale les valeurs arrondies.
+  les calories. Le rapport signale les valeurs arrondies ;
+- une masse grasse déjà saisie avec une pesée, à la même date et avec la même valeur, compte
+  comme déjà présente ; la note du fichier n'est alors pas reprise ;
+- un fichier ne contient qu'un type de données.
 
 ## Corriger les lignes rejetées
 

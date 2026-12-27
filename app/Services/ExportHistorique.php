@@ -18,16 +18,20 @@ use RuntimeException;
  */
 final class ExportHistorique
 {
-    public static function nombre(User $utilisateur, TypeHistorique $type): int
+    /**
+     * Contenu du fichier, `null` s'il n'y a rien à exporter.
+     */
+    public static function csv(User $utilisateur, TypeHistorique $type): ?string
     {
-        return self::lignes($utilisateur, $type)->count();
-    }
+        $lignes = self::lignes($utilisateur, $type);
 
-    public static function csv(User $utilisateur, TypeHistorique $type): string
-    {
+        if ($lignes->isEmpty()) {
+            return null;
+        }
+
         $flux = fopen('php://temp', 'r+') ?: throw new RuntimeException('Écriture du fichier d\'export impossible.');
 
-        foreach ([$type->colonnes(), ...self::lignes($utilisateur, $type)->all()] as $ligne) {
+        foreach ([$type->colonnes(), ...$lignes->all()] as $ligne) {
             fputcsv($flux, $ligne, ',', '"', '');
         }
 
@@ -81,7 +85,7 @@ final class ExportHistorique
     /**
      * @return Collection<int, list<string|int|null>>
      */
-    private static function mesures(User $utilisateur, TypeMesure $type): Collection
+    public static function mesures(User $utilisateur, TypeMesure $type): Collection
     {
         return BodyMeasurement::query()->withoutGlobalScopes()
             ->where('user_id', $utilisateur->id)->where('kind', $type)
@@ -95,7 +99,7 @@ final class ExportHistorique
      *
      * @return Collection<int, list<string|int|null>>
      */
-    private static function massesGrassesDesPesees(User $utilisateur): Collection
+    public static function massesGrassesDesPesees(User $utilisateur): Collection
     {
         return self::pesees($utilisateur)->whereNotNull('body_fat_pct')->get()->toBase()
             ->map(self::ligneMasseGrasse(...));

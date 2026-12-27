@@ -227,6 +227,23 @@ class ImportExportTest extends TestCase
         ];
     }
 
+    public function test_une_masse_grasse_deja_saisie_avec_une_pesee_n_est_pas_importee_en_double(): void
+    {
+        WeighIn::factory()->for($this->utilisateur)->create(['measured_on' => '2026-09-01', 'body_fat_pct' => 28.4]);
+        $csv = "date,bodyfat_pct,notes\n2026-09-01,28.4,balance\n2026-09-01,28.4,seconde mesure\n2026-09-02,28.4,\n";
+
+        $this->assertBilan([3, 2, 1, 0], $this->importer($csv));
+        $this->assertBilan([3, 0, 3, 0], $this->importer($csv));
+    }
+
+    public function test_un_fichier_qui_melange_deux_types_est_refuse_avec_le_bon_conseil(): void
+    {
+        $this->expectException(FichierRefuse::class);
+        $this->expectExceptionMessage('mélange plusieurs types de données : pesées, tours de taille. Faites un fichier par type');
+
+        $this->importer("date,weight_kg,waist_cm\n2026-08-31,84.3,95\n");
+    }
+
     public function test_la_masse_grasse_saisie_avec_une_pesee_est_exportee(): void
     {
         WeighIn::factory()->for($this->utilisateur)->create(['measured_on' => '2026-09-01', 'body_fat_pct' => 28.4, 'note' => 'note de la pesée']);

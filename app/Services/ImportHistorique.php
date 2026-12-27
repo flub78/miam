@@ -71,6 +71,12 @@ final class ImportHistorique
             TypeHistorique::cases(),
         )).'.';
 
+        $melanges = array_filter(TypeHistorique::cases(), fn (TypeHistorique $possible): bool => in_array($possible->colonnes()[1], $entetes, true));
+
+        if (count($melanges) > 1) {
+            throw new FichierRefuse('Ce fichier mélange plusieurs types de données : '.implode(', ', array_map(fn (TypeHistorique $possible): string => mb_strtolower($possible->libelle()), $melanges)).'. Faites un fichier par type, chacun avec ses dates. '.$attendus);
+        }
+
         if ($type === null) {
             throw new FichierRefuse('Colonnes non reconnues. '.$attendus);
         }
@@ -95,6 +101,7 @@ final class ImportHistorique
         $rapport->save();
 
         $presentes = $this->presentes($utilisateur, $type);
+        $avecPesee = $this->massesGrassesDesPesees($utilisateur, $type);
         $total = $importees = $ignorees = $rejetees = $arrondies = 0;
 
         foreach ($lecteur->lignes() as $enregistrement) {
@@ -115,10 +122,9 @@ final class ImportHistorique
                 continue;
             }
 
-            $cle = self::cle(ExportHistorique::ligne($modele));
+            $ligne = ExportHistorique::ligne($modele);
 
-            if (($presentes[$cle] ?? 0) > 0) {
-                $presentes[$cle]--;
+            if (self::retirer($presentes, self::cle($ligne)) || self::retirer($avecPesee, self::cle(array_slice($ligne, 0, 2)))) {
                 $ignorees++;
 
                 continue;
@@ -143,13 +149,45 @@ final class ImportHistorique
 
     /**
      * Données déjà enregistrées, telles que l'export les écrit : clé naturelle =>
-     * nombre d'occurrences.
+     * nombre d'occurrences. Sans les masses grasses des pesées, comparées à part.
      *
      * @return array<string, int>
      */
     private function presentes(User $utilisateur, TypeHistorique $type): array
     {
-        return ExportHistorique::lignes($utilisateur, $type)->countBy(self::cle(...))->all();
+        $mesure = $type->mesure();
+        $lignes = $mesure === null ? ExportHistorique::lignes($utilisateur, $type) : ExportHistorique::mesures($utilisateur, $mesure);
+
+        return $lignes->countBy(self::cle(...))->all();
+    }
+
+    /**
+     * Masses grasses déjà saisies avec une pesée, reconnues à la date et à la
+     * valeur seules : la note de la pesée n'est pas celle de la mesure.
+     *
+     * @return array<string, int>
+     */
+    private function massesGrassesDesPesees(User $utilisateur, TypeHistorique $type): array
+    {
+        return $type !== TypeHistorique::MassesGrasses ? [] : ExportHistorique::massesGrassesDesPesees($utilisateur)
+            ->countBy(fn (array $ligne): string => self::cle(array_slice($ligne, 0, 2)))
+            ->all();
+    }
+
+    /**
+     * Retire une occurrence d'une donnée présente ; faux s'il n'en reste pas.
+     *
+     * @param  array<string, int>  $presentes
+     */
+    private static function retirer(array &$presentes, string $cle): bool
+    {
+        if (($presentes[$cle] ?? 0) === 0) {
+            return false;
+        }
+
+        $presentes[$cle]--;
+
+        return true;
     }
 
     /**
