@@ -94,7 +94,10 @@ En haut de la page **Repas** et sur le **Tableau de bord** :
 Sur le **Tableau de bord** seulement :
 
 - **Aujourd'hui** : l'anneau se remplit avec vos repas ; au centre, ce qu'il reste ou le
-  dépassement, puis les protéines du jour. Un trait marque vos calories visées ;
+  dépassement, puis les protéines du jour. Un trait marque vos calories visées.
+  Si vous avez un objectif de protéines, un second anneau, violet, à l'intérieur, se remplit
+  jusqu'à votre cible (ou votre minimum, si vous n'avez fixé que lui) ; un trait y marque votre
+  minimum. Incomplet, il n'indique pas un échec : seule la moyenne compte ;
 - **Protéines**, si vous avez un objectif : le total du jour et la moyenne des 7 derniers jours
   terminés, avec la mention « Objectif atteint » ou « Sous votre minimum », et ce qui est estimé ;
 - **Calories de la semaine** : une ligne par jour depuis lundi, découpée par moment de repas.

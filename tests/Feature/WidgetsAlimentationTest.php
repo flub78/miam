@@ -237,6 +237,29 @@ class WidgetsAlimentationTest extends TestCase
         Livewire::test(BudgetDuJour::class)->assertSee(['63 g', 'Protéines : dont 1 repas estimé(s)']);
     }
 
+    public function test_l_anneau_des_proteines_avance_vers_la_cible_sans_juger(): void
+    {
+        $noter = fn (int $grammes) => Meal::query()->whereDate('eaten_at', '2026-12-03')->update(['protein_g' => $grammes]);
+        $noter(40);
+
+        Goal::query()->update(['protein_target_g' => 125, 'protein_minimum_g' => 100]);
+        Livewire::test(BudgetDuJour::class)
+            ->assertSeeInOrder(['40 g', 'sur 125', 'de protéines'])
+            ->assertSeeHtml('stroke-dasharray="32 100"')
+            ->assertSeeHtml('y1="24" x2="100" y2="36" stroke-width="3" stroke="currentColor" transform="rotate(288 100 100)"');
+
+        // minimum seul : il tient lieu de cible, sans repère
+        Goal::query()->update(['protein_target_g' => null, 'protein_minimum_g' => 80]);
+        Livewire::test(BudgetDuJour::class)->assertSee('sur 80')->assertSeeHtml('stroke-dasharray="50 100"')->assertDontSeeHtml('y1="24"');
+
+        // au-delà de la cible, l'anneau reste plein
+        $noter(200);
+        Livewire::test(BudgetDuJour::class)->assertSee('200 g')->assertDontSee(['Objectif atteint', 'Sous votre minimum']);
+
+        Goal::query()->update(['protein_minimum_g' => null]);
+        Livewire::test(BudgetDuJour::class)->assertSee('200 g')->assertDontSeeHtml('r="70"');
+    }
+
     public function test_sans_objectif_l_anneau_invite_a_en_fixer_un(): void
     {
         $this->actingAs(User::factory()->create());
