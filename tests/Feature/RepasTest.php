@@ -155,6 +155,31 @@ class RepasTest extends TestCase
         $this->assertNull(ReferenceFood::caloriesPour('Plat inconnu', 100, 'g'));
     }
 
+    public function test_une_cuillere_se_calcule_d_apres_la_portion_ou_le_volume(): void
+    {
+        $this->assertSame(80, ReferenceFood::caloriesPour('Vinaigrette', 1, 'cs'), 'portion de référence : 1 cs');
+        $this->assertSame(90, ReferenceFood::caloriesPour('Miel', 1, 'cs'), '3 cc de 30 kcal, et non 15 ml à 300 kcal/100 g');
+        $this->assertSame(270, ReferenceFood::caloriesPour("Huile d'olive", 2, 'cs'), '30 ml à 900 kcal/100 ml');
+        $this->assertSame(45, ReferenceFood::caloriesPour("Huile d'olive", 1, 'cc'));
+        $this->assertNull(ReferenceFood::caloriesPour('Yaourt Oikos', 1, 'cs'), 'un pot ne dit rien d\'une cuillère');
+    }
+
+    public function test_un_aliment_se_saisit_en_cuilleres(): void
+    {
+        Repeater::fake();
+        $formulaire = Livewire::test(CreateMeal::class)
+            ->set('data.items', [['label' => 'Nutella', 'quantity' => null, 'unit' => 'g', 'kcal' => null, 'protein_g' => null]])
+            ->set('data.items.0.unit', 'cs')
+            ->set('data.items.0.quantity', 2);
+        $this->assertLigne($formulaire, ['kcal' => 240, 'protein_g' => 2.4]);
+
+        $formulaire->set('data.items.0.unit', 'cc');
+        $this->assertLigne($formulaire, ['kcal' => 80, 'protein_g' => 0.8]);
+
+        $formulaire->fillForm(['moment' => 'Goûter'])->call('create')->assertHasNoFormErrors();
+        $this->assertSame('cc', Meal::query()->with('items')->sole()->items->sole()->unit);
+    }
+
     /**
      * @param  array<string, mixed>  $attendu
      */

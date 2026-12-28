@@ -26,6 +26,10 @@ use App\Models\ReferenceFood;
  * approchant ({@see ProteinEstimator::proposer()}) ne sont pas une mesure : elles
  * ne complètent pas la table.
  *
+ * Une cuillère (cc, cs) mesure moins bien qu'une balance : elle ne change jamais la
+ * valeur pour 100 g d'un aliment connu, seulement sa valeur par portion, si celle-ci
+ * est libre ou déjà exprimée en cuillères ({@see self::apprendreLaCuillere()}).
+ *
  * Toute ligne dont le libellé est connu est rattachée à son entrée, qu'elle
  * soit apprise ou non.
  */
@@ -122,12 +126,18 @@ final class ReferenceFoodLearning
     {
         $pour100 = in_array($ligne->unit, MealItem::UNITES_POUR_100, true);
         $champ = $pour100 ? 'protein_per_100' : 'protein_per_unit';
-        $maximum = $pour100 ? self::PROTEINES_MAXIMUM_POUR_100 : self::PROTEINES_MAXIMUM_PAR_PORTION;
+        $maximum = self::maximum($ligne, self::PROTEINES_MAXIMUM_POUR_100, self::PROTEINES_MAXIMUM_PAR_PORTION);
         $facteur = ($pour100 ? 100 : 1) / (float) $ligne->quantity;
         $valeur = round((float) $ligne->protein_g * $facteur, 1);
 
         if ($valeur > $maximum) {
             return sprintf('%s : %s g de protéines %s (maximum %s)', trim($ligne->label), Nombre::entier($valeur), $pour100 ? 'pour 100 '.$ligne->unit : 'par '.$ligne->unit, Nombre::entier($maximum));
+        }
+
+        if (isset(MealItem::CUILLERES[(string) $ligne->unit])) {
+            self::apprendreLaCuillere($ligne, $entree, 'protein', $valeur);
+
+            return null;
         }
 
         $actuelle = $entree->getAttribute($champ);
@@ -148,7 +158,7 @@ final class ReferenceFoodLearning
     private static function invraisemblable(MealItem $ligne): ?string
     {
         $pour100 = in_array($ligne->unit, MealItem::UNITES_POUR_100, true);
-        $maximum = $pour100 ? self::MAXIMUM_POUR_100 : self::MAXIMUM_PAR_PORTION;
+        $maximum = self::maximum($ligne, self::MAXIMUM_POUR_100, self::MAXIMUM_PAR_PORTION);
         $valeur = self::valeurObservee($ligne);
 
         if ($valeur <= $maximum) {
@@ -165,7 +175,62 @@ final class ReferenceFoodLearning
     }
 
     /**
-     * kcal pour 100 g / 100 ml, ou par pièce ou portion, selon l'unité de la ligne.
+     * Maximum plausible dans l'unité de la ligne ; celui d'une cuillère se déduit
+     * de son volume.
+     */
+    private static function maximum(MealItem $ligne, int $pour100, int $parPortion): int
+    {
+        $volume = MealItem::CUILLERES[(string) $ligne->unit] ?? null;
+
+        return match (true) {
+            in_array($ligne->unit, MealItem::UNITES_POUR_100, true) => $pour100,
+            $volume !== null => intdiv($pour100 * $volume, 100),
+            default => $parPortion,
+        };
+    }
+
+    /**
+     * Complète ou ajuste la valeur par cuillère d'un aliment connu. Rien ne change
+     * si la table donne déjà cette valeur, à l'arrondi ou au seuil près, ni si la
+     * portion de l'aliment est autre chose qu'une cuillère (« 1 pot »).
+     *
+     * @param  'kcal'|'protein'  $nature
+     * @param  float  $observee  valeur observée par cuillère de la ligne
+     */
+    private static function apprendreLaCuillere(MealItem $ligne, ReferenceFood $entree, string $nature, float $observee): void
+    {
+        $unite = (string) $ligne->unit;
+        $quantite = (float) $ligne->quantity;
+        $connue = $entree->valeur($unite, $nature);
+
+        if ($connue !== null) {
+            $deduite = $nature === 'kcal'
+                ? MealItem::calories($connue, $quantite, $unite) === $ligne->kcal
+                : MealItem::proteines($connue, $quantite, $unite) === (float) $ligne->protein_g;
+
+            if ($deduite || abs($observee - $connue) <= self::SEUIL_AJUSTEMENT * $connue) {
+                return;
+            }
+        }
+
+        $cuillere = $entree->cuillere();
+
+        if ($cuillere === null && ($entree->unit_label !== null || $entree->kcal_per_unit !== null || $entree->protein_per_unit !== null)) {
+            return;
+        }
+
+        $champ = $nature.'_per_unit';
+        $actuelle = $entree->getAttribute($champ);
+        $valeur = $cuillere === null ? $observee : $observee * MealItem::CUILLERES[$cuillere] / MealItem::CUILLERES[$unite];
+
+        $entree->update([
+            $champ => round($actuelle === null ? $valeur : ((float) $actuelle + $valeur) / 2, 1),
+            'unit_label' => $entree->unit_label ?? '1 '.$unite,
+        ]);
+    }
+
+    /**
+     * kcal pour 100 g / 100 ml, ou par cuillère, pièce ou portion, selon l'unité de la ligne.
      */
     private static function valeurObservee(MealItem $ligne): float
     {
@@ -188,6 +253,12 @@ final class ReferenceFoodLearning
             ]);
             $entree->user_id = $repas->user_id;
             $entree->save();
+
+            return $entree;
+        }
+
+        if (isset(MealItem::CUILLERES[(string) $ligne->unit])) {
+            self::apprendreLaCuillere($ligne, $entree, 'kcal', $valeur);
 
             return $entree;
         }

@@ -14,7 +14,6 @@
 /.vscode
 /.zed
 /auth.json
-/database/*.sqlite
 /node_modules
 /public/build
 /public/fonts-manifest.dev.json
@@ -39,3 +38,10 @@ Thumbs.db
 # copies temporaires de vi, avec les mêmes secrets
 /.deploy.*.env.sw?
 /deploy.*.env~
+
+# Bases SQLite en clair, où qu'elles soient : données personnelles, dépôt public.
+# Seules les sauvegardes chiffrées (*.sqlite.enc) se versionnent.
+*.sqlite
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal

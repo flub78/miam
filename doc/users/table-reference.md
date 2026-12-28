@@ -46,7 +46,7 @@ Les produits de marque n'y sont pas : recopiez l'étiquette.
 ## Comment la table s'enrichit
 
 Quand vous enregistrez un repas avec un aliment détaillé **et une quantité** (g, ml,
-pièce ou portion) :
+cuillère, pièce ou portion) :
 
 - **aliment inconnu** : il est ajouté à la table, sans confirmation ;
 - **aliment connu, valeur proche** (écart de 15 % au plus) : la table ne change pas ;
@@ -55,6 +55,9 @@ pièce ou portion) :
   dupliqué ;
 - **aliment connu sans ce type de valeur** (par exemple une valeur pour 100 g, mais
   rien par pièce) : la valeur manquante est ajoutée.
+
+Une quantité en cuillères (cc, cs) ne change jamais la valeur pour 100 g d'un aliment connu. Elle
+complète ou ajuste sa valeur par portion, sauf si cette portion est autre chose (« 1 pot »).
 
 Les protéines suivent les mêmes règles, quand l'aliment du repas les indique. Celles que Miam a
 proposées d'après un aliment au nom proche ne sont pas ajoutées à la table.

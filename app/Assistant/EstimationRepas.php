@@ -24,7 +24,7 @@ use RuntimeException;
  * Le modèle identifie, Miam calcule. Un aliment de la table de référence, dont
  * seuls les noms sont transmis, prend la valeur établie par l'utilisateur
  * (FR-25) ; pour un autre, le modèle estime une valeur pour 100 g / 100 ml, ou
- * par pièce ou portion. Miam en déduit les calories des lignes et le total. Il en
+ * par cuillère, pièce ou portion. Miam en déduit les calories des lignes et le total. Il en
  * va de même des protéines (FR-70), que le modèle estime pour chaque aliment
  * puisque la table ne les a pas toujours.
  *
@@ -90,8 +90,8 @@ final class EstimationRepas
                         new StringSchema('libelle', 'Nom court de l\'aliment, en français'),
                         new NumberSchema('quantite', 'Quantité estimée, dans l\'unité indiquée'),
                         new EnumSchema('unite', 'Unité de la quantité', array_keys(MealItem::UNITES)),
-                        new NumberSchema('kcal_reference', 'Aliment absent de la liste des aliments connus : kilocalories pour 100 g ou 100 ml, ou par pièce ou portion, selon l\'unité ; null pour un aliment connu', nullable: true),
-                        new NumberSchema('proteines_reference', 'Protéines en grammes, pour 100 g ou 100 ml, ou par pièce ou portion, selon l\'unité ; toujours renseignées'),
+                        new NumberSchema('kcal_reference', 'Aliment absent de la liste des aliments connus : kilocalories pour 100 g ou 100 ml, ou par cuillère, pièce ou portion, selon l\'unité ; null pour un aliment connu', nullable: true),
+                        new NumberSchema('proteines_reference', 'Protéines en grammes, pour 100 g ou 100 ml, ou par cuillère, pièce ou portion, selon l\'unité ; toujours renseignées'),
                     ],
                     requiredFields: ['libelle', 'quantite', 'unite', 'kcal_reference', 'proteines_reference'],
                 )),

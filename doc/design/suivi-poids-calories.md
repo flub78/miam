@@ -189,7 +189,10 @@ Choix retenus au Lot 3 :
   (graisses pures) ou de 9 000 kcal par portion n'est pas apprise et est signalée à
   l'utilisateur ; les mêmes bornes limitent la saisie dans la table.
 - **Quantité précise (FR-23)** : quantité positive en g ou ml (valeur pour 100) ou en
-  pièce/portion (valeur unitaire). Une ligne sans quantité n'enrichit pas la table.
+  cuillère/pièce/portion (valeur unitaire). Une ligne sans quantité n'enrichit pas la table.
+- **Cuillères (`cc` 5 ml, `cs` 15 ml)** : valeur par cuillère, lue dans la portion de référence si
+  c'est une cuillère, sinon déduite de la valeur pour 100 g à 1 g/ml. Écarté : apprendre une valeur
+  pour 100 g depuis une cuillère (densité inconnue : elle fausserait une valeur pesée).
 - **Table initiale** : un aliment présent dans les deux tableaux de
   `calories_reference.md` donne une seule entrée portant les deux valeurs. Amorçage
   idempotent : une entrée déjà présente n'est ni dupliquée ni écrasée.

@@ -7,6 +7,9 @@ Ces pages sont orientées « comment faire ». Elles sont rédigées au fil des 
 livraison ([plan d'implémentation](../plans/suivi-poids-calories.md)) : le sommaire
 ci-dessous s'étoffe lot par lot.
 
+Pour connaître la version en service, ouvrez **À propos**, en bas du menu : date du déploiement et
+numéro de commit.
+
 ## Sommaire
 
 ### Comptes et profil

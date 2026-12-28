@@ -163,8 +163,8 @@ class AssistantContextTest extends TestCase
         $contexte = AssistantContext::depuisConfiguration();
 
         $this->assertSame([
-            ['nom' => 'Pâtes cuites', 'pour_100' => true, 'portion' => null],
-            ['nom' => 'Œuf dur', 'pour_100' => false, 'portion' => '1 œuf moyen'],
+            ['nom' => 'Pâtes cuites', 'pour_100' => true, 'cuillere' => false, 'portion' => null],
+            ['nom' => 'Œuf dur', 'pour_100' => false, 'cuillere' => false, 'portion' => '1 œuf moyen'],
         ], $contexte->alimentsConnus($this->utilisateur, 'Une assiette de pate bien cuite, 2 oeufs'));
         $this->assertCount(3, $contexte->alimentsConnus($this->utilisateur), 'photo : tous les aliments');
         $this->assertCount(2, (new AssistantContext(pesees: 1, repas: 1, aliments: 2))->alimentsConnus($this->utilisateur));

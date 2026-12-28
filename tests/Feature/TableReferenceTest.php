@@ -247,6 +247,35 @@ class TableReferenceTest extends TestCase
         $this->assertSame('1 pièce', $banane->unit_label);
     }
 
+    public function test_une_cuillere_enrichit_la_valeur_par_portion_sans_toucher_celle_pour_100_g(): void
+    {
+        $utilisateur = User::factory()->create();
+        $aliment = fn (array $valeurs) => ReferenceFood::factory()->for($utilisateur)->create($valeurs + ['kcal_per_100' => null, 'protein_per_100' => null]);
+        $aliment(['label' => 'Test huile', 'kcal_per_100' => 900]);
+        $aliment(['label' => 'Test cacao', 'kcal_per_100' => 400]);
+        $aliment(['label' => 'Test miel', 'kcal_per_unit' => 30, 'unit_label' => '1 cuillère à café']);
+        $aliment(['label' => 'Test yaourt', 'kcal_per_unit' => 125, 'unit_label' => '1 pot']);
+
+        $ecartees = ReferenceFoodLearning::apprendre($this->repasAvec($utilisateur, [
+            ['label' => 'Test sauce', 'quantity' => 2, 'unit' => 'cs', 'kcal' => 100, 'protein_g' => 1],
+            ['label' => 'Test huile', 'quantity' => 1, 'unit' => 'cs', 'kcal' => 135],
+            ['label' => 'Test cacao', 'quantity' => 1, 'unit' => 'cc', 'kcal' => 10],
+            ['label' => 'Test miel', 'quantity' => 1, 'unit' => 'cs', 'kcal' => 120],
+            ['label' => 'Test yaourt', 'quantity' => 1, 'unit' => 'cs', 'kcal' => 15],
+            ['label' => 'Test faute', 'quantity' => 1, 'unit' => 'cc', 'kcal' => 450],
+        ]));
+
+        $valeurs = fn (string $libelle): array => array_values((array) $this->entree($utilisateur, $libelle)?->only(['kcal_per_100', 'kcal_per_unit', 'unit_label']));
+        $this->assertSame([null, '50.0', '1 cs'], $valeurs('Test sauce'));
+        $this->assertSame('0.5', $this->entree($utilisateur, 'Test sauce')?->protein_per_unit);
+        $this->assertSame(['900.0', null, null], $valeurs('Test huile'), 'valeur déjà donnée par la table');
+        $this->assertSame(['400.0', '10.0', '1 cc'], $valeurs('Test cacao'), 'poudre légère : la cuillère a sa propre valeur');
+        $this->assertSame([null, '35.0', '1 cuillère à café'], $valeurs('Test miel'), '120 kcal/cs = 40 kcal/cc, moyenne avec 30');
+        $this->assertSame([null, '125.0', '1 pot'], $valeurs('Test yaourt'));
+        $this->assertNull($this->entree($utilisateur, 'Test faute'));
+        $this->assertSame(['Test faute : 450 kcal par cc (maximum 45)'], $ecartees);
+    }
+
     public function test_une_valeur_invraisemblable_n_est_pas_apprise_et_est_signalee(): void
     {
         $utilisateur = User::factory()->avecTableReference()->create();

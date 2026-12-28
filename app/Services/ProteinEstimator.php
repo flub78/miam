@@ -38,7 +38,7 @@ final class ProteinEstimator
     /**
      * Grammes ou millilitres par unité de mesure écrite dans une description.
      */
-    private const MESURES = ['kg' => 1000, 'g' => 1, 'gr' => 1, 'l' => 1000, 'cl' => 10, 'ml' => 1, 'cs' => 15, 'cc' => 5];
+    private const MESURES = ['kg' => 1000, 'g' => 1, 'gr' => 1, 'l' => 1000, 'cl' => 10, 'ml' => 1, ...MealItem::CUILLERES];
 
     private const NOMBRE = '(\d+(?:\.\d+)?(?:\s*\/\s*\d+)?)';
 
@@ -104,7 +104,7 @@ final class ProteinEstimator
 
     /**
      * Protéines proposées pour un aliment saisi, en grammes pour 100 g / 100 ml,
-     * ou par pièce ou portion, et l'aliment dont elles viennent ; `null` si aucun
+     * ou par cuillère, pièce ou portion, et l'aliment dont elles viennent ; `null` si aucun
      * n'est assez proche dans cette unité.
      *
      * @return ?array{valeur: float, nom: string, officiel: bool, exact: bool} `exact` : même nom, et non un nom approchant
@@ -112,19 +112,20 @@ final class ProteinEstimator
     public function proposer(string $libelle, string $unite): ?array
     {
         $cle = ReferenceFood::normaliser($libelle);
-        $pour100 = in_array($unite, MealItem::UNITES_POUR_100, true);
+        $volume = MealItem::CUILLERES[$unite] ?? null;
+        $pour100 = $volume !== null || in_array($unite, MealItem::UNITES_POUR_100, true);
         $entree = $this->parLibelle[$cle] ?? null;
-        $connue = $pour100 ? $entree?->protein_per_100 : $entree?->protein_per_unit;
+        $connue = $entree?->valeur($unite, 'protein');
 
         if ($entree !== null && $connue !== null) {
-            return ['valeur' => (float) $connue, 'nom' => $entree->label, 'officiel' => false, 'exact' => true];
+            return ['valeur' => $connue, 'nom' => $entree->label, 'officiel' => false, 'exact' => true];
         }
 
         $valeurs = $cle === '' ? null : $this->valeurs($libelle, $pour100);
         $valeur = $valeurs[$pour100 ? 'proteines_100' : 'proteines_unite'] ?? null;
 
         return $valeurs === null || $valeur === null ? null : [
-            'valeur' => $valeur,
+            'valeur' => $volume === null ? $valeur : $valeur * $volume / 100,
             'nom' => $valeurs['nom'],
             'officiel' => $valeurs['officiel'],
             'exact' => ReferenceFood::normaliser($valeurs['nom']) === $cle,
@@ -167,12 +168,12 @@ final class ProteinEstimator
             return ['kcal' => $kcal, 'proteines' => (float) $ligne->protein_g];
         }
 
-        $enGrammes = in_array($ligne->unit, MealItem::UNITES_POUR_100, true);
+        $enGrammes = in_array($ligne->unit, MealItem::UNITES_POUR_100, true) || isset(MealItem::CUILLERES[(string) $ligne->unit]);
         $entree = $this->parLibelle[ReferenceFood::normaliser($ligne->label)] ?? null;
-        $reference = $enGrammes ? $entree?->protein_per_100 : $entree?->protein_per_unit;
+        $reference = $entree?->valeur((string) $ligne->unit, 'protein');
 
         if ($reference !== null && $ligne->aUneQuantitePrecise()) {
-            return ['kcal' => $kcal, 'proteines' => MealItem::proteines((float) $reference, (float) $ligne->quantity, (string) $ligne->unit)];
+            return ['kcal' => $kcal, 'proteines' => MealItem::proteines($reference, (float) $ligne->quantity, (string) $ligne->unit)];
         }
 
         $valeurs = $this->valeurs($ligne->label, $enGrammes);
@@ -249,7 +250,7 @@ final class ProteinEstimator
      */
     private static function grammes(string $texte): ?float
     {
-        $texte = (string) preg_replace(['/c(?:uill[èe]res?|\.)?\s*à\s*s(?:oupe|\.)?/iu', '/c(?:uill[èe]res?|\.)?\s*à\s*c(?:afé|\.)?/iu'], ['cs', 'cc'], $texte);
+        $texte = MealItem::abregerLesCuilleres($texte);
         $unites = implode('|', array_keys(self::MESURES));
 
         // la masse prime sur le volume ou la cuillerée : « 1 cc (~7g) »

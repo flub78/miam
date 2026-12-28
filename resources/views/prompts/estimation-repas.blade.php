@@ -7,9 +7,10 @@ Identifie les aliments et les quantités du repas{{ $avecImage ? ' visible sur l
 Pour chaque aliment, donne :
 - son nom, court et en français (« riz basmati cuit », « poulet rôti ») ;
 - une quantité plausible et son unité : « g » pour un solide, « ml » pour un liquide,
+  « cc » ou « cs » pour une cuillère à café ou à soupe (sauce, huile, confiture),
   « pièce » pour un aliment compté (œuf, fruit, biscuit), « portion » sinon ;
 - « kcal_reference » : ses kilocalories pour 100 g ou 100 ml si l'unité est « g » ou
-  « ml », par pièce ou portion sinon ;
+  « ml », par cuillère, pièce ou portion sinon ;
 - « proteines_reference » : ses protéines en grammes, pour la même référence.
 L'application calcule les calories et les protéines du repas.
 @if ($alimentsConnus !== [])
@@ -28,8 +29,8 @@ Description : {!! $description !!}
 @endif
 @if ($alimentsConnus !== [])
 
-Aliments connus (quantité en g ou ml, sauf unité indiquée après « | ») :
+Aliments connus (quantité en g, ml, cc ou cs, sauf unité indiquée après « | ») :
 @foreach ($alimentsConnus as $aliment)
-{!! $aliment['nom'] !!}{!! $aliment['portion'] === null ? '' : ' | '.($aliment['pour_100'] ? 'g, ml, ' : '').'pièce ou portion = '.$aliment['portion'] !!}
+{!! $aliment['nom'] !!}{!! $aliment['portion'] === null ? '' : ' | '.($aliment['pour_100'] ? 'g, ml, cc, cs, ' : ($aliment['cuillere'] ? 'cc, cs, ' : '')).'pièce ou portion = '.$aliment['portion'] !!}
 @endforeach
 @endif

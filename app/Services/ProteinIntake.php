@@ -92,6 +92,36 @@ final class ProteinIntake
     }
 
     /**
+     * Protéines d'un jour de l'utilisateur connecté, suspension ou non : elles
+     * accompagnent les calories du jour, qui en tiennent compte aussi.
+     *
+     * @return array{total: float, estimes: int, incomplets: int}
+     */
+    public static function consommees(CarbonInterface $jour): array
+    {
+        $debut = CarbonImmutable::parse($jour->toDateString());
+
+        return (new self(
+            Meal::query()->whereBetween('eaten_at', [$debut, $debut->endOfDay()])->get(self::COLONNES),
+            new Collection,
+            new ProteinEstimator(ReferenceFood::query()->get()),
+        ))->duJour($debut);
+    }
+
+    /**
+     * Ce qui rend le total d'un jour incertain, en clair ; chaîne vide sinon.
+     *
+     * @param  array{total: float, estimes: int, incomplets: int}  $duJour
+     */
+    public static function reserves(array $duJour): string
+    {
+        return implode(' ', array_filter([
+            $duJour['estimes'] === 0 ? null : sprintf('Dont %d repas estimé(s) d\'après les aliments.', $duJour['estimes']),
+            $duJour['incomplets'] === 0 ? null : sprintf('%d repas sans protéines, non estimable(s).', $duJour['incomplets']),
+        ]));
+    }
+
+    /**
      * Moyenne des jours complets, du premier au dernier jour inclus ; `estimes`
      * compte ceux dont un repas au moins est estimé.
      *
