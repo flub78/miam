@@ -11,15 +11,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Laraskel\Users\Models\Concerns\TracksAuthor;
 
 /**
  * Repas de l'utilisateur (FR-15 à FR-20) : estimation totale, moment, tag de
- * contexte, note et photo ; le détail par aliment est porté par les lignes.
+ * contexte, note et photos ; le détail par aliment est porté par les lignes.
  *
- * La photo vit sur le disque privé {@see self::DISQUE_PHOTOS} : remplacée ou
- * retirée, l'ancienne est effacée ; le repas supprimé, sa photo l'est aussi ;
+ * Les photos (une par plat, par exemple) vivent sur le disque privé
+ * {@see self::DISQUE_PHOTOS} : une photo retirée est effacée ; le repas supprimé, les siennes le sont ;
  * le compte supprimé, tout son dossier {@see self::dossierPhotos()} l'est
  * (la cascade SQL ne déclenche pas les évènements des repas).
  *
@@ -32,7 +33,8 @@ use Laraskel\Users\Models\Concerns\TracksAuthor;
  * @property ?string $protein_g
  * @property ?string $context_tag
  * @property ?string $note
- * @property ?string $photo_path
+ * @property ?list<string> $photo_paths `null` sans photo
+ * @property ?list<string> $estimated_photo_paths photos déjà analysées par l'assistant
  */
 class Meal extends Model
 {
@@ -56,6 +58,12 @@ class Meal extends Model
     public const DISQUE_PHOTOS = 'local';
 
     /**
+     * Nombre de photos par repas : toutes sont transmises à l'assistant lors
+     * d'une discussion sur le repas.
+     */
+    public const PHOTOS_MAX = 6;
+
+    /**
      * Dossier des photos d'un utilisateur sur {@see self::DISQUE_PHOTOS}.
      */
     public static function dossierPhotos(int $idUtilisateur): string
@@ -63,7 +71,7 @@ class Meal extends Model
         return 'repas/'.$idUtilisateur;
     }
 
-    protected $fillable = ['eaten_at', 'moment', 'description', 'estimated_kcal', 'protein_g', 'context_tag', 'note', 'photo_path'];
+    protected $fillable = ['eaten_at', 'moment', 'description', 'estimated_kcal', 'protein_g', 'context_tag', 'note', 'photo_paths', 'estimated_photo_paths'];
 
     protected static function booted(): void
     {
@@ -73,24 +81,36 @@ class Meal extends Model
             // dernier rempart (FR-5) : jamais la photo d'un autre, qui serait affichée puis effacée avec ce repas
             $proprietaire = (int) ($repas->user_id ?? Auth::id());
 
-            if ($repas->isDirty('photo_path') && is_string($repas->photo_path) && ! PhotoPrivee::estDans($repas->photo_path, self::dossierPhotos($proprietaire))) {
-                throw new DomainException("Photo refusée : « {$repas->photo_path} » n'est pas dans le dossier des photos de l'utilisateur {$proprietaire}.");
+            foreach ($repas->isDirty('photo_paths') ? $repas->photo_paths ?? [] : [] as $photo) {
+                if (! PhotoPrivee::estDans($photo, self::dossierPhotos($proprietaire))) {
+                    throw new DomainException("Photo refusée : « {$photo} » n'est pas dans le dossier des photos de l'utilisateur {$proprietaire}.");
+                }
             }
+
+            $repas->photo_paths = $repas->photo_paths === [] ? null : $repas->photo_paths;
+            $repas->estimated_photo_paths = array_values(array_intersect($repas->photo_paths ?? [], $repas->estimated_photo_paths ?? [])) ?: null;
         });
 
         static::updated(function (Meal $repas): void {
-            $anciennePhoto = $repas->getOriginal('photo_path');
-
-            if ($repas->wasChanged('photo_path') && is_string($anciennePhoto) && $anciennePhoto !== '') {
-                Storage::disk(self::DISQUE_PHOTOS)->delete($anciennePhoto);
+            if ($repas->wasChanged('photo_paths')) {
+                self::effacerPhotos(array_diff($repas->getOriginal('photo_paths') ?? [], $repas->photo_paths ?? []));
             }
         });
 
         static::deleted(function (Meal $repas): void {
-            if ($repas->photo_path !== null) {
-                Storage::disk(self::DISQUE_PHOTOS)->delete($repas->photo_path);
-            }
+            self::effacerPhotos($repas->photo_paths ?? []);
         });
+    }
+
+    /**
+     * Efface des photos une fois la transaction en cours validée : annulée, elle
+     * laisserait un repas désignant des fichiers disparus.
+     *
+     * @param  array<string>  $photos
+     */
+    private static function effacerPhotos(array $photos): void
+    {
+        DB::afterCommit(fn () => Storage::disk(self::DISQUE_PHOTOS)->delete(array_values($photos)));
     }
 
     /**
@@ -102,6 +122,8 @@ class Meal extends Model
             'eaten_at' => 'datetime',
             'estimated_kcal' => 'integer',
             'protein_g' => 'decimal:1',
+            'photo_paths' => 'array',
+            'estimated_photo_paths' => 'array',
         ];
     }
 
@@ -151,22 +173,14 @@ class Meal extends Model
     }
 
     /**
-     * Adresse temporaire et signée de la photo, `null` sans photo (FR-19).
+     * Retire les photos sans supprimer le repas ni ses aliments (FR-19) ; les
+     * fichiers sont effacés.
      */
-    public function urlPhoto(): ?string
+    public function retirerPhotos(): void
     {
-        if ($this->photo_path === null) {
-            return null;
-        }
-
-        return Storage::disk(self::DISQUE_PHOTOS)->temporaryUrl($this->photo_path, now()->addMinutes(10));
-    }
-
-    /**
-     * Retire la photo sans supprimer le repas (FR-19) ; le fichier est effacé.
-     */
-    public function retirerPhoto(): void
-    {
-        $this->update(['photo_path' => null]);
+        DB::transaction(function (): void {
+            $this->items()->whereNotNull('photo_path')->update(['photo_path' => null]);
+            $this->update(['photo_paths' => null]);
+        });
     }
 }

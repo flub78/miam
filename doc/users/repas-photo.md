@@ -1,13 +1,13 @@
 # Enregistrer un repas par photo
 
-L'assistant estime un repas à partir d'une photo de l'assiette, d'une description, ou
+L'assistant estime un repas à partir de photos, d'une description, ou
 des deux. Vous vérifiez et corrigez son estimation, puis vous enregistrez le repas en
 une seule fois.
 
 ## Depuis le smartphone, au moment du repas
 
 1. **Alimentation → Repas → Nouveau repas**.
-2. Dans **Description et photo**, touchez **Prendre une photo** pour ouvrir
+2. Dans **Description et photos**, touchez **Prendre une photo** pour ouvrir
    l'appareil photo, ou **Parcourir** pour choisir une photo de la galerie. Ajoutez au besoin une description
    (« sauce à part », « demi-portion de frites ») : elle aide l'assistant.
 3. Touchez **Estimer avec l'assistant**. Après quelques secondes, la liste des
@@ -17,7 +17,7 @@ une seule fois.
    dépasser, retirez un aliment (icône de corbeille) : le total et le budget se
    recalculent.
 5. Corrigez ce qui est faux : un aliment mal reconnu (renommez-le et revoyez ses
-   calories), une quantité (les calories suivent) ou des calories mal jugées. Si
+   calories), une quantité (les calories et les protéines suivent) ou des calories mal jugées. Si
    l'estimation est **incomplète**, saisissez les calories des aliments signalés.
 6. Choisissez le **Moment** et, au besoin, le **Contexte** (`repas amis`…), puis
    **Créer**.
@@ -26,9 +26,37 @@ Le repas apparaît dans la liste, et les graphiques de calories et le budget de 
 semaine en tiennent compte. Les aliments avec une quantité en g, ml, cuillère, pièce ou portion
 enrichissent votre [table de référence](table-reference.md).
 
+## Photographier chaque plat
+
+Prenez une photo pour l'entrée, une pour le plat, une pour le dessert (6 au plus). Vous pouvez
+toutes les prendre puis toucher une fois **Estimer avec l'assistant**, ou estimer après chacune :
+les aliments d'une nouvelle photo **s'ajoutent** aux précédents, que vos corrections aient déjà
+été faites ou non. Une photo déjà estimée ne l'est pas une seconde fois.
+
+Pour ajouter le dessert à un repas déjà enregistré, touchez **Modifier** sur sa carte et procédez
+de même.
+
+Une photo ratée ? Supprimez-la : ses aliments sont retirés avec elle. Le nom de chaque aliment
+est suivi du numéro de sa photo.
+
+## Corriger en discutant avec l'assistant
+
+Sous les aliments, dans **Corriger avec l'assistant**, écrivez ce qui ne va pas, puis touchez
+**Envoyer à l'assistant** :
+
+- « ce n'est pas du poulet mais de la dinde » ;
+- « j'ai laissé la moitié du riz » ;
+- « il manque une cuillère à soupe d'huile » ;
+- « la part de tarte faisait 300 kcal ».
+
+L'assistant répond et Miam affiche chaque aliment ajouté, modifié ou retiré ; les totaux et le
+budget suivent. Une valeur que vous donnez prime sur les tables. Vous pouvez poursuivre
+l'échange, poser une simple question, ou corriger à la main. Rien n'est enregistré avant
+**Créer** ou **Enregistrer** ; la discussion, elle, disparaît quand vous quittez la page.
+
 ## Ce que l'assistant sait de vous
 
-L'assistant reçoit la photo, la description et les noms des aliments de votre
+L'assistant reçoit les photos, la description, les aliments déjà dans le repas et les noms des aliments de votre
 [table de référence](table-reference.md). Quand il en reconnaît un, Miam calcule les
 calories et les protéines avec vos valeurs : corriger la table améliore donc les estimations suivantes.
 Avec une description seule, nommez l'aliment comme dans la table (« riz basmati ») pour

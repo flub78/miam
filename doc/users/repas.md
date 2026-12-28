@@ -28,8 +28,13 @@ Facultatif. Dans **Aliments → Ajouter un aliment**, pour chaque aliment : son 
 quantité, l'unité (g, ml, cc, cs, pièce, portion), les calories et les protéines.
 
 - Un aliment de votre [table de référence](table-reference.md) est proposé pendant la
-  saisie : avec une quantité, ses calories et ses protéines sont calculées pour vous, et
-  recalculées si vous changez la quantité. Une valeur que vous tapez n'est jamais remplacée ;
+  saisie : avec une quantité, ses calories et ses protéines sont calculées pour vous ;
+- **changer la quantité** recalcule les calories et les protéines en proportion, même si vous les
+  aviez tapées, et même dans un repas déjà enregistré. Après un changement d'unité, indiquez la
+  nouvelle quantité : les valeurs affichées valent alors pour elle, puis suivent à nouveau ;
+- **revenir à la valeur par défaut** : videz le champ des calories ou des protéines. Miam y remet la
+  valeur de l'assistant ou de la table officielle si l'aliment vient d'en être tiré, sinon celle de
+  votre table. S'il n'en connaît aucune, le champ reste vide ;
 - **en cuillères** : `cc` pour une cuillère à café (5 ml), `cs` pour une cuillère à soupe (15 ml),
   rases. Miam prend la valeur par cuillère de votre table si elle y est (« 1 cs »), sinon la calcule
   d'après la valeur pour 100 g en comptant 1 g par ml. C'est trop pour une poudre légère (cacao,
@@ -46,7 +51,7 @@ quantité, l'unité (g, ml, cc, cs, pièce, portion), les calories et les proté
 - un aliment saisi avec une quantité précise enrichit votre table de référence (voir
   [Comment la table s'enrichit](table-reference.md#comment-la-table-senrichit)).
 
-Pour faire estimer le repas par l'assistant à partir d'une photo ou d'une description,
+Pour faire estimer le repas par l'assistant à partir de photos ou d'une description,
 voir [Repas par photo](repas-photo.md).
 
 ## Si les protéines d'un repas manquent
@@ -60,19 +65,26 @@ Pour une bonne estimation, écrivez les quantités et séparez les aliments par 
 « pain complet 60g, beurre 10g, œufs au plat (2) ». Sans quantités, ou si trop peu d'aliments sont
 reconnus, le repas reste sans protéines et son jour ne compte pas dans la moyenne : corrigez le repas.
 
-## Ajouter ou retirer une photo
+## Ajouter ou retirer des photos
 
-Dans **Description et photo**, déposez une photo (10 Mo au plus) ou, sur
-smartphone, touchez **Prendre une photo**. Elle n'est visible que de
-vous.
+Dans **Description et photos**, déposez jusqu'à 6 photos (5 Mo au plus chacune ; celles que vous choisissez ou prenez sont
+réduites automatiquement) ou, sur
+smartphone, touchez **Prendre une photo** autant de fois que nécessaire. Elles ne sont visibles
+que de vous.
 
-Pour la retirer sans supprimer le repas : **Retirer la photo** sur la carte du repas
-(icône d'image sur smartphone), ou supprimez-la dans le formulaire du repas.
+- **Retirer une photo et ses aliments** : supprimez-la dans le formulaire du repas. Les aliments
+  que l'assistant y avait reconnus (« Photo 2 » sous leur nom) partent avec elle ; les autres
+  restent. Le repas ne change que lorsque vous l'enregistrez.
+- **Retirer les photos en gardant les aliments** : **Retirer les photos** sur la carte du repas
+  (icône d'image sur smartphone).
+
+Les repas enregistrés avant l'arrivée des photos multiples ne savent pas de quelle photo viennent
+leurs aliments : supprimer leur photo ne retire aucun aliment.
 
 ## Corriger ou supprimer un repas
 
 Dans la liste, **Modifier** ou **Supprimer** sur la carte du repas (icônes sur
-smartphone). Supprimer un repas efface aussi sa photo.
+smartphone). Supprimer un repas efface aussi ses photos.
 
 ## Lire son budget
 

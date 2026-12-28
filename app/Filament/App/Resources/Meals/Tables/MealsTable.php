@@ -69,11 +69,14 @@ class MealsTable
                     ]),
                     Split::make([
                         TextColumn::make('description')->label('Description')->limit(120)->wrap(),
-                        ImageColumn::make('photo_path')
-                            ->label('Photo')
+                        ImageColumn::make('photo_paths')
+                            ->label('Photos')
                             ->disk(Meal::DISQUE_PHOTOS)
                             ->visibility('private')
                             ->square()
+                            ->stacked()
+                            ->limit(3)
+                            ->limitedRemainingText()
                             ->grow(false),
                     ]),
                     TextColumn::make('context_tag')->label('Contexte')->badge(),
@@ -91,19 +94,19 @@ class MealsTable
             ])
             ->recordActions([
                 EditAction::make()->button()->labeledFrom('md'),
-                Action::make('retirerPhoto')
-                    ->label('Retirer la photo')
+                Action::make('retirerPhotos')
+                    ->label(fn (Meal $repas): string => count($repas->photo_paths ?? []) > 1 ? 'Retirer les photos' : 'Retirer la photo')
                     ->icon(Heroicon::OutlinedPhoto)
                     ->color('gray')
                     ->button()
                     ->labeledFrom('md')
-                    ->visible(fn (Meal $repas): bool => $repas->photo_path !== null)
+                    ->visible(fn (Meal $repas): bool => $repas->photo_paths !== null)
                     ->authorize('update')
                     ->requiresConfirmation()
-                    ->modalDescription('La photo est effacée ; le repas et ses calories sont conservés.')
+                    ->modalDescription('Les photos du repas sont effacées ; le repas, ses aliments et ses calories sont conservés. Pour retirer une seule photo avec ses aliments, modifiez le repas.')
                     ->action(function (Meal $repas): void {
-                        $repas->retirerPhoto();
-                        Notification::make()->title('Photo retirée')->success()->send();
+                        $repas->retirerPhotos();
+                        Notification::make()->title('Photos retirées')->success()->send();
                     }),
                 DeleteAction::make()
                     ->button()

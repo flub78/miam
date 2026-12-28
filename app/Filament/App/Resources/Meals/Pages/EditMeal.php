@@ -2,6 +2,7 @@
 
 namespace App\Filament\App\Resources\Meals\Pages;
 
+use App\Filament\App\Resources\Meals\Concerns\DiscuteDuRepas;
 use App\Filament\App\Resources\Meals\MealResource;
 use App\Models\Meal;
 use App\Services\MealRecorder;
@@ -13,6 +14,8 @@ use Filament\Resources\Pages\EditRecord;
  */
 class EditMeal extends EditRecord
 {
+    use DiscuteDuRepas;
+
     protected static string $resource = MealResource::class;
 
     protected static ?string $title = 'Corriger le repas';

@@ -85,9 +85,12 @@ Décisions de modélisation :
   (`effective_from` + valeurs) ; l'objectif courant est la ligne la plus récente. Pas de
   mise à jour en place, pas de table d'historique séparée (FR-9).
 - **Repas et lignes de repas.** `Meal` porte l'estimation totale et les métadonnées
-  (moment, tag de contexte, note, photo) ; `MealItem` porte le détail aliment /
+  (moment, tag de contexte, note, photos) ; `MealItem` porte le détail aliment /
   quantité / kcal issu de l'assistant, corrigé par l'utilisateur avant enregistrement
-  (FR-15, FR-16). Un `MealItem` peut référencer un `ReferenceFood` (FR-25).
+  (FR-15, FR-16). Un `MealItem` peut référencer un `ReferenceFood` (FR-25). `Meal.photo_paths`
+  liste les photos (JSON), `estimated_photo_paths` celles que l'assistant a déjà analysées, et `MealItem.photo_path` garde celle où l'aliment a été reconnu, vide
+  pour un aliment saisi ou antérieur (FR-19). *Écarté* : une table `meal_photos` (une photo n'a
+  pas d'autre donnée que son chemin, que le champ de fichier de Filament gère directement).
 - **Table de référence par utilisateur** (`reference_foods`). Amorcée à la création du
   compte depuis `calories_reference.md`. Un aliment estimé avec une quantité précise et
   absent de la table y est ajouté à l'enregistrement du repas, sans confirmation
@@ -282,9 +285,10 @@ Miam apporte :
    `pdp`) : analyses fondées sur des données établies, aveu d'incertitude plutôt
    qu'extrapolation (FR-44).
 3. **Des cas d'usage typés** :
-   - *estimer un repas* (texte ou photo) → réponse **structurée**
+   - *estimer un repas* (texte ou photos) → réponse **structurée**
      `{ aliments: [{ libellé, quantité, unité, kcal_reference }] }` que Miam mappe en
      `MealItem` ; l'utilisateur corrige avant enregistrement (FR-15, FR-16) ;
+   - *discuter d'un repas* → réponse et liste de modifications `{ action, ligne, … }` (FR-74) ;
    - *proposer un menu de semaine* (FR-54) ;
    - *dialogue de coaching* texte + image (FR-46).
 
@@ -293,7 +297,8 @@ données brutes à dépouiller ; valeurs absentes et rubriques vides sont omises
 
 | Demande | Données transmises | Calculé par Miam |
 |---|---|---|
-| Estimation | description ou photo ; **noms** des aliments connus (texte : ceux qui partagent un mot avec la description ; photo : tous, bornés) | calories et protéines des lignes et total |
+| Estimation | description, photos pas encore analysées, noms des aliments déjà dans le repas ; **noms** des aliments connus (texte : ceux qui partagent un mot avec la description ; photo : tous, bornés) | calories et protéines des lignes et total |
+| Discussion sur un repas | lignes, description et photos du repas, derniers échanges, noms des aliments connus proches | application des modifications, calories, protéines et total |
 | Coaching | profil, objectifs, derniers repas et pesées, habitudes, suspensions récentes, 5 dernières entrées du journal, derniers échanges | tendance du poids (`WeightTrend`), dernière mensuration de chaque type et son écart sur 90 jours, budgets restants et totaux par jour (`DailyBalance`), impact des contextes (`ContextImpact`) |
 | Conseil sur les objectifs | profil, objectif en vigueur, poids, mensurations, calories, protéines, poids cible et rythme saisis | budget calculé (`CalorieBudget`), minimum conseillé, cohérence des valeurs reçues |
 | Menu | profil, objectif en vigueur, aliments fréquents, habitudes, saison, consignes | total de chaque jour comparé au budget (± 10 %) ou, si elles sont fixées, compris entre les calories visées (− 10 %) et le budget ; repas libre |
@@ -311,12 +316,31 @@ calories restent à saisir, avec un avertissement. Sans modèle branché (fourni
 l'estimation est refusée comme en mode dégradé plutôt que de proposer des aliments
 fictifs.
 
+**Estimations cumulées** (FR-16) : le formulaire retient les photos et la description déjà
+estimées et n'envoie que ce qui est nouveau, en un seul appel ; les lignes reçues s'ajoutent aux
+autres. Le modèle numérote la photo de chaque aliment, ce qui permet de retirer les aliments
+d'une photo supprimée. *Écartés* : un appel par photo (plus long, et un plat visible sur deux
+photos serait compté deux fois) ; réestimer toutes les photos à chaque ajout (perdrait les
+corrections de l'utilisateur).
+
+La **discussion sur un repas** (`CorrectionRepas`, FR-74) se tient dans le formulaire. Le modèle
+désigne des lignes par leur numéro, Miam applique : une ligne non citée ne peut pas changer, et
+la liste des changements affichée est calculée, pas rédigée par le modèle. Un même aliment garde
+ses valeurs de référence, sauf si le modèle signale que l'utilisateur les a données ou contestées.
+Les messages sont une propriété Livewire verrouillée, comme ceux du coaching.
+
+**Poids des photos** : le navigateur réduit les photos choisies ou prises (2 000 px) ; le champ
+applique la limite de la brique. Une photo trop lourde (antérieure, ou glissée) fait refuser
+l'estimation en la nommant ; la discussion s'en passe et le dit. *Écartés* : faire
+rendre au modèle le repas entier (il pourrait altérer ou oublier des lignes) ; passer par la page
+**Assistant** (elle ne connaît pas un repas en cours de saisie).
+
 Le **dialogue de coaching** (`Coaching`, page **Assistant**) envoie à chaque question
 la synthèse du suivi dans les consignes système et les derniers échanges dans le
 message (la brique n'envoie qu'un message par appel ; `miam.assistant.echanges` les
 borne). La conversation vit dans la page, sans table : ce sont des données de santé,
 et les décisions à garder vont au journal de suivi (FR-47). Sans modèle branché, les
-deux cas d'usage refusent la demande (`ModeleBranche`).
+cas d'usage refusent la demande (`ModeleBranche`).
 
 **Photos privées** (FR-5) : le navigateur peut substituer un chemin texte à l'état d'un
 champ de fichier. Les champs photo activent `preventFilePathTampering()` de Filament,
@@ -423,8 +447,8 @@ source de vérité, en PHP) ; une feuille par panel (deux thèmes à tenir ident
 
 - **Photos de repas** : stockées sur un **disque privé** (hors `public/`), jamais servies
   en direct — accès par URL signée à durée limitée. Pas de `spatie/medialibrary` (PRD
-  §5.2 exclut la médiathèque) : un chemin de fichier sur `Meal` suffit ; la suppression
-  de la photo n'efface pas le repas (FR-19).
+  §5.2 exclut la médiathèque) : des chemins de fichiers sur `Meal` suffisent ; la suppression
+  d'une photo n'efface pas le repas (FR-19).
 - **Effacement total** (PRD §9) : une action utilisateur supprime l'ensemble de ses
   données de suivi et ses photos. Les FK `created_by` / `updated_by` étant `nullOnDelete`,
   la suppression d'un compte par l'administrateur ne casse pas l'intégrité ; l'effacement

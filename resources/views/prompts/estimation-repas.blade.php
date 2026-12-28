@@ -1,8 +1,19 @@
 {{--
     Estimation d'un repas (FR-15, FR-16, FR-25). Variables : $description (?string),
-    $avecImage (bool), $alimentsConnus (list, AssistantContext::alimentsConnus()).
+    $numeros (list<int>, numéros des photos jointes), $dejaComptes (list<string>, aliments déjà dans le repas),
+    $alimentsConnus (list, AssistantContext::alimentsConnus()).
 --}}
-Identifie les aliments et les quantités du repas{{ $avecImage ? ' visible sur la photo jointe' : '' }}{{ filled($description) ? ($avecImage ? ', complété par la description ci-dessous' : ' décrit ci-dessous') : '' }}.
+Identifie les aliments et les quantités du repas{{ match (true) { count($numeros) > 1 => ' visibles sur les '.count($numeros).' photos jointes', count($numeros) === 1 => ' visible sur la photo jointe', default => '' } }}{{ filled($description) ? ($numeros !== [] ? ', complété par la description ci-dessous' : ' décrit ci-dessous') : '' }}.
+@if ($numeros !== [])
+
+@include('prompts.partials.numeros-photos')
+@endif
+@if (count($numeros) > 1)
+
+Chaque photo montre en principe une partie différente du repas (entrée, plat, dessert…) :
+donne les aliments de toutes les photos. Si un même plat apparaît sur deux photos, ne le
+compte qu'une fois.
+@endif
 
 Pour chaque aliment, donne :
 - son nom, court et en français (« riz basmati cuit », « poulet rôti ») ;
@@ -11,7 +22,9 @@ Pour chaque aliment, donne :
   « pièce » pour un aliment compté (œuf, fruit, biscuit), « portion » sinon ;
 - « kcal_reference » : ses kilocalories pour 100 g ou 100 ml si l'unité est « g » ou
   « ml », par cuillère, pièce ou portion sinon ;
-- « proteines_reference » : ses protéines en grammes, pour la même référence.
+- « proteines_reference » : ses protéines en grammes, pour la même référence ;
+- « photo » : le numéro de la photo où il est visible, ou null s'il
+  ne vient que de la description.
 L'application calcule les calories et les protéines du repas.
 @if ($alimentsConnus !== [])
 
@@ -23,14 +36,21 @@ repas y figure, reprends son nom exact, dans une unité admise pour lui, et lais
 Donne enfin, dans « remarque », en une phrase, ce qui rend
 l'estimation incertaine (quantité difficile à juger, sauce, cuisson…), ou laisse-la
 vide. Ne devine pas un aliment que tu ne vois pas ou qui n'est pas décrit.
+@if ($dejaComptes !== [])
+
+Le repas contient déjà les aliments suivants, relevés sur d'autres photos ou saisis par
+l'utilisateur. Ne donne que ce qu'il faut leur ajouter : ne redonne pas un aliment de la
+description qui y figure déjà, même sous un nom voisin. S'il n'y a rien à ajouter, rends
+une liste vide.
+@foreach ($dejaComptes as $aliment)
+- {!! $aliment !!}
+@endforeach
+@endif
 @if (filled($description))
 
 Description : {!! $description !!}
 @endif
 @if ($alimentsConnus !== [])
 
-Aliments connus (quantité en g, ml, cc ou cs, sauf unité indiquée après « | ») :
-@foreach ($alimentsConnus as $aliment)
-{!! $aliment['nom'] !!}{!! $aliment['portion'] === null ? '' : ' | '.($aliment['pour_100'] ? 'g, ml, cc, cs, ' : ($aliment['cuillere'] ? 'cc, cs, ' : '')).'pièce ou portion = '.$aliment['portion'] !!}
-@endforeach
+@include('prompts.partials.aliments-connus')
 @endif

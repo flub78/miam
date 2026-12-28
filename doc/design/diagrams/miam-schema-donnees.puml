@@ -74,7 +74,8 @@ class Meal {
   protein_g
   context_tag
   note
-  photo_path
+  photo_paths
+  estimated_photo_paths
 }
 
 class MealItem {
@@ -83,6 +84,7 @@ class MealItem {
   unit
   kcal
   protein_g
+  photo_path
 }
 
 class ReferenceFood {

@@ -2,6 +2,7 @@
 
 namespace App\Filament\App\Resources\Meals\Pages;
 
+use App\Filament\App\Resources\Meals\Concerns\DiscuteDuRepas;
 use App\Filament\App\Resources\Meals\MealResource;
 use App\Models\Meal;
 use App\Models\MenuItem;
@@ -15,6 +16,8 @@ use Filament\Resources\Pages\CreateRecord;
  */
 class CreateMeal extends CreateRecord
 {
+    use DiscuteDuRepas;
+
     protected static string $resource = MealResource::class;
 
     protected static bool $canCreateAnother = false;
