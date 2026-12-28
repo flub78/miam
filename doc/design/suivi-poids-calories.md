@@ -54,6 +54,9 @@ panel d'administration Filament, cf. `socle-auth-roles.md`).
 Laraskel\Users\Models\User`) pour y accrocher les relations du domaine (§3), le rôle
 `user` par défaut et l'accès au panel utilisateur (tout compte actif).
 
+**Pages d'administration de Miam** (test d'e-mail, FR-76) : ajoutées au panel de la brique par
+`AdministrationPlugin`, déclaré sous son tag de plugins.
+
 **Connexion.** Le panel utilisateur n'a pas de page de connexion Filament : un visiteur
 non authentifié est renvoyé vers l'écran Fortify de la brique, qui refuse un compte
 désactivé avec un message explicite. L'alternative, la page de connexion Filament du

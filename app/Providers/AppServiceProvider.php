@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Filament\Admin\AdministrationPlugin;
 use App\Models\User;
 use Database\Seeders\DonneesDemoSeeder;
 use Filament\Facades\Filament;
@@ -13,6 +14,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View;
 use Laraskel\Core\Demo\CatalogueDemo;
 use Laraskel\Core\Demo\EntreeDemo;
+use Laraskel\Users\Filament\AdminPanelProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -21,7 +23,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->tag([AdministrationPlugin::class], AdminPanelProvider::TAG_PLUGINS);
     }
 
     /**

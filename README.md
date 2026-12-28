@@ -20,8 +20,8 @@ Lance le serveur, la file d'attente, les logs et Vite (rechargement à chaud).
 L'application répond sur <http://localhost:8000> :
 
 - `/app` — l'application ;
-- `/admin` — le panel d'administration (comptes, journal des échanges avec l'assistant),
-  réservé aux administrateurs.
+- `/admin` — le panel d'administration (comptes, journal des échanges avec l'assistant,
+  test d'e-mail), réservé aux administrateurs.
 
 ### Prérequis
 

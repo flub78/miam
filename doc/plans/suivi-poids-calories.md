@@ -618,6 +618,12 @@ CU-6 (croisement bilan / contexte).
       le champ (FR-75) ; tests.
 - [ ] Rendu vérifié dans un navigateur et sur smartphone.
 
+### Hors lot — Test d'e-mail
+
+- [x] Page **Test d'e-mail** du panel d'administration (FR-76), ajoutée par
+      `AdministrationPlugin` ; tests ; `doc/users/comptes.md`.
+- [ ] Rendu vérifié dans un navigateur, envoi réel vérifié en production.
+
 ### Plus tard — Sauvegarde hors du serveur (idée, non planifiée)
 
 Hors périmètre du [PRD](../prds/suivi-poids-calories.md). L'export individuel suffit pour un
