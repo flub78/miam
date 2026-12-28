@@ -10,6 +10,7 @@ use App\Models\Meal;
 use App\Models\ReferenceFood;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
+use Filament\Notifications\Notification;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
@@ -142,6 +143,59 @@ class CorrectionRepasTest extends TestCase
         $this->assertSame(['b'], array_keys($correction->lignes));
         $this->assertSame(130, $correction->lignes['b']['kcal']);
         $this->assertCount(2, array_keys($correction->changements, 'Non appliqué : l\'assistant a désigné un aliment absent du repas.', true));
+    }
+
+    public function test_une_valeur_donnee_sans_quantite_vaut_pour_l_aliment_entier(): void
+    {
+        $lignes = ['a' => ['label' => 'Tarte maison', 'quantity' => null, 'unit' => 'g', 'kcal' => 500, 'protein_g' => null]];
+
+        $correction = CorrectionRepas::appliquer($lignes, ['reponse' => 'ok', 'modifications' => [
+            $this->modification('modifier', ['ligne' => 1, 'kcal_reference' => 300, 'proteines_reference' => 6, 'valeur_de_l_utilisateur' => true]),
+            $this->modification('ajouter', ['libelle' => 'Glace maison', 'unite' => 'g', 'kcal_reference' => 150, 'valeur_de_l_utilisateur' => true]),
+            $this->modification('modifier', ['ligne' => 1, 'kcal_reference' => 900]),
+        ]], 'mention');
+
+        $this->assertSame([300, 150], array_column($correction->lignes, 'kcal'));
+        $this->assertSame(6.0, $correction->lignes['a']['protein_g']);
+        // ce n'est pas une valeur pour 100 g : une quantité saisie ensuite ne doit pas la multiplier
+        $this->assertSame([null, null], array_column($correction->lignes, 'kcal_reference'));
+        $this->assertSame('Sans effet : Tarte maison, 300 kcal, 6 g de protéines.', $correction->changements[2]);
+    }
+
+    public function test_une_valeur_donnee_dans_la_discussion_se_garde_au_renommage_et_se_vide_vers_la_table(): void
+    {
+        ReferenceFood::factory()->for($this->utilisateur)->create(['label' => 'Zorglub', 'kcal_per_100' => 200, 'protein_per_100' => 10]);
+        $this->simuler([
+            $this->modification('modifier', ['ligne' => 1, 'kcal_reference' => 150, 'valeur_de_l_utilisateur' => true]),
+            $this->modification('ajouter', ['libelle' => 'Zorglub', 'quantite' => 100, 'unite' => 'g', 'kcal_reference' => 90, 'valeur_de_l_utilisateur' => true]),
+        ]);
+        $page = Livewire::test(CreateMeal::class)
+            ->set('data.items', ['a' => ['label' => 'Zorglub', 'quantity' => null, 'unit' => 'g', 'kcal' => null, 'protein_g' => null]])
+            ->set('data.items.a.quantity', 100)
+            ->assertSet('data.items.a.kcal', 200);
+        $this->envoyer($page, '150 kcal, et un second à 90 kcal')->assertSet('data.estimated_kcal', 240);
+        $ajoute = array_key_last($page->get('data.items'));
+
+        $page->set('data.items.a.label', 'Zorglub bis')->assertSet('data.items.a.kcal', 150)
+            ->set("data.items.{$ajoute}.kcal", null)->assertSet("data.items.{$ajoute}.kcal", 200);
+    }
+
+    public function test_une_photo_trop_lourde_n_empeche_pas_la_discussion(): void
+    {
+        $repas = $this->repas();
+        $lourde = Meal::dossierPhotos($this->utilisateur->id).'/lourde.jpg';
+        Storage::disk(Meal::DISQUE_PHOTOS)->put($lourde, UploadedFile::fake()->image('lourde.jpg')->getContent().str_repeat('x', 6 * 1024 * 1024));
+        $repas->update(['photo_paths' => [$lourde, ...$repas->photo_paths]]);
+        $modele = $this->simuler([$this->modification('ajouter', ['libelle' => 'Sauce maison', 'quantite' => 1, 'unite' => 'cs', 'kcal_reference' => 45, 'photo' => 2])]);
+        $page = Livewire::test(EditMeal::class, ['record' => $repas->id]);
+
+        $this->envoyer($page, 'et la sauce ?')
+            ->assertNotified(Notification::make()->warning()->persistent()->title('Photos non transmises à l\'assistant')->body('Photo 1. Trop lourdes : il a répondu sans les voir.'))
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $modele->assertRequest(fn (array $requetes) => $this->assertStringContainsString('dans l\'ordre : photo 2.', $requetes[0]->prompt()));
+        $this->assertSame($repas->refresh()->photo_paths[1], $repas->items()->where('label', 'Sauce maison')->value('photo_path'));
     }
 
     public function test_une_reponse_vide_est_refusee(): void

@@ -67,7 +67,8 @@ reconnus, le repas reste sans protéines et son jour ne compte pas dans la moyen
 
 ## Ajouter ou retirer des photos
 
-Dans **Description et photos**, déposez jusqu'à 6 photos (10 Mo au plus chacune) ou, sur
+Dans **Description et photos**, déposez jusqu'à 6 photos (5 Mo au plus chacune ; celles que vous choisissez ou prenez sont
+réduites automatiquement) ou, sur
 smartphone, touchez **Prendre une photo** autant de fois que nécessaire. Elles ne sont visibles
 que de vous.
 

@@ -88,7 +88,7 @@ Décisions de modélisation :
   (moment, tag de contexte, note, photos) ; `MealItem` porte le détail aliment /
   quantité / kcal issu de l'assistant, corrigé par l'utilisateur avant enregistrement
   (FR-15, FR-16). Un `MealItem` peut référencer un `ReferenceFood` (FR-25). `Meal.photo_paths`
-  liste les photos (JSON) et `MealItem.photo_path` garde celle où l'aliment a été reconnu, vide
+  liste les photos (JSON), `estimated_photo_paths` celles que l'assistant a déjà analysées, et `MealItem.photo_path` garde celle où l'aliment a été reconnu, vide
   pour un aliment saisi ou antérieur (FR-19). *Écarté* : une table `meal_photos` (une photo n'a
   pas d'autre donnée que son chemin, que le champ de fichier de Filament gère directement).
 - **Table de référence par utilisateur** (`reference_foods`). Amorcée à la création du
@@ -327,7 +327,11 @@ La **discussion sur un repas** (`CorrectionRepas`, FR-74) se tient dans le formu
 désigne des lignes par leur numéro, Miam applique : une ligne non citée ne peut pas changer, et
 la liste des changements affichée est calculée, pas rédigée par le modèle. Un même aliment garde
 ses valeurs de référence, sauf si le modèle signale que l'utilisateur les a données ou contestées.
-Les messages sont une propriété Livewire verrouillée, comme ceux du coaching. *Écartés* : faire
+Les messages sont une propriété Livewire verrouillée, comme ceux du coaching.
+
+**Poids des photos** : le navigateur réduit les photos choisies ou prises (2 000 px) ; le champ
+applique la limite de la brique. Une photo trop lourde (antérieure, ou glissée) fait refuser
+l'estimation en la nommant ; la discussion s'en passe et le dit. *Écartés* : faire
 rendre au modèle le repas entier (il pourrait altérer ou oublier des lignes) ; passer par la page
 **Assistant** (elle ne connaît pas un repas en cours de saisie).
 

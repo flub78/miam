@@ -1,6 +1,6 @@
 {{--
     Discussion sur un repas (FR-74). Variables : $lignes (list<string>, aliments du
-    repas), $description (?string), $nombrePhotos (int), $historique (list de {role,
+    repas), $description (?string), $numeros (list<int>, numéros des photos jointes), $historique (list de {role,
     texte}), $message (string), $alimentsConnus (list, AssistantContext::alimentsConnus()).
 --}}
 L'utilisateur relit l'estimation d'un repas et en discute avec toi. Réponds-lui, et
@@ -16,9 +16,10 @@ Aliments du repas :
 
 Description du repas : {!! $description !!}
 @endif
-@if ($nombrePhotos > 0)
+@if ($numeros !== [])
 
-{{ $nombrePhotos > 1 ? "Les {$nombrePhotos} photos du repas sont jointes" : 'La photo du repas est jointe' }} : regarde-{{ $nombrePhotos > 1 ? 'les' : 'la' }} avant de répondre.
+Des photos du repas sont jointes : regarde-les avant de répondre.
+@include('prompts.partials.numeros-photos')
 @endif
 
 Règles :
@@ -33,6 +34,8 @@ Règles :
   « kcal_reference » et « proteines_reference » ;
 - si l'utilisateur donne ou conteste une valeur, calcule la référence correspondante
   (« 300 kcal en tout » pour 150 g : 200) et mets « valeur_de_l_utilisateur » à vrai ;
+- pour un aliment « sans quantité », si l'utilisateur donne ses calories ou ses protéines sans
+  préciser de quantité, laisse « quantite » à null et donne en référence la valeur de l'aliment entier ;
 - l'application recalcule les calories et les totaux et les affiche : ne les annonce pas
   dans « reponse ». Si la demande est ambiguë, pose une question plutôt que de deviner ;
 - si tu n'es pas d'accord avec l'utilisateur, dis-le en une phrase, mais applique sa

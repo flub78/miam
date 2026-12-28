@@ -9,8 +9,10 @@ use App\Models\Goal;
 use App\Models\Meal;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
+use Filament\Notifications\Notification;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Laraskel\Llm\Models\EchangeLlm;
 use Livewire\Features\SupportTesting\Testable;
@@ -19,6 +21,7 @@ use Prism\Prism\Facades\Prism;
 use Prism\Prism\Testing\PrismFake;
 use Prism\Prism\Testing\StructuredResponseFake;
 use Prism\Prism\ValueObjects\Usage;
+use RuntimeException;
 use Tests\TestCase;
 
 /**
@@ -89,7 +92,7 @@ class PhotosParPlatTest extends TestCase
             Storage::disk(Meal::DISQUE_PHOTOS)->put("{$dossier}/{$nom}.jpg", $this->photo($nom)->getContent());
         }
 
-        $repas = Meal::factory()->for($this->utilisateur)->create(['estimated_kcal' => 700, 'photo_paths' => ["{$dossier}/entree.jpg", "{$dossier}/plat.jpg"]]);
+        $repas = Meal::factory()->for($this->utilisateur)->create(['estimated_kcal' => 700, 'photo_paths' => $photos = ["{$dossier}/entree.jpg", "{$dossier}/plat.jpg"], 'estimated_photo_paths' => $photos]);
         $repas->items()->create(['label' => 'Salade maison', 'quantity' => 1, 'unit' => 'portion', 'kcal' => 100, 'photo_path' => "{$dossier}/entree.jpg"]);
         $repas->items()->create(['label' => 'Lasagnes maison', 'quantity' => 1, 'unit' => 'portion', 'kcal' => 500, 'photo_path' => "{$dossier}/plat.jpg"]);
         $repas->items()->create(['label' => 'Pain maison', 'quantity' => 1, 'unit' => 'portion', 'kcal' => 100]);
@@ -99,7 +102,7 @@ class PhotosParPlatTest extends TestCase
 
     public function test_les_aliments_de_chaque_nouvelle_photo_s_ajoutent_au_repas(): void
     {
-        $modele = $this->simuler([['Salade maison', 100, 1]], [['Lasagnes maison', 500, 1], ['Tarte maison', 300, 2]]);
+        $modele = $this->simuler([['Salade maison', 100, 1]], [['Lasagnes maison', 500, 2], ['Tarte maison', 300, 3]]);
 
         $formulaire = Livewire::test(CreateMeal::class)->set('data.photo_paths.entree', $this->photo('entree'));
         $this->estimer($formulaire)->assertNotified('Estimation : 100 kcal');
@@ -116,12 +119,16 @@ class PhotosParPlatTest extends TestCase
             ->call('create')
             ->assertHasNoFormErrors();
 
-        // la première photo n'est pas analysée deux fois
+        // la première photo n'est pas analysée deux fois, et les suivantes gardent le numéro affiché
         $this->assertSame([1, 2], EchangeLlm::query()->orderBy('id')->pluck('nb_images')->all());
-        $modele->assertRequest(fn (array $requetes) => $this->assertStringContainsString('- Salade maison', $requetes[1]->prompt()));
+        $modele->assertRequest(function (array $requetes): void {
+            $this->assertStringContainsString('- Salade maison', $requetes[1]->prompt());
+            $this->assertStringContainsString('dans l\'ordre : photo 2, photo 3.', $requetes[1]->prompt());
+        });
 
         $repas = Meal::query()->sole();
         $this->assertCount(3, $repas->photo_paths);
+        $this->assertSame($repas->photo_paths, $repas->estimated_photo_paths);
         $this->assertSame(
             array_combine(['Salade maison', 'Lasagnes maison', 'Tarte maison'], $repas->photo_paths),
             $repas->items()->orderBy('id')->pluck('photo_path', 'label')->all(),
@@ -172,6 +179,7 @@ class PhotosParPlatTest extends TestCase
         $formulaire->call('save')->assertHasNoFormErrors();
 
         $this->assertSame([$entree], $repas->refresh()->photo_paths);
+        $this->assertSame([$entree], $repas->estimated_photo_paths);
         $this->assertSame(200, $repas->estimated_kcal);
         $this->assertSame(['Salade maison' => $entree, 'Pain maison' => null], $repas->items()->orderBy('id')->pluck('photo_path', 'label')->all());
         Storage::disk(Meal::DISQUE_PHOTOS)->assertMissing($plat);
@@ -213,6 +221,72 @@ class PhotosParPlatTest extends TestCase
         $this->assertCount(3, $this->libelles($formulaire));
     }
 
+    public function test_une_photo_estimee_dont_aucun_aliment_ne_garde_l_origine_n_est_pas_reanalysee(): void
+    {
+        // repas antérieur : l'origine de ses aliments n'est connue que pour le plat ajouté depuis
+        $repas = $this->repasEnregistre();
+        $repas->items()->where('label', 'Salade maison')->update(['photo_path' => null]);
+
+        $formulaire = Livewire::test(EditMeal::class, ['record' => $repas->id]);
+        $this->estimer($formulaire)->assertNotified('Rien de nouveau à estimer');
+
+        $this->assertSame(0, EchangeLlm::query()->count());
+    }
+
+    public function test_une_photo_enregistree_sans_estimation_peut_etre_estimee_plus_tard(): void
+    {
+        $repas = $this->repasEnregistre();
+        $repas->update(['estimated_photo_paths' => [$repas->photo_paths[0]]]);
+        $this->simuler([['Lasagnes maison', 500, 2]]);
+
+        $this->estimer(Livewire::test(EditMeal::class, ['record' => $repas->id]))->assertNotified('Estimation : + 500 kcal');
+
+        $this->assertSame(1, EchangeLlm::query()->sole()->nb_images);
+    }
+
+    public function test_une_photo_trop_lourde_est_nommee_et_l_estimation_refusee(): void
+    {
+        $repas = $this->repasEnregistre();
+        Storage::disk(Meal::DISQUE_PHOTOS)->append($repas->photo_paths[1], str_repeat('x', 6 * 1024 * 1024));
+        $repas->update(['estimated_photo_paths' => null]);
+
+        $formulaire = Livewire::test(EditMeal::class, ['record' => $repas->id]);
+        $this->estimer($formulaire)->assertNotified(Notification::make()->danger()->persistent()->title('Estimation impossible')->body(
+            "Photo 2 trop lourde (6,0 Mo) : l'assistant accepte 5,0 Mo par photo et 22,0 Mo par envoi. Supprimez-la, puis joignez-la à nouveau plus légère.\nVous pouvez saisir les aliments ou le total vous-même et enregistrer le repas.",
+        ));
+        $this->assertSame(0, EchangeLlm::query()->count());
+
+        // elle reste dans le repas, qui s'enregistre
+        $formulaire->call('save')->assertHasNoFormErrors();
+        $this->assertCount(2, $repas->refresh()->photo_paths);
+    }
+
+    public function test_une_nouvelle_photo_plus_lourde_que_la_limite_de_l_assistant_est_refusee(): void
+    {
+        Livewire::test(CreateMeal::class)
+            ->fillForm(['estimated_kcal' => 500, 'photo_paths' => [UploadedFile::fake()->image('plat.jpg')->size(5121)]])
+            ->call('create')
+            ->assertHasFormErrors(['photo_paths']);
+    }
+
+    public function test_les_fichiers_survivent_a_une_transaction_annulee(): void
+    {
+        $repas = $this->repasEnregistre();
+        [$entree, $plat] = $repas->photo_paths;
+
+        try {
+            DB::transaction(function () use ($repas): void {
+                $repas->retirerPhotos();
+
+                throw new RuntimeException('échec simulé');
+            });
+        } catch (RuntimeException) {
+        }
+
+        Storage::disk(Meal::DISQUE_PHOTOS)->assertExists([$entree, $plat]);
+        $this->assertSame([$entree, $plat], $repas->refresh()->photo_paths);
+    }
+
     public function test_une_description_completee_ajoute_ses_aliments_et_peut_ne_rien_apporter(): void
     {
         $this->simuler([['Riz maison', 200, null]], [['Yaourt maison', 80, null]], []);
@@ -228,7 +302,7 @@ class PhotosParPlatTest extends TestCase
     public function test_un_numero_de_photo_impossible_n_est_pas_retenu(): void
     {
         $aliment = ['libelle' => 'Riz maison', 'quantite' => 1, 'unite' => 'portion', 'kcal_reference' => 200, 'proteines_reference' => 4];
-        $estimation = EstimationRepas::depuisDonnees(['aliments' => [[...$aliment, 'photo' => 0], [...$aliment, 'photo' => 3], [...$aliment, 'photo' => 2]]], 'mention', nombrePhotos: 2);
+        $estimation = EstimationRepas::depuisDonnees(['aliments' => [[...$aliment, 'photo' => 0], [...$aliment, 'photo' => 3], [...$aliment, 'photo' => 2]]], 'mention', rangs: [0, 1]);
 
         $this->assertSame([null, null, 1], array_column($estimation->lignes, 'photo'));
     }

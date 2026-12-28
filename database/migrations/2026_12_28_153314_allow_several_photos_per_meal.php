@@ -8,14 +8,16 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Plusieurs photos par repas (FR-16), et la photo dont vient chaque aliment
-     * (FR-19). L'origine des aliments déjà enregistrés est inconnue : elle reste
+     * Plusieurs photos par repas (FR-16), celles que l'assistant a déjà estimées
+     * et la photo dont vient chaque aliment (FR-19). La photo d'un repas existant
+     * qui a des aliments est réputée estimée. L'origine des aliments déjà enregistrés est inconnue : elle reste
      * vide, retirer leur photo ne les retirera pas.
      */
     public function up(): void
     {
         Schema::table('meals', function (Blueprint $table) {
             $table->json('photo_paths')->nullable();
+            $table->json('estimated_photo_paths')->nullable();
         });
 
         Schema::table('meal_items', function (Blueprint $table) {
@@ -23,7 +25,10 @@ return new class extends Migration
         });
 
         foreach (DB::table('meals')->whereNotNull('photo_path')->pluck('photo_path', 'id') as $id => $photo) {
-            DB::table('meals')->where('id', $id)->update(['photo_paths' => json_encode([$photo])]);
+            DB::table('meals')->where('id', $id)->update([
+                'photo_paths' => json_encode([$photo]),
+                'estimated_photo_paths' => DB::table('meal_items')->where('meal_id', $id)->exists() ? json_encode([$photo]) : null,
+            ]);
         }
 
         Schema::table('meals', function (Blueprint $table) {
@@ -49,7 +54,7 @@ return new class extends Migration
         });
 
         Schema::table('meals', function (Blueprint $table) {
-            $table->dropColumn('photo_paths');
+            $table->dropColumn(['photo_paths', 'estimated_photo_paths']);
         });
     }
 };

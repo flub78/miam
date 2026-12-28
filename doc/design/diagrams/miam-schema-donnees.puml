@@ -75,6 +75,7 @@ class Meal {
   context_tag
   note
   photo_paths
+  estimated_photo_paths
 }
 
 class MealItem {

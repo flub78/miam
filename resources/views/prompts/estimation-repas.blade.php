@@ -1,10 +1,14 @@
 {{--
     Estimation d'un repas (FR-15, FR-16, FR-25). Variables : $description (?string),
-    $nombrePhotos (int), $dejaComptes (list<string>, aliments déjà dans le repas),
+    $numeros (list<int>, numéros des photos jointes), $dejaComptes (list<string>, aliments déjà dans le repas),
     $alimentsConnus (list, AssistantContext::alimentsConnus()).
 --}}
-Identifie les aliments et les quantités du repas{{ match (true) { $nombrePhotos > 1 => " visibles sur les {$nombrePhotos} photos jointes", $nombrePhotos === 1 => ' visible sur la photo jointe', default => '' } }}{{ filled($description) ? ($nombrePhotos > 0 ? ', complété par la description ci-dessous' : ' décrit ci-dessous') : '' }}.
-@if ($nombrePhotos > 1)
+Identifie les aliments et les quantités du repas{{ match (true) { count($numeros) > 1 => ' visibles sur les '.count($numeros).' photos jointes', count($numeros) === 1 => ' visible sur la photo jointe', default => '' } }}{{ filled($description) ? ($numeros !== [] ? ', complété par la description ci-dessous' : ' décrit ci-dessous') : '' }}.
+@if ($numeros !== [])
+
+@include('prompts.partials.numeros-photos')
+@endif
+@if (count($numeros) > 1)
 
 Chaque photo montre en principe une partie différente du repas (entrée, plat, dessert…) :
 donne les aliments de toutes les photos. Si un même plat apparaît sur deux photos, ne le
@@ -19,7 +23,7 @@ Pour chaque aliment, donne :
 - « kcal_reference » : ses kilocalories pour 100 g ou 100 ml si l'unité est « g » ou
   « ml », par cuillère, pièce ou portion sinon ;
 - « proteines_reference » : ses protéines en grammes, pour la même référence ;
-- « photo » : le numéro de la photo où il est visible (1 pour la première), ou null s'il
+- « photo » : le numéro de la photo où il est visible, ou null s'il
   ne vient que de la description.
 L'application calcule les calories et les protéines du repas.
 @if ($alimentsConnus !== [])

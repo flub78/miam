@@ -34,6 +34,7 @@ use Laraskel\Users\Models\Concerns\TracksAuthor;
  * @property ?string $context_tag
  * @property ?string $note
  * @property ?list<string> $photo_paths `null` sans photo
+ * @property ?list<string> $estimated_photo_paths photos déjà analysées par l'assistant
  */
 class Meal extends Model
 {
@@ -70,7 +71,7 @@ class Meal extends Model
         return 'repas/'.$idUtilisateur;
     }
 
-    protected $fillable = ['eaten_at', 'moment', 'description', 'estimated_kcal', 'protein_g', 'context_tag', 'note', 'photo_paths'];
+    protected $fillable = ['eaten_at', 'moment', 'description', 'estimated_kcal', 'protein_g', 'context_tag', 'note', 'photo_paths', 'estimated_photo_paths'];
 
     protected static function booted(): void
     {
@@ -87,17 +88,29 @@ class Meal extends Model
             }
 
             $repas->photo_paths = $repas->photo_paths === [] ? null : $repas->photo_paths;
+            $repas->estimated_photo_paths = array_values(array_intersect($repas->photo_paths ?? [], $repas->estimated_photo_paths ?? [])) ?: null;
         });
 
         static::updated(function (Meal $repas): void {
             if ($repas->wasChanged('photo_paths')) {
-                Storage::disk(self::DISQUE_PHOTOS)->delete(array_values(array_diff($repas->getOriginal('photo_paths') ?? [], $repas->photo_paths ?? [])));
+                self::effacerPhotos(array_diff($repas->getOriginal('photo_paths') ?? [], $repas->photo_paths ?? []));
             }
         });
 
         static::deleted(function (Meal $repas): void {
-            Storage::disk(self::DISQUE_PHOTOS)->delete($repas->photo_paths ?? []);
+            self::effacerPhotos($repas->photo_paths ?? []);
         });
+    }
+
+    /**
+     * Efface des photos une fois la transaction en cours validée : annulée, elle
+     * laisserait un repas désignant des fichiers disparus.
+     *
+     * @param  array<string>  $photos
+     */
+    private static function effacerPhotos(array $photos): void
+    {
+        DB::afterCommit(fn () => Storage::disk(self::DISQUE_PHOTOS)->delete(array_values($photos)));
     }
 
     /**
@@ -110,6 +123,7 @@ class Meal extends Model
             'estimated_kcal' => 'integer',
             'protein_g' => 'decimal:1',
             'photo_paths' => 'array',
+            'estimated_photo_paths' => 'array',
         ];
     }
 

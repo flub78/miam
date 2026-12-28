@@ -9,7 +9,7 @@ namespace App\Assistant;
 final readonly class Estimation
 {
     /**
-     * @param  list<array{label: string, quantity: ?float, unit: string, kcal: ?int, kcal_reference: ?float, protein_g: ?float, protein_reference: ?float, photo: ?int}>  $lignes  lignes du formulaire de repas ; `kcal` est `null` quand ni la table de référence ni l'assistant ne permettent de les calculer ; `kcal_reference` : valeur pour 100 g / 100 ml, ou par pièce ou portion ; de même pour les protéines, en grammes ; `photo` : rang (à partir de 0) de la photo transmise où l'aliment a été vu, `null` s'il vient de la description
+     * @param  list<array{label: string, quantity: ?float, unit: string, kcal: ?int, kcal_reference: ?float, protein_g: ?float, protein_reference: ?float, photo: ?int}>  $lignes  lignes du formulaire de repas ; `kcal` est `null` quand ni la table de référence ni l'assistant ne permettent de les calculer ; `kcal_reference` : valeur pour 100 g / 100 ml, ou par pièce ou portion ; de même pour les protéines, en grammes ; `photo` : rang de la photo dans le repas (à partir de 0) où l'aliment a été vu, `null` s'il vient de la description
      * @param  ?string  $remarque  ce qui rend l'estimation incertaine, selon l'assistant
      * @param  string  $mention  mention de transparence de la brique LLM (réponse générée ou simulée)
      * @param  list<array{libelle: string, nom: string, proteines_seules: bool}>  $officiels  aliments du repas dont les valeurs, ou les seules protéines, viennent de la table Ciqual, avec leur nom dans cette table

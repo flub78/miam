@@ -245,6 +245,22 @@ class RepasTest extends TestCase
         $this->assertLigne($formulaire, ['kcal' => 600, 'protein_g' => 20]);
     }
 
+    public function test_une_valeur_saisie_apres_un_changement_d_unite_suit_la_quantite(): void
+    {
+        Repeater::fake();
+        $formulaire = Livewire::test(CreateMeal::class)
+            ->set('data.items', [['label' => 'Zorglub', 'quantity' => null, 'unit' => 'g', 'kcal' => null, 'protein_g' => 10]])
+            ->set('data.items.0.quantity', 2)
+            ->set('data.items.0.unit', 'pièce')
+            ->set('data.items.0.kcal', 160)
+            ->set('data.items.0.quantity', 3);
+        // les protéines, non ressaisies, valent encore pour la nouvelle quantité
+        $this->assertLigne($formulaire, ['kcal' => 240, 'protein_g' => 10]);
+
+        $formulaire->set('data.items.0.quantity', 6);
+        $this->assertLigne($formulaire, ['kcal' => 480, 'protein_g' => 20]);
+    }
+
     public function test_corriger_la_quantite_d_un_repas_enregistre_recalcule_calories_et_proteines(): void
     {
         $repas = Meal::factory()->for($this->utilisateur)->create(['estimated_kcal' => 313]);

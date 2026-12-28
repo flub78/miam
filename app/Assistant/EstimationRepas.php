@@ -48,7 +48,7 @@ final class EstimationRepas
      * Sans modèle branché (fournisseur « simulation »), l'estimation est refusée
      * plutôt que de proposer des aliments fictifs.
      *
-     * @param  list<string>  $photos  chemins absolus des photos à analyser
+     * @param  array<int, string>  $photos  chemins absolus des photos à analyser, sous leur rang dans le repas (à partir de 0)
      * @param  list<string>  $dejaComptes  aliments déjà dans le repas, que l'assistant ne doit pas redonner ; il peut alors n'avoir rien à ajouter
      *
      * @throws EchecLlm assistant indisponible ou réponse inexploitable (message prêt à afficher)
@@ -68,7 +68,7 @@ final class EstimationRepas
             ->systeme('dieteticien')
             ->gabarit('estimation-repas', [
                 'description' => $description,
-                'nombrePhotos' => count($photos),
+                'numeros' => array_map(fn (int $rang): int => $rang + 1, array_keys($photos)),
                 'dejaComptes' => $dejaComptes,
                 // une photo peut montrer n'importe quel aliment connu ; un texte permet de les présélectionner
                 'alimentsConnus' => AssistantContext::depuisConfiguration()->alimentsConnus($utilisateur, $photos === [] ? $description : null),
@@ -82,7 +82,7 @@ final class EstimationRepas
 
         $reponse = $requete->executer();
 
-        return self::depuisDonnees($reponse->donnees ?? [], $reponse->mentionTransparence(), count($photos), $description !== null, $dejaComptes !== []);
+        return self::depuisDonnees($reponse->donnees ?? [], $reponse->mentionTransparence(), array_keys($photos), $description !== null, $dejaComptes !== []);
     }
 
     /**
@@ -103,7 +103,7 @@ final class EstimationRepas
                         new EnumSchema('unite', 'Unité de la quantité', array_keys(MealItem::UNITES)),
                         new NumberSchema('kcal_reference', 'Aliment absent de la liste des aliments connus : kilocalories pour 100 g ou 100 ml, ou par cuillère, pièce ou portion, selon l\'unité ; null pour un aliment connu', nullable: true),
                         new NumberSchema('proteines_reference', 'Protéines en grammes, pour 100 g ou 100 ml, ou par cuillère, pièce ou portion, selon l\'unité ; toujours renseignées'),
-                        new NumberSchema('photo', 'Numéro de la photo où l\'aliment est visible, dans l\'ordre des photos jointes (1 pour la première) ; null s\'il ne vient que de la description', nullable: true),
+                        new NumberSchema('photo', 'Numéro de la photo où l\'aliment est visible, tel que donné dans la demande ; null s\'il ne vient que de la description', nullable: true),
                     ],
                     requiredFields: ['libelle', 'quantite', 'unite', 'kcal_reference', 'proteines_reference', 'photo'],
                 )),
@@ -118,12 +118,13 @@ final class EstimationRepas
      * une ligne sans libellé est ignorée. Le total est la somme des lignes.
      *
      * @param  array<string, mixed>  $donnees
+     * @param  list<int>  $rangs  rangs dans le repas des photos transmises
      * @param  bool  $avecDescription  une description accompagnait les photos : un aliment sans numéro de photo en vient
      * @param  bool  $videAdmis  ne rien reconnaître est une réponse valable (repas déjà en partie détaillé)
      *
      * @throws EchecLlm réponse sans aliment exploitable
      */
-    public static function depuisDonnees(array $donnees, string $mention, int $nombrePhotos = 0, bool $avecDescription = true, bool $videAdmis = false): Estimation
+    public static function depuisDonnees(array $donnees, string $mention, array $rangs = [], bool $avecDescription = true, bool $videAdmis = false): Estimation
     {
         $lignes = [];
         $officiels = [];
@@ -137,9 +138,9 @@ final class EstimationRepas
 
             $photo = is_numeric($aliment['photo'] ?? null) ? (int) $aliment['photo'] - 1 : null;
             $lignes[] = [...$traduit['ligne'], 'photo' => match (true) {
-                $photo !== null && $photo >= 0 && $photo < $nombrePhotos => $photo,
-                // une seule photo et rien d'autre : l'aliment ne peut venir que d'elle
-                $nombrePhotos === 1 && ! $avecDescription => 0,
+                in_array($photo, $rangs, true) => $photo,
+                // une seule photo : un aliment qui n'est pas de la description ne peut venir que d'elle
+                count($rangs) === 1 && ($photo !== null || ! $avecDescription) => $rangs[0],
                 default => null,
             }];
 

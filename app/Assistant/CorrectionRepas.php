@@ -39,7 +39,7 @@ final class CorrectionRepas
 
     /**
      * @param  array<string, array<string, mixed>>  $lignes  lignes du formulaire de repas, par clé
-     * @param  list<string>  $photos  chemins absolus des photos du repas
+     * @param  array<int, string>  $photos  chemins absolus des photos du repas, sous leur rang (à partir de 0)
      * @param  list<array{role: string, texte: string}>  $historique  messages précédents, du plus ancien au plus récent
      *
      * @throws EchecLlm assistant indisponible ou réponse inexploitable (message prêt à afficher)
@@ -63,7 +63,7 @@ final class CorrectionRepas
             ->gabarit('correction-repas', [
                 'lignes' => array_map(self::decrirePourLeModele(...), array_values($lignes)),
                 'description' => filled($description) ? trim((string) $description) : null,
-                'nombrePhotos' => count($photos),
+                'numeros' => array_map(fn (int $rang): int => $rang + 1, array_keys($photos)),
                 'historique' => Coaching::historiqueBorne($historique),
                 'message' => $message,
                 'alimentsConnus' => AssistantContext::depuisConfiguration()->alimentsConnus($utilisateur, implode(' ', [$message, ...array_column($lignes, 'label')])),
@@ -77,7 +77,7 @@ final class CorrectionRepas
 
         $reponse = $requete->executer();
 
-        return self::appliquer($lignes, $reponse->donnees ?? [], $reponse->mentionTransparence(), count($photos));
+        return self::appliquer($lignes, $reponse->donnees ?? [], $reponse->mentionTransparence(), array_keys($photos));
     }
 
     public static function schema(): ObjectSchema
@@ -116,10 +116,11 @@ final class CorrectionRepas
      *
      * @param  array<string, array<string, mixed>>  $lignes
      * @param  array<string, mixed>  $donnees
+     * @param  list<int>  $rangs  rangs dans le repas des photos transmises
      *
      * @throws EchecLlm réponse sans texte ni modification
      */
-    public static function appliquer(array $lignes, array $donnees, string $mention, int $nombrePhotos = 0): Correction
+    public static function appliquer(array $lignes, array $donnees, string $mention, array $rangs = []): Correction
     {
         $cles = array_keys($lignes);
         $changements = [];
@@ -131,7 +132,8 @@ final class CorrectionRepas
             }
 
             if (($modification['action'] ?? null) === 'ajouter') {
-                $traduit = EstimationRepas::ligne($modification, ($modification['valeur_de_l_utilisateur'] ?? false) === true);
+                $imposee = ($modification['valeur_de_l_utilisateur'] ?? false) === true;
+                $traduit = EstimationRepas::ligne($modification, $imposee);
 
                 if ($traduit === null) {
                     $changements[] = 'Non appliqué : ajout d\'un aliment sans nom.';
@@ -141,7 +143,7 @@ final class CorrectionRepas
 
                 $photo = is_numeric($modification['photo'] ?? null) ? (int) $modification['photo'] - 1 : -1;
                 $cle = (string) Str::uuid();
-                $lignes[$cle] = [...$traduit['ligne'], 'photo' => $photo >= 0 && $photo < $nombrePhotos ? $photo : null];
+                $lignes[$cle] = [...self::avecDefauts($traduit['ligne'], $modification, $imposee), 'photo' => in_array($photo, $rangs, true) ? $photo : null];
                 $touchees[] = $cle;
                 $changements[] = 'Ajouté : '.self::decrire($lignes[$cle]).'.'.self::origine($traduit['officiel']);
 
@@ -171,6 +173,8 @@ final class CorrectionRepas
             if ($apres !== $avant) {
                 $touchees[] = $cle;
                 $changements[] = "Modifié : {$avant} → {$apres}.".self::origine($officiel);
+            } else {
+                $changements[] = "Sans effet : {$avant}.";
             }
         }
 
@@ -214,24 +218,73 @@ final class CorrectionRepas
 
             return $traduit === null
                 ? ['ligne' => $ligne, 'officiel' => null]
-                : ['ligne' => [...$ligne, ...$traduit['ligne'], 'kcal_source' => null, 'protein_source' => null], 'officiel' => $traduit['officiel']];
+                : ['ligne' => [...$ligne, ...self::avecDefauts($traduit['ligne'], $modification, $imposee)], 'officiel' => $traduit['officiel']];
         }
 
-        $kcal = ($imposee ? EstimationRepas::valeurDonnee($modification['kcal_reference'] ?? null) : null) ?? self::reference($ligne, 'kcal', 'kcal_reference');
+        $kcalDonnees = $imposee ? EstimationRepas::valeurDonnee($modification['kcal_reference'] ?? null) : null;
+        $kcal = $kcalDonnees ?? self::reference($ligne, 'kcal', 'kcal_reference');
         $proteinesDonnees = $imposee ? EstimationRepas::valeurDonnee($modification['proteines_reference'] ?? null) : null;
         $proteines = $proteinesDonnees ?? self::reference($ligne, 'protein_g', 'protein_reference');
 
-        return ['officiel' => null, 'ligne' => [
+        return ['officiel' => null, 'ligne' => self::sansQuantite([
             ...$ligne,
             'label' => $libelle,
             'quantity' => $quantite,
             'unit' => $unite,
             'kcal' => $quantite === null || $kcal === null ? $ligne['kcal'] ?? null : MealItem::calories($kcal, $quantite, $unite),
             'kcal_reference' => $kcal,
+            'kcal_source' => $kcalDonnees === null ? $ligne['kcal_source'] ?? null : null,
             'protein_g' => $quantite === null || $proteines === null ? $ligne['protein_g'] ?? null : MealItem::proteines($proteines, $quantite, $unite),
             'protein_reference' => $proteines,
             'protein_source' => $proteinesDonnees === null ? $ligne['protein_source'] ?? null : null,
-        ]];
+            'kcal_unite_changee' => false,
+            'protein_unite_changee' => false,
+        ], $modification, $imposee)];
+    }
+
+    /**
+     * Ligne nouvelle, renommée ou changée d'unité, avec les valeurs de référence
+     * à reprendre si l'utilisateur vide un champ. Une valeur qu'il a donnée n'en
+     * est pas une : le champ vidé suivra alors les tables.
+     *
+     * @param  array<string, mixed>  $ligne
+     * @param  array<mixed>  $modification
+     * @return array<string, mixed>
+     */
+    private static function avecDefauts(array $ligne, array $modification, bool $imposee): array
+    {
+        foreach (['kcal' => 'kcal_reference', 'protein' => 'proteines_reference'] as $prefixe => $champ) {
+            $donnee = $imposee && EstimationRepas::valeurDonnee($modification[$champ] ?? null) !== null;
+            $ligne[$prefixe.'_defaut'] = $donnee ? null : $ligne[$prefixe.'_reference'];
+            $ligne[$prefixe.'_source'] = null;
+            $ligne[$prefixe.'_unite_changee'] = false;
+        }
+
+        return self::sansQuantite($ligne, $modification, $imposee);
+    }
+
+    /**
+     * Aliment sans quantité : une valeur donnée par l'utilisateur vaut pour
+     * l'aliment entier, et non pour 100 g.
+     *
+     * @param  array<string, mixed>  $ligne
+     * @param  array<mixed>  $modification
+     * @return array<string, mixed>
+     */
+    private static function sansQuantite(array $ligne, array $modification, bool $imposee): array
+    {
+        if (! $imposee || is_numeric($ligne['quantity'] ?? null)) {
+            return $ligne;
+        }
+
+        $kcal = EstimationRepas::valeurDonnee($modification['kcal_reference'] ?? null);
+        $proteines = EstimationRepas::valeurDonnee($modification['proteines_reference'] ?? null);
+
+        return [
+            ...$ligne,
+            ...($kcal === null ? [] : ['kcal' => (int) round($kcal), 'kcal_reference' => null]),
+            ...($proteines === null ? [] : ['protein_g' => round($proteines, 1), 'protein_reference' => null]),
+        ];
     }
 
     /**
@@ -287,7 +340,7 @@ final class CorrectionRepas
         $kcal = self::reference($ligne, 'kcal', 'kcal_reference');
         $proteines = self::reference($ligne, 'protein_g', 'protein_reference');
 
-        return self::decrire($ligne).($kcal === null ? '' : sprintf(
+        return self::decrire($ligne).(is_numeric($ligne['quantity'] ?? null) ? '' : ' (sans quantité)').($kcal === null ? '' : sprintf(
             ' (kcal_reference %s%s)',
             round($kcal, 1),
             $proteines === null ? '' : ', proteines_reference '.round($proteines, 1),
