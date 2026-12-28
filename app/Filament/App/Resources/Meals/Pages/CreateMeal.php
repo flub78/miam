@@ -2,6 +2,7 @@
 
 namespace App\Filament\App\Resources\Meals\Pages;
 
+use App\Filament\App\Pages\TableauDeBord;
 use App\Filament\App\Resources\Meals\Concerns\DiscuteDuRepas;
 use App\Filament\App\Resources\Meals\MealResource;
 use App\Models\Meal;
@@ -61,6 +62,6 @@ class CreateMeal extends CreateRecord
 
     protected function getRedirectUrl(): string
     {
-        return $this->getResource()::getUrl('index');
+        return TableauDeBord::getUrl();
     }
 }

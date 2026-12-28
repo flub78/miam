@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\Sex;
 use App\Enums\TypeMesure;
 use App\Exceptions\DonneesInsuffisantes;
+use App\Filament\App\Pages\TableauDeBord;
 use App\Filament\App\Resources\BodyMeasurements\Pages\ManageBodyMeasurements;
 use App\Filament\App\Widgets\CourbeImc;
 use App\Filament\App\Widgets\CourbeMasseGrasse;
@@ -61,8 +62,8 @@ class MensurationsTest extends TestCase
             ->callMountedAction()
             ->assertHasNoFormErrors()
             ->assertNotified()
-            ->assertDispatched(Graphique::EVENEMENT_RAFRAICHIR)
-            ->assertSee('98,5 cm');
+            ->assertRedirect(TableauDeBord::getUrl());
+        Livewire::test(ManageBodyMeasurements::class)->assertSee('98,5 cm');
 
         $mesure = BodyMeasurement::sole();
         $this->assertSame([$this->utilisateur->id, TypeMesure::TourDeTaille, '98.5', $this->utilisateur->id], [$mesure->user_id, $mesure->kind, $mesure->value, $mesure->created_by]);
@@ -86,8 +87,8 @@ class MensurationsTest extends TestCase
 
         Livewire::test(ManageBodyMeasurements::class)
             ->callAction('create', data: ['kind' => TypeMesure::MasseGrasse->value, 'value' => 30])
-            ->assertHasNoFormErrors()
-            ->assertSee('30,0 %');
+            ->assertHasNoFormErrors();
+        Livewire::test(ManageBodyMeasurements::class)->assertSee('30,0 %');
     }
 
     public function test_une_mesure_se_corrige_et_se_supprime_mais_pas_celle_d_un_autre(): void

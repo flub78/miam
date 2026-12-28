@@ -5,13 +5,11 @@ namespace App\Filament\App\Resources\BodyMeasurements\Pages;
 use App\Filament\App\Resources\BodyMeasurements\BodyMeasurementResource;
 use App\Filament\App\Widgets\CourbeMasseGrasse;
 use App\Filament\App\Widgets\CourbeTourDeTaille;
-use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ManageRecords;
-use Laraskel\Charts\Widgets\Graphique;
 
 /**
  * Liste des mensurations sous la courbe du tour de taille, rafraîchie à chaque
- * écriture (FR-32).
+ * correction ou suppression (FR-32) ; une création ramène au tableau de bord.
  */
 class ManageBodyMeasurements extends ManageRecords
 {
@@ -20,10 +18,7 @@ class ManageBodyMeasurements extends ManageRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make()
-                ->label('Nouvelle mesure')
-                ->createAnother(false)
-                ->after(fn () => $this->dispatch(Graphique::EVENEMENT_RAFRAICHIR)),
+            BodyMeasurementResource::actionCreer(),
         ];
     }
 

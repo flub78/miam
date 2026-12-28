@@ -2,12 +2,15 @@
 
 ## Saisir son tour de taille
 
-Menu **Suivi → Mensurations → Nouvelle mesure** :
+Bouton **Mensuration** en haut du tableau de bord, ou menu **Suivi → Mensurations → Nouvelle
+mesure** :
 
 - **Mesure** : *Tour de taille* par défaut, ou *Masse grasse* ;
 - **Date** : aujourd'hui par défaut ; une date passée est acceptée, pas une date future ;
 - **Tour de taille** (cm, de 40 à 250) ou **Masse grasse** (%, de 1 à 80) ;
 - facultatif : une note.
+
+Une fois la mesure enregistrée, vous revenez au tableau de bord, à jour.
 
 Pour des mesures comparables : debout, à la fin d'une expiration normale, à mi-distance entre
 le bas des côtes et le haut de la hanche. Une mesure toutes les 2 à 3 semaines suffit.

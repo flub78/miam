@@ -624,6 +624,13 @@ CU-6 (croisement bilan / contexte).
       `AdministrationPlugin` ; tests ; `doc/users/comptes.md`.
 - [ ] Rendu vérifié dans un navigateur, envoi réel vérifié en production.
 
+### Hors lot — Saisie depuis le tableau de bord
+
+- [x] Boutons **Repas**, **Pesée** et **Mensuration** en tête du tableau de bord
+      (`TableauDeBord`), retour au tableau de bord après une saisie (FR-77) ; tests ;
+      `doc/users/{repas,pesees,mensurations}.md`.
+- [ ] Rendu vérifié dans un navigateur et sur smartphone.
+
 ### Plus tard — Sauvegarde hors du serveur (idée, non planifiée)
 
 Hors périmètre du [PRD](../prds/suivi-poids-calories.md). L'export individuel suffit pour un
