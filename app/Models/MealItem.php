@@ -20,6 +20,7 @@ use Laraskel\Users\Models\Concerns\TracksAuthor;
  * @property ?string $unit
  * @property int $kcal
  * @property ?string $protein_g protéines en grammes, `null` si inconnues
+ * @property ?string $photo_path photo du repas où l'assistant a reconnu l'aliment, `null` sinon
  */
 class MealItem extends Model
 {
@@ -51,7 +52,7 @@ class MealItem extends Model
      */
     public const UNITES = ['g' => 'g', 'ml' => 'ml', 'cc' => 'cc (c. à café)', 'cs' => 'cs (c. à soupe)', 'pièce' => 'pièce(s)', 'portion' => 'portion(s)'];
 
-    protected $fillable = ['reference_food_id', 'label', 'quantity', 'unit', 'kcal', 'protein_g'];
+    protected $fillable = ['reference_food_id', 'label', 'quantity', 'unit', 'kcal', 'protein_g', 'photo_path'];
 
     /**
      * @return array<string, string>

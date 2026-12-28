@@ -69,7 +69,7 @@ final class Coaching
      * @param  list<array{role: string, texte: string}>  $historique
      * @return list<array{role: string, texte: string}>
      */
-    private static function historiqueBorne(array $historique): array
+    public static function historiqueBorne(array $historique): array
     {
         $nombre = max(0, (int) config('miam.assistant.echanges', 6));
 

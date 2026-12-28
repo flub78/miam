@@ -10,7 +10,7 @@ use Tests\TestCase;
 /**
  * Les schémas de sortie structurée restent dans le sous-ensemble JSON Schema
  * accepté par les fournisseurs : Anthropic refuse par exemple `minimum` sur un
- * nombre (erreur 400). Les bornes sont appliquées par Miam à la traduction
+ * nombre, ou une énumération qui admet null (erreur 400). Les bornes sont appliquées par Miam à la traduction
  * de la réponse, pas par le schéma. Toute classe de `App\Assistant` dotée d'une
  * méthode `schema()` est contrôlée, sans inscription.
  */
@@ -59,6 +59,10 @@ class SchemasAssistantTest extends TestCase
         foreach ($noeud as $cle => $valeur) {
             if (in_array($cle, self::CONTRAINTES_REFUSEES, true)) {
                 $trouvees[] = ltrim("{$chemin}.{$cle}", '.');
+            }
+
+            if ($cle === 'enum' && is_array($valeur) && in_array(null, $valeur, true)) {
+                $trouvees[] = ltrim("{$chemin}.enum (null)", '.');
             }
 
             if (is_array($valeur)) {

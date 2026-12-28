@@ -2,9 +2,13 @@
 
 namespace App\Filament\App\Resources\Meals\Schemas;
 
+use App\Assistant\CorrectionRepas;
+use App\Assistant\Estimation;
 use App\Assistant\EstimationRepas;
 use App\Filament\App\Forms\BoutonPhoto;
 use App\Filament\App\Forms\ChoixCiqual;
+use App\Filament\App\Resources\Meals\Pages\CreateMeal;
+use App\Filament\App\Resources\Meals\Pages\EditMeal;
 use App\Models\Meal;
 use App\Models\MealItem;
 use App\Models\ReferenceFood;
@@ -28,8 +32,11 @@ use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Support\Livewire\Partials\PartialsComponentHook;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -37,12 +44,18 @@ use Illuminate\Support\Str;
 use Laraskel\Llm\EchecLlm;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use LogicException;
 use WeakMap;
 
 /**
  * Formulaire d'un repas : moment et contexte (FR-18), aliments saisis à la
- * main, total, budget restant du jour avant enregistrement (FR-17), photo
- * privée (FR-19). Une date antérieure est admise (FR-20).
+ * main, total, budget restant du jour avant enregistrement (FR-17), photos
+ * privées (FR-19). Une date antérieure est admise (FR-20).
+ *
+ * Les estimations se cumulent : chaque photo n'est analysée qu'une fois et ses
+ * aliments s'ajoutent aux autres. Chaque aliment garde sa photo d'origine
+ * (`photo_path` : clé du fichier dans l'état du champ tant qu'il n'est pas
+ * enregistré, chemin ensuite) ; retirer la photo retire ses aliments.
  */
 class MealForm
 {
@@ -51,8 +64,8 @@ class MealForm
         return $schema
             ->columns(1)
             ->components([
-                Section::make('Description et photo')
-                    ->description('Décrivez le repas ou photographiez l\'assiette, puis demandez une estimation à l\'assistant ; vous pouvez aussi détailler les aliments vous-même.')
+                Section::make('Description et photos')
+                    ->description('Décrivez le repas ou photographiez chaque plat (entrée, plat, dessert…), puis demandez une estimation à l\'assistant : les aliments de chaque nouvelle photo s\'ajoutent aux précédents. Vous pouvez aussi détailler les aliments vous-même.')
                     ->columns(['default' => 1, 'md' => 2])
                     ->schema([
                         Textarea::make('description')
@@ -60,21 +73,32 @@ class MealForm
                             ->placeholder('Ex. : une assiette de spaghetti bolognaise, une salade verte, un yaourt nature')
                             ->rows(3)
                             ->maxLength(1000),
-                        FileUpload::make('photo_path')
-                            ->label('Photo')
+                        FileUpload::make('photo_paths')
+                            ->label('Photos')
                             ->aboveContent(BoutonPhoto::make())
                             ->image()
+                            ->multiple()
+                            ->appendFiles()
+                            ->maxFiles(Meal::PHOTOS_MAX)
                             ->disk(Meal::DISQUE_PHOTOS)
                             ->directory(fn (): string => Meal::dossierPhotos((int) Auth::id()))
                             ->visibility('private')
                             ->maxSize(10240)
                             ->preventFilePathTampering(allowFilePathUsing: fn (string $file): bool => PhotoPrivee::estDans($file, Meal::dossierPhotos((int) Auth::id())))
-                            ->helperText('Visible de vous seul ; vous pouvez la retirer sans supprimer le repas.'),
+                            ->afterStateUpdated(fn (Get $get, Set $set, Component $livewire) => self::retirerLesAlimentsSansPhoto($get, $set, $livewire))
+                            ->helperText(sprintf('%d au plus, visibles de vous seul. Supprimer une photo retire aussi les aliments que l\'assistant y a reconnus.', Meal::PHOTOS_MAX)),
+                        // ce que l'assistant a déjà pris en compte, pour n'estimer ensuite que ce qui est nouveau
+                        Hidden::make('photos_estimees')
+                            ->dehydrated(false)
+                            ->afterStateHydrated(fn (Hidden $component, ?Meal $record) => $component->state($record === null ? [] : self::photosDejaEstimees($record))),
+                        Hidden::make('description_estimee')
+                            ->dehydrated(false)
+                            ->afterStateHydrated(fn (Hidden $component, ?Meal $record) => $component->state($record?->items->isNotEmpty() ? $record->description : null)),
                         Actions::make([
                             Action::make('estimer')
                                 ->label('Estimer avec l\'assistant')
                                 ->icon(Heroicon::OutlinedSparkles)
-                                ->action(fn (Get $get, Set $set) => self::estimer($get, $set)),
+                                ->action(fn (Get $get, Set $set, Component $livewire) => self::estimer($get, $set, $livewire)),
                         ])->key('assistant')->columnSpanFull(),
                     ]),
                 Section::make('Repas')
@@ -110,6 +134,9 @@ class MealForm
                         Repeater::make('items')
                             ->hiddenLabel()
                             ->relationship()
+                            ->mutateRelationshipDataBeforeFillUsing(fn (array $data, ?Meal $record): array => [...$data, 'photo_path' => self::photoConservee($data['photo_path'] ?? null, $record)])
+                            ->mutateRelationshipDataBeforeCreateUsing(fn (array $data, Component $livewire): array => self::avecCheminDeLaPhoto($data, $livewire))
+                            ->mutateRelationshipDataBeforeSaveUsing(fn (array $data, Component $livewire): array => self::avecCheminDeLaPhoto($data, $livewire))
                             ->defaultItems(0)
                             ->addActionLabel('Ajouter un aliment')
                             ->columns(['default' => 2, 'md' => 5])
@@ -122,12 +149,14 @@ class MealForm
                                 Hidden::make('protein_reference')->dehydrated(false),
                                 Hidden::make('kcal_source')->dehydrated(false),
                                 Hidden::make('protein_source')->dehydrated(false),
+                                Hidden::make('photo_path'),
                                 TextInput::make('label')
                                     ->label('Aliment')
                                     ->datalist(fn (): array => self::libellesConnus()->all())
                                     ->required()
                                     ->maxLength(150)
                                     ->columnSpan(['default' => 2, 'md' => 1])
+                                    ->helperText(fn (Get $get, Component $livewire): ?string => self::numeroDePhoto($get('photo_path'), $livewire))
                                     ->live(onBlur: true)
                                     ->afterStateUpdated(fn (Get $get, Set $set) => self::oublierLaReference($get, $set)),
                                 TextInput::make('quantity')
@@ -195,6 +224,24 @@ class MealForm
                                 ->action(fn (array $data, Get $schemaGet, Set $schemaSet) => self::ajouterDepuisCiqual($data, $schemaGet, $schemaSet)),
                         ])->key('table-officielle'),
                     ]),
+                Section::make('Corriger avec l\'assistant')
+                    ->description('Dites ce qui ne va pas : « ce n\'est pas du poulet mais de la dinde », « j\'ai laissé la moitié du riz », « il manque une cuillère d\'huile ». L\'assistant modifie les aliments ci-dessus ; rien n\'est définitif avant l\'enregistrement du repas. La discussion n\'est pas conservée.')
+                    ->schema([
+                        View::make('filament.app.forms.discussion-repas')
+                            ->viewData(fn (Component $livewire): array => ['messages' => self::page($livewire)->messagesDuRepas])
+                            ->visible(fn (Component $livewire): bool => self::page($livewire)->messagesDuRepas !== []),
+                        Textarea::make('message_assistant')
+                            ->label('Votre message')
+                            ->rows(2)
+                            ->dehydrated(false),
+                        Actions::make([
+                            Action::make('discuter')
+                                ->label('Envoyer à l\'assistant')
+                                ->icon(Heroicon::OutlinedPaperAirplane)
+                                ->color('gray')
+                                ->action(fn (Get $get, Set $set, Component $livewire) => self::discuter($get, $set, self::page($livewire))),
+                        ])->key('discussion'),
+                    ]),
                 Section::make('Total')
                     ->schema([
                         TextInput::make('estimated_kcal')
@@ -248,18 +295,37 @@ class MealForm
     }
 
     /**
-     * Demande à l'assistant d'estimer le repas à partir de la description et de
-     * la photo, puis remplit les aliments et le total, que l'utilisateur peut
-     * corriger avant d'enregistrer. Assistant indisponible : message explicite,
-     * le formulaire reste utilisable à la main (mode dégradé).
+     * Demande à l'assistant d'estimer ce qui ne l'a pas encore été (nouvelles
+     * photos, description modifiée) et ajoute les aliments reconnus à ceux du
+     * repas, que l'utilisateur peut corriger avant d'enregistrer. Assistant
+     * indisponible : message explicite, le formulaire reste utilisable à la main
+     * (mode dégradé).
      */
-    private static function estimer(Get $get, Set $set): void
+    private static function estimer(Get $get, Set $set, Component $livewire): void
     {
+        $lignes = $get('items') ?? [];
+        $description = trim((string) $get('description'));
+        $photos = self::photos($livewire);
+        $estimees = $lignes === [] ? [] : (array) $get('photos_estimees');
+        $nouvelles = array_filter($photos, fn (mixed $fichier, string $cle): bool => ! in_array($cle, $estimees, true) && ! in_array($fichier, $estimees, true), ARRAY_FILTER_USE_BOTH);
+
+        if ($lignes !== [] && $nouvelles === [] && ($description === '' || $description === trim((string) $get('description_estimee')))) {
+            Notification::make()
+                ->info()
+                ->title('Rien de nouveau à estimer')
+                ->body('Ajoutez une photo ou complétez la description. Pour revoir les aliments déjà reconnus, corrigez-les ou écrivez à l\'assistant dans « Corriger avec l\'assistant ».')
+                ->persistent()
+                ->send();
+
+            return;
+        }
+
         try {
             $estimation = app(EstimationRepas::class)->estimer(
                 Auth::user() ?? throw new EchecLlm('Session expirée : reconnectez-vous pour utiliser l\'assistant.'),
-                $get('description'),
-                self::cheminPhoto($get('photo_path')),
+                $description,
+                self::cheminsPhotos($nouvelles),
+                array_values(array_filter(array_map(fn (array $ligne): string => trim((string) ($ligne['label'] ?? '')), $lignes))),
             );
         } catch (EchecLlm $echec) {
             Notification::make()
@@ -272,15 +338,38 @@ class MealForm
             return;
         }
 
-        $set('items', collect($estimation->lignes)->mapWithKeys(fn (array $ligne): array => [(string) Str::uuid() => $ligne])->all());
+        $cles = array_keys($nouvelles);
+        $set('items', [...$lignes, ...self::lignesNouvelles($estimation->lignes, $cles)]);
+        $set('photos_estimees', [...$estimees, ...$cles]);
+        $set('description_estimee', $description);
         self::reporterLeTotal($get, $set);
+        self::annoncerLEstimation($estimation, $lignes !== [], (int) $get('estimated_kcal'));
+    }
+
+    private static function annoncerLEstimation(Estimation $estimation, bool $complement, int $total): void
+    {
+        if ($estimation->lignes === []) {
+            Notification::make()
+                ->warning()
+                ->title('Aucun aliment à ajouter')
+                ->body(implode("\n", array_filter([
+                    'L\'assistant n\'a rien reconnu de plus que les aliments déjà présents. S\'il en manque, ajoutez-les ou dites-le-lui dans « Corriger avec l\'assistant ».',
+                    $estimation->remarque,
+                    $estimation->mention,
+                ])))
+                ->persistent()
+                ->send();
+
+            return;
+        }
 
         $aCompleter = $estimation->alimentsACompleter();
 
         Notification::make()
             ->status($aCompleter === [] ? 'success' : 'warning')
-            ->title(sprintf($aCompleter === [] ? 'Estimation : %s kcal' : 'Estimation incomplète : %s kcal', Nombre::entier($estimation->kcalTotal)))
+            ->title(sprintf($aCompleter === [] ? 'Estimation : %s kcal' : 'Estimation incomplète : %s kcal', ($complement ? '+ ' : '').Nombre::entier($estimation->kcalTotal)))
             ->body(implode("\n", array_filter([
+                $complement ? sprintf('Ajouté au repas : %s. Total du repas : %s kcal.', implode(', ', array_column($estimation->lignes, 'label')), Nombre::entier($total)) : null,
                 $aCompleter === [] ? null : 'Calories à saisir (non comptées dans le total) : '.implode(', ', $aCompleter).'.',
                 $estimation->officiels === [] ? null : sprintf(
                     'Valeurs officielles (%s) : %s.',
@@ -293,6 +382,183 @@ class MealForm
             ])))
             ->persistent()
             ->send();
+    }
+
+    /**
+     * Transmet un message sur le repas à l'assistant et applique ses
+     * modifications au formulaire (FR-74). En cas d'échec, le message reste
+     * dans le champ pour être renvoyé.
+     */
+    private static function discuter(Get $get, Set $set, CreateMeal|EditMeal $page): void
+    {
+        $message = trim((string) $get('message_assistant'));
+        $lignes = $get('items') ?? [];
+        $photos = self::photos($page);
+
+        try {
+            $correction = app(CorrectionRepas::class)->corriger(
+                Auth::user() ?? throw new EchecLlm('Session expirée : reconnectez-vous pour utiliser l\'assistant.'),
+                $lignes,
+                $get('description'),
+                self::cheminsPhotos($photos),
+                array_map(fn (array $echange): array => ['role' => $echange['role'], 'texte' => implode("\n", [$echange['texte'], ...$echange['changements']])], $page->messagesDuRepas),
+                $message,
+            );
+        } catch (EchecLlm $echec) {
+            Notification::make()->danger()->title('L\'assistant n\'a pas pu répondre')->body($echec->getMessage())->persistent()->send();
+
+            return;
+        }
+
+        if ($correction->lignes !== $lignes) {
+            $set('items', self::avecCleDeLaPhoto($correction->lignes, array_keys($photos)));
+            self::reporterOuViderLeTotal($get, $set);
+        }
+
+        $page->messagesDuRepas[] = ['role' => 'utilisateur', 'texte' => $message, 'changements' => [], 'mention' => null];
+        $page->messagesDuRepas[] = ['role' => 'assistant', 'texte' => $correction->reponse, 'changements' => $correction->changements, 'mention' => $correction->mention];
+        $set('message_assistant', null);
+
+        if ($correction->aCompleter !== []) {
+            Notification::make()->warning()->title('Calories à saisir')->body('Non comptées dans le total : '.implode(', ', $correction->aCompleter).'.')->persistent()->send();
+        }
+    }
+
+    private static function page(Component $livewire): CreateMeal|EditMeal
+    {
+        return $livewire instanceof CreateMeal || $livewire instanceof EditMeal
+            ? $livewire
+            : throw new LogicException('Le formulaire de repas ne s\'emploie que dans les pages CreateMeal et EditMeal, pas dans '.$livewire::class.'.');
+    }
+
+    /**
+     * Photos du formulaire sous leur clé, que `$get` ne donne pas.
+     *
+     * @return array<string, TemporaryUploadedFile|string>
+     */
+    private static function photos(Component $livewire): array
+    {
+        return array_filter(
+            Arr::wrap(data_get($livewire, 'data.photo_paths')),
+            fn (mixed $fichier): bool => $fichier instanceof TemporaryUploadedFile || (is_string($fichier) && $fichier !== ''),
+        );
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $lignes  {@see Estimation::$lignes}
+     * @param  list<string>  $cles  clés des photos transmises, dans l'ordre
+     * @return array<string, array<string, mixed>>
+     */
+    private static function lignesNouvelles(array $lignes, array $cles): array
+    {
+        return self::avecCleDeLaPhoto(collect($lignes)->mapWithKeys(fn (array $ligne): array => [(string) Str::uuid() => $ligne])->all(), $cles);
+    }
+
+    /**
+     * Remplace, dans les lignes venues de l'assistant, le rang de la photo par
+     * la clé de celle-ci.
+     *
+     * @param  array<string, array<string, mixed>>  $lignes
+     * @param  list<string>  $cles
+     * @return array<string, array<string, mixed>>
+     */
+    private static function avecCleDeLaPhoto(array $lignes, array $cles): array
+    {
+        return array_map(function (array $ligne) use ($cles): array {
+            if (array_key_exists('photo', $ligne)) {
+                $ligne['photo_path'] = $ligne['photo'] === null ? null : $cles[$ligne['photo']];
+                unset($ligne['photo']);
+            }
+
+            return $ligne;
+        }, $lignes);
+    }
+
+    /**
+     * Rang de la photo d'origine d'un aliment, `false` si elle n'est plus là.
+     */
+    private static function rangDeLaPhoto(mixed $origine, Component $livewire): int|false
+    {
+        $photos = self::photos($livewire);
+        $rang = array_search($origine, array_keys($photos), true);
+
+        return $rang === false ? array_search($origine, array_values($photos), true) : $rang;
+    }
+
+    private static function numeroDePhoto(mixed $origine, Component $livewire): ?string
+    {
+        $rang = blank($origine) ? false : self::rangDeLaPhoto($origine, $livewire);
+
+        return $rang === false ? null : 'Photo '.($rang + 1);
+    }
+
+    /**
+     * Photo supprimée du formulaire : les aliments qui en venaient partent avec
+     * elle, et l'utilisateur est prévenu.
+     */
+    private static function retirerLesAlimentsSansPhoto(Get $get, Set $set, Component $livewire): void
+    {
+        $lignes = $get('items') ?? [];
+        $retirees = array_filter($lignes, fn (array $ligne): bool => filled($ligne['photo_path'] ?? null) && self::rangDeLaPhoto($ligne['photo_path'], $livewire) === false);
+
+        if ($retirees === []) {
+            return;
+        }
+
+        $set('items', array_diff_key($lignes, $retirees));
+        self::reporterOuViderLeTotal($get, $set);
+
+        Notification::make()
+            ->info()
+            ->title('Photo et aliments retirés')
+            ->body(sprintf('Reconnus sur cette photo : %s. Le repas enregistré ne change qu\'à l\'enregistrement du formulaire.', implode(', ', array_column($retirees, 'label'))))
+            ->persistent()
+            ->send();
+
+        // Filament ne réaffiche pas la page après la suppression d'un fichier
+        app(PartialsComponentHook::class)->forceRender($livewire);
+    }
+
+    /**
+     * Photos d'un repas enregistré à ne pas analyser à nouveau : celles dont
+     * viennent ses aliments ou, si aucune origine n'est connue (repas antérieur
+     * aux photos multiples), toutes.
+     *
+     * @return list<string>
+     */
+    private static function photosDejaEstimees(Meal $repas): array
+    {
+        if ($repas->items->isEmpty()) {
+            return [];
+        }
+
+        $origines = $repas->items->pluck('photo_path')->filter()->unique()->values()->all();
+
+        return $origines === [] ? $repas->photo_paths ?? [] : $origines;
+    }
+
+    /**
+     * Photo d'origine d'un aliment enregistré, `null` si le fichier a disparu :
+     * l'aliment ne doit pas être retiré pour autant.
+     */
+    private static function photoConservee(mixed $photo, ?Meal $repas): ?string
+    {
+        return is_string($photo) && in_array($photo, $repas->photo_paths ?? [], true) && Storage::disk(Meal::DISQUE_PHOTOS)->exists($photo) ? $photo : null;
+    }
+
+    /**
+     * À l'enregistrement, les photos ont leur chemin définitif : il remplace la
+     * clé dans la ligne. Une origine inconnue n'est pas enregistrée.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private static function avecCheminDeLaPhoto(array $data, Component $livewire): array
+    {
+        $rang = blank($data['photo_path'] ?? null) ? false : self::rangDeLaPhoto($data['photo_path'], $livewire);
+        $photo = $rang === false ? null : array_values(self::photos($livewire))[$rang];
+
+        return [...$data, 'photo_path' => is_string($photo) ? $photo : null];
     }
 
     /**
@@ -329,28 +595,31 @@ class MealForm
     }
 
     /**
-     * Chemin absolu de la photo du formulaire : un envoi de la requête, ou une
-     * photo déjà stockée dans le dossier de l'utilisateur ; `null` sans photo.
+     * Chemins absolus des photos : envois de la requête, ou photos déjà stockées
+     * dans le dossier de l'utilisateur.
      *
-     * @throws EchecLlm chemin hors du dossier de l'utilisateur (état substitué)
+     * @param  array<string, TemporaryUploadedFile|string>  $photos
+     * @return list<string>
+     *
+     * @throws EchecLlm chemin hors du dossier de l'utilisateur (état substitué), fichier perdu ou photos trop nombreuses
      */
-    private static function cheminPhoto(mixed $etat): ?string
+    private static function cheminsPhotos(array $photos): array
     {
-        foreach (is_array($etat) ? $etat : [$etat] as $fichier) {
-            if ($fichier instanceof TemporaryUploadedFile) {
-                return $fichier->getRealPath() ?: null;
-            }
-
-            if (is_string($fichier) && $fichier !== '') {
-                if (! PhotoPrivee::estDans($fichier, Meal::dossierPhotos((int) Auth::id()))) {
-                    throw new EchecLlm('Photo non reconnue : retirez-la et joignez-la à nouveau.');
-                }
-
-                return Storage::disk(Meal::DISQUE_PHOTOS)->path($fichier);
-            }
+        if (count($photos) > Meal::PHOTOS_MAX) {
+            throw new EchecLlm(sprintf('Trop de photos : %d au plus par repas.', Meal::PHOTOS_MAX));
         }
 
-        return null;
+        return array_values(array_map(function (TemporaryUploadedFile|string $fichier): string {
+            if ($fichier instanceof TemporaryUploadedFile) {
+                return $fichier->getRealPath() ?: throw new EchecLlm('Une photo n\'a pas été reçue : retirez-la et joignez-la à nouveau.');
+            }
+
+            if (! PhotoPrivee::estDans($fichier, Meal::dossierPhotos((int) Auth::id()))) {
+                throw new EchecLlm('Photo non reconnue : retirez-la et joignez-la à nouveau.');
+            }
+
+            return Storage::disk(Meal::DISQUE_PHOTOS)->path($fichier);
+        }, $photos));
     }
 
     /**
@@ -420,6 +689,23 @@ class MealForm
         }
 
         self::proposerLesValeurs($get, $set);
+    }
+
+    /**
+     * Total après un retrait d'aliments par l'application : s'il n'en reste
+     * aucun, l'ancienne somme ne vaut plus et le total est à saisir.
+     */
+    private static function reporterOuViderLeTotal(Get $get, Set $set): void
+    {
+        if (blank($get('items'))) {
+            foreach (['estimated_kcal', 'protein_g', 'proteines_calculees'] as $champ) {
+                $set($champ, null);
+            }
+
+            return;
+        }
+
+        self::reporterLeTotal($get, $set);
     }
 
     /**

@@ -388,21 +388,23 @@ class RepasTest extends TestCase
     public function test_la_photo_est_privee_servie_par_url_signee_et_retirable_sans_supprimer_le_repas(): void
     {
         Livewire::test(CreateMeal::class)
-            ->fillForm(['estimated_kcal' => 600, 'photo_path' => UploadedFile::fake()->image('assiette.jpg')])
+            ->fillForm(['estimated_kcal' => 600, 'photo_paths' => [UploadedFile::fake()->image('assiette.jpg')]])
             ->call('create')
             ->assertHasNoFormErrors();
 
         $repas = Meal::sole();
-        $chemin = (string) $repas->photo_path;
+        [$chemin] = $repas->photo_paths;
         $this->assertStringStartsWith('repas/'.$this->utilisateur->id.'/', $chemin);
         Storage::disk(Meal::DISQUE_PHOTOS)->assertExists($chemin);
-        $this->assertStringContainsString('expiration=', (string) $repas->urlPhoto());
+        $repas->items()->create(['label' => 'Riz', 'kcal' => 600, 'photo_path' => $chemin]);
 
         Livewire::test(ListMeals::class)
-            ->callAction(TestAction::make('retirerPhoto')->table($repas))
-            ->assertNotified('Photo retirée');
+            ->assertSeeHtml('expiration=')
+            ->callAction(TestAction::make('retirerPhotos')->table($repas))
+            ->assertNotified('Photos retirées');
 
-        $this->assertNull($repas->refresh()->photo_path);
+        $this->assertNull($repas->refresh()->photo_paths);
+        $this->assertNull($repas->items()->sole()->photo_path);
         Storage::disk(Meal::DISQUE_PHOTOS)->assertMissing($chemin);
         $this->assertModelExists($repas);
     }
@@ -410,7 +412,7 @@ class RepasTest extends TestCase
     public function test_supprimer_un_repas_efface_sa_photo(): void
     {
         Storage::disk(Meal::DISQUE_PHOTOS)->put(Meal::dossierPhotos($this->utilisateur->id).'/photo.jpg', 'image');
-        $repas = Meal::factory()->for($this->utilisateur)->create(['photo_path' => Meal::dossierPhotos($this->utilisateur->id).'/photo.jpg']);
+        $repas = Meal::factory()->for($this->utilisateur)->create(['photo_paths' => [Meal::dossierPhotos($this->utilisateur->id).'/photo.jpg']]);
 
         $repas->delete();
 
@@ -423,7 +425,7 @@ class RepasTest extends TestCase
         $autre = User::factory()->create();
         $disque->put('repas/'.$this->utilisateur->id.'/assiette.jpg', 'image');
         $disque->put('repas/'.$autre->id.'/assiette.jpg', 'image');
-        Meal::factory()->for($this->utilisateur)->create(['photo_path' => 'repas/'.$this->utilisateur->id.'/assiette.jpg']);
+        Meal::factory()->for($this->utilisateur)->create(['photo_paths' => ['repas/'.$this->utilisateur->id.'/assiette.jpg']]);
 
         $this->utilisateur->delete();
 

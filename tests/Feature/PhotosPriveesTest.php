@@ -64,7 +64,7 @@ class PhotosPriveesTest extends TestCase
     public function test_l_estimation_refuse_la_photo_d_un_autre(): void
     {
         Livewire::test(CreateMeal::class)
-            ->set('data.photo_path', ['x' => $this->photoDAutrui])
+            ->set('data.photo_paths', ['x' => $this->photoDAutrui])
             ->callAction(TestAction::make('estimer')->schemaComponent('assistant'))
             ->assertNotified('Estimation impossible');
 
@@ -75,9 +75,9 @@ class PhotosPriveesTest extends TestCase
     {
         Livewire::test(CreateMeal::class)
             ->fillForm(['estimated_kcal' => 500])
-            ->set('data.photo_path', ['x' => $this->photoDAutrui])
+            ->set('data.photo_paths', ['x' => $this->photoDAutrui])
             ->call('create')
-            ->assertHasFormErrors(['photo_path']);
+            ->assertHasFormErrors(['photo_paths']);
 
         $this->assertSame(0, Meal::query()->count());
         Storage::disk(Meal::DISQUE_PHOTOS)->assertExists($this->photoDAutrui);
@@ -87,7 +87,7 @@ class PhotosPriveesTest extends TestCase
     {
         $this->expectException(\DomainException::class);
 
-        Meal::factory()->for($this->utilisateur)->create(['photo_path' => $this->photoDAutrui]);
+        Meal::factory()->for($this->utilisateur)->create(['photo_paths' => [$this->photoDAutrui]]);
     }
 
     public function test_apres_un_echec_la_photo_jointe_peut_etre_renvoyee(): void

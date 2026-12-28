@@ -46,7 +46,7 @@ quantité, l'unité (g, ml, cc, cs, pièce, portion), les calories et les proté
 - un aliment saisi avec une quantité précise enrichit votre table de référence (voir
   [Comment la table s'enrichit](table-reference.md#comment-la-table-senrichit)).
 
-Pour faire estimer le repas par l'assistant à partir d'une photo ou d'une description,
+Pour faire estimer le repas par l'assistant à partir de photos ou d'une description,
 voir [Repas par photo](repas-photo.md).
 
 ## Si les protéines d'un repas manquent
@@ -60,19 +60,25 @@ Pour une bonne estimation, écrivez les quantités et séparez les aliments par 
 « pain complet 60g, beurre 10g, œufs au plat (2) ». Sans quantités, ou si trop peu d'aliments sont
 reconnus, le repas reste sans protéines et son jour ne compte pas dans la moyenne : corrigez le repas.
 
-## Ajouter ou retirer une photo
+## Ajouter ou retirer des photos
 
-Dans **Description et photo**, déposez une photo (10 Mo au plus) ou, sur
-smartphone, touchez **Prendre une photo**. Elle n'est visible que de
-vous.
+Dans **Description et photos**, déposez jusqu'à 6 photos (10 Mo au plus chacune) ou, sur
+smartphone, touchez **Prendre une photo** autant de fois que nécessaire. Elles ne sont visibles
+que de vous.
 
-Pour la retirer sans supprimer le repas : **Retirer la photo** sur la carte du repas
-(icône d'image sur smartphone), ou supprimez-la dans le formulaire du repas.
+- **Retirer une photo et ses aliments** : supprimez-la dans le formulaire du repas. Les aliments
+  que l'assistant y avait reconnus (« Photo 2 » sous leur nom) partent avec elle ; les autres
+  restent. Le repas ne change que lorsque vous l'enregistrez.
+- **Retirer les photos en gardant les aliments** : **Retirer les photos** sur la carte du repas
+  (icône d'image sur smartphone).
+
+Les repas enregistrés avant l'arrivée des photos multiples ne savent pas de quelle photo viennent
+leurs aliments : supprimer leur photo ne retire aucun aliment.
 
 ## Corriger ou supprimer un repas
 
 Dans la liste, **Modifier** ou **Supprimer** sur la carte du repas (icônes sur
-smartphone). Supprimer un repas efface aussi sa photo.
+smartphone). Supprimer un repas efface aussi ses photos.
 
 ## Lire son budget
 

@@ -173,12 +173,13 @@ Description fonctionnelle, sans schéma de base.
 ### 7.4 Journal alimentaire et estimation
 
 - **FR-15** — L'utilisateur enregistre un repas en décrivant son contenu en texte libre ; l'assistant en estime les calories. L'utilisateur peut corriger l'estimation ou la description avant enregistrement.
-- **FR-16** — Depuis un smartphone, l'utilisateur prend une **photo de l'assiette** (et du repas complet si utile) ; l'assistant identifie les aliments, propose des quantités et une estimation calorique. L'utilisateur ajuste (aliment mal identifié, quantité), puis enregistre — **en une seule opération**, sans passer par un autre outil.
+- **FR-16** — Depuis un smartphone, l'utilisateur prend une **photo de l'assiette**, ou une par partie du repas (entrée, plat, dessert ; 6 au plus) ; l'assistant identifie les aliments, propose des quantités et une estimation calorique. Les aliments de chaque nouvelle photo **s'ajoutent** à ceux du repas, sans modifier les précédents. L'utilisateur ajuste (aliment mal identifié, quantité), puis enregistre — **en une seule opération**, sans passer par un autre outil.
 - **FR-17** — Avant d'enregistrer, l'application affiche le **budget restant de la journée** (budget quotidien − repas déjà enregistrés) pour aider à décider (retirer un aliment si le total dépasse, en ajouter s'il reste de la marge).
 - **FR-18** — Chaque repas porte un **moment** (liste ouverte : petit-déjeuner, déjeuner, collation, dîner, apéro, goûter, dessert…) et, optionnellement, un **tag de contexte** (ex. `aéroclub`, `club marche`, `repas amis`).
-- **FR-19** — Une **photo** peut rester attachée au repas ; sa suppression est possible sans supprimer le repas.
+- **FR-19** — Les **photos** peuvent rester attachées au repas ; leur suppression est possible sans supprimer le repas. En corrigeant le repas, supprimer une photo retire les aliments que l'assistant y a reconnus, et l'application le dit ; depuis la liste des repas, retirer les photos conserve les aliments.
 - **FR-20** — L'utilisateur peut corriger ou supprimer un repas, et saisir un repas à une date antérieure.
 - **FR-21** — L'estimation par photo est faite côté smartphone au moment du repas ; l'application n'impose pas d'être en ligne au domicile pour enregistrer.
+- **FR-74** — En saisissant ou en corrigeant un repas, l'utilisateur **discute avec l'assistant de ce repas** pour en modifier les aliments, les quantités ou les valeurs. L'assistant voit les aliments et les photos du repas ; l'application applique et affiche chaque changement, recalcule les totaux et n'enregistre rien avant l'utilisateur. Une valeur donnée par l'utilisateur prime sur les tables. La discussion n'est pas conservée.
 - **FR-62** — L'utilisateur peut noter les **protéines** d'un repas, en grammes (facultatif).
 
 ### 7.5 Table de référence calorique
@@ -259,11 +260,11 @@ Description fonctionnelle, sans schéma de base.
 ### CU-1 — Enregistrer un repas depuis le smartphone
 
 1. Au restaurant, l'utilisateur ouvre Miam sur son téléphone et choisit « Nouveau repas ».
-2. Il prend une photo de son assiette.
+2. Il prend une photo de son assiette, puis au besoin une autre pour chaque plat suivant, dont les aliments s'ajoutent.
 3. L'assistant liste les aliments identifiés, une quantité estimée et une estimation calorique totale.
 4. L'application affiche le budget restant de la journée.
 5. L'utilisateur voit qu'il dépasserait ; il retire un aliment de la liste et l'estimation se recalcule.
-6. Il corrige une quantité mal estimée, choisit le moment « déjeuner », ajoute le tag `repas amis`, puis enregistre.
+6. Il corrige une quantité mal estimée, lui-même ou en le disant à l'assistant, choisit le moment « déjeuner », ajoute le tag `repas amis`, puis enregistre.
 7. Le repas apparaît dans l'historique ; la vue calories/jour et le budget hebdomadaire se mettent à jour ; les aliments pesés inconnus sont ajoutés à la table de référence.
 
 ### CU-2 — Peser et consulter la tendance

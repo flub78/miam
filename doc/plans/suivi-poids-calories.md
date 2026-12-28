@@ -606,6 +606,16 @@ CU-6 (croisement bilan / contexte).
       production (`--locale` : du poste) dans `sauvegardes/`, chiffrée si
       `MIAM_PASSWORD` est définie ; seule la copie chiffrée est versionnable ; tests.
 
+### Hors lot — Une photo par plat, discussion sur un repas
+
+- [x] Plusieurs photos par repas (`meals.photo_paths`), photo d'origine de chaque aliment
+      (`meal_items.photo_path`) ; migration des photos existantes.
+- [x] Estimations cumulées, limitées à ce qui est nouveau (FR-16) ; supprimer une photo retire
+      ses aliments (FR-19) ; tests.
+- [x] Discussion avec l'assistant dans le formulaire de repas (`CorrectionRepas`, FR-74) ; tests.
+- [x] `doc/users/repas.md`, `repas-photo.md`.
+- [ ] Rendu vérifié dans un navigateur et sur smartphone.
+
 ### Plus tard — Sauvegarde hors du serveur (idée, non planifiée)
 
 Hors périmètre du [PRD](../prds/suivi-poids-calories.md). L'export individuel suffit pour un

@@ -79,9 +79,9 @@ class EstimationRepasTest extends TestCase
         $estimation = EstimationRepas::depuisDonnees($this->reponseDuModele(), 'mention');
 
         $this->assertSame([
-            ['label' => 'riz basmati cuit', 'quantity' => 200.0, 'unit' => 'g', 'kcal' => 260, 'kcal_reference' => 130.0, 'protein_g' => 5.4, 'protein_reference' => 2.7],
-            ['label' => 'Poulet maison', 'quantity' => 150.0, 'unit' => 'g', 'kcal' => 285, 'kcal_reference' => 190.0, 'protein_g' => 39.0, 'protein_reference' => 26.0],
-            ['label' => 'Sauce curry', 'quantity' => 2.0, 'unit' => 'portion', 'kcal' => 90, 'kcal_reference' => 45.2, 'protein_g' => 1.0, 'protein_reference' => 0.5],
+            ['label' => 'riz basmati cuit', 'quantity' => 200.0, 'unit' => 'g', 'kcal' => 260, 'kcal_reference' => 130.0, 'protein_g' => 5.4, 'protein_reference' => 2.7, 'photo' => null],
+            ['label' => 'Poulet maison', 'quantity' => 150.0, 'unit' => 'g', 'kcal' => 285, 'kcal_reference' => 190.0, 'protein_g' => 39.0, 'protein_reference' => 26.0, 'photo' => null],
+            ['label' => 'Sauce curry', 'quantity' => 2.0, 'unit' => 'portion', 'kcal' => 90, 'kcal_reference' => 45.2, 'protein_g' => 1.0, 'protein_reference' => 0.5, 'photo' => null],
         ], $estimation->lignes);
         $this->assertSame(635, $estimation->kcalTotal);
         $this->assertSame([], $estimation->alimentsACompleter());
@@ -107,7 +107,7 @@ class EstimationRepasTest extends TestCase
         $this->assertSame([160, 24], array_column($estimation->lignes, 'kcal'));
 
         $modele = $this->simulerLeModele();
-        app(EstimationRepas::class)->estimer($this->utilisateur, 'salade, vinaigrette', null);
+        app(EstimationRepas::class)->estimer($this->utilisateur, 'salade, vinaigrette');
         $modele->assertRequest(fn (array $requetes) => $this->assertStringContainsString('Vinaigrette maison | cc, cs, pièce ou portion = 1 cs (~15g)', $requetes[0]->prompt()));
     }
 
@@ -221,7 +221,7 @@ class EstimationRepasTest extends TestCase
         ReferenceFood::factory()->for($this->utilisateur)->parPiece(120, '1 pilon')->create(['label' => 'Poulet fumé']);
         $modele = $this->simulerLeModele();
 
-        app(EstimationRepas::class)->estimer($this->utilisateur, 'riz et poulet au curry', null);
+        app(EstimationRepas::class)->estimer($this->utilisateur, 'riz et poulet au curry');
 
         $modele->assertRequest(function (array $requetes): void {
             $this->assertCount(1, $requetes);
@@ -340,7 +340,7 @@ class EstimationRepasTest extends TestCase
         $this->simulerLeModele();
 
         Livewire::test(CreateMeal::class)
-            ->fillForm(['photo_path' => UploadedFile::fake()->image('assiette.jpg')])
+            ->fillForm(['photo_paths' => [UploadedFile::fake()->image('assiette.jpg')]])
             ->callAction(TestAction::make('estimer')->schemaComponent('assistant'))
             ->assertNotified('Estimation : 635 kcal');
 

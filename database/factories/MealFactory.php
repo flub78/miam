@@ -24,7 +24,7 @@ class MealFactory extends Factory
             'estimated_kcal' => fake()->numberBetween(150, 1200),
             'context_tag' => null,
             'note' => null,
-            'photo_path' => null,
+            'photo_paths' => null,
         ];
     }
 }
