@@ -34,6 +34,7 @@ Les comptes se gèrent dans le panel d'administration (`/admin` → **Utilisateu
 | Créer un compte | **Créer**, renseigner nom et e-mail, choisir le rôle **user**, laisser le mot de passe vide : un lien de définition est envoyé au titulaire. |
 | Suspendre un accès | Action **Désactiver** sur la ligne ; **Activer** pour le rétablir (les comptes désactivés apparaissent avec le filtre de statut). |
 | Renvoyer un lien de mot de passe | Action **Envoyer un lien de mot de passe**. |
+| Vérifier l'envoi des e-mails | Menu **Test d'e-mail** : saisir destinataire, titre et corps, puis **Envoyer**. Le succès ou les messages d'erreur s'affichent sous le formulaire. « Aucun e-mail expédié » : la messagerie n'est pas réglée (variables `MAIL_*` du `.env`). |
 | Créer le premier administrateur | `php artisan laraskel-users:creer-admin vous@example.com --name="Vous"` (un lien de définition du mot de passe est envoyé). |
 
 Le rôle **user** suffit pour utiliser Miam ; **admin** donne en plus l'accès au panel

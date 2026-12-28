@@ -146,6 +146,7 @@ Description fonctionnelle, sans schéma de base.
 
 - **FR-1** — Un administrateur crée un compte utilisateur (identité, e-mail) ; l'utilisateur définit son mot de passe via un lien de première connexion.
 - **FR-2** — Un administrateur peut désactiver puis réactiver un compte, et déclencher une réinitialisation de mot de passe.
+- **FR-76** — Un administrateur peut **tester l'envoi d'e-mails** : il saisit un destinataire, un titre et un corps ; l'application affiche le succès de l'envoi ou les messages d'erreur, et signale une messagerie réglée pour ne rien expédier.
 - **FR-3** — L'utilisateur renseigne et modifie son profil (§6). La taille et la date de naissance sont requises pour le calcul du budget ; les autres champs sont optionnels.
 - **FR-4** — L'utilisateur enregistre dans son profil un historique libre des changements d'habitudes déjà acquis (ex. « sucre supprimé dans le café »).
 - **FR-5** — Chaque utilisateur n'accède qu'à ses propres données de suivi ; aucune vue inter-utilisateurs n'existe, y compris pour l'administrateur.
