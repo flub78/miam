@@ -4,13 +4,11 @@ namespace App\Filament\App\Resources\WeighIns\Pages;
 
 use App\Filament\App\Resources\WeighIns\WeighInResource;
 use App\Filament\App\Widgets\CourbePoids;
-use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ManageRecords;
-use Laraskel\Charts\Widgets\Graphique;
 
 /**
- * Liste des pesées avec la courbe de poids au-dessus : chaque création,
- * correction ou suppression rafraîchit la courbe (FR-32).
+ * Liste des pesées avec la courbe de poids au-dessus : chaque correction
+ * ou suppression rafraîchit la courbe (FR-32), une création ramène au tableau de bord.
  */
 class ManageWeighIns extends ManageRecords
 {
@@ -19,10 +17,7 @@ class ManageWeighIns extends ManageRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make()
-                ->label('Nouvelle pesée')
-                ->createAnother(false)
-                ->after(fn () => $this->dispatch(Graphique::EVENEMENT_RAFRAICHIR)),
+            WeighInResource::actionCreer(),
         ];
     }
 

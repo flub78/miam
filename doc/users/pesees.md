@@ -2,14 +2,14 @@
 
 ## Saisir une pesée
 
-Menu **Suivi → Pesées → Nouvelle pesée** :
+Bouton **Pesée** en haut du tableau de bord, ou menu **Suivi → Pesées → Nouvelle pesée** :
 
 - **Date** : aujourd'hui par défaut ; une date passée est acceptée, pas une date future ;
 - **Poids** (kg, de 20 à 400) ;
 - facultatif : masse grasse et masse musculaire (%), note.
 
 Plusieurs pesées le même jour sont permises : les courbes et la tendance utilisent leur
-moyenne. La courbe au-dessus de la liste se met à jour dès l'enregistrement.
+moyenne. Une fois la pesée enregistrée, vous revenez au tableau de bord, à jour.
 
 ## Corriger ou supprimer une pesée
 

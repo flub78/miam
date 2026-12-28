@@ -3,9 +3,11 @@
 namespace App\Filament\App\Resources\BodyMeasurements;
 
 use App\Enums\TypeMesure;
+use App\Filament\App\Pages\TableauDeBord;
 use App\Filament\App\Resources\BodyMeasurements\Pages\ManageBodyMeasurements;
 use App\Models\BodyMeasurement;
 use BackedEnum;
+use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
@@ -90,6 +92,22 @@ class BodyMeasurementResource extends Resource
                     ->maxLength(500)
                     ->columnSpanFull(),
             ]);
+    }
+
+    /**
+     * Saisie d'une mensuration en fenêtre modale, depuis la liste ou le tableau de bord, où
+     * elle ramène (FR-77).
+     */
+    public static function actionCreer(): CreateAction
+    {
+        return CreateAction::make()
+            ->model(BodyMeasurement::class)
+            ->authorize(fn (): bool => self::canCreate())
+            ->schema(fn (Schema $schema): Schema => self::form($schema))
+            ->label('Nouvelle mesure')
+            ->modalHeading('Nouvelle mesure')
+            ->createAnother(false)
+            ->successRedirectUrl(fn (): string => TableauDeBord::getUrl());
     }
 
     public static function table(Table $table): Table

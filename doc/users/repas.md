@@ -2,7 +2,7 @@
 
 ## Enregistrer un repas
 
-Menu **Alimentation → Repas → Nouveau repas** :
+Bouton **Repas** en haut du tableau de bord, ou menu **Alimentation → Repas → Nouveau repas** :
 
 - **Date et heure** : maintenant par défaut ; un repas passé est accepté (repas oublié),
   pas un repas futur ;
@@ -21,6 +21,9 @@ Menu **Alimentation → Repas → Nouveau repas** :
 Le formulaire affiche le **budget restant ce jour-là** et ce qu'il restera après ce
 repas (ou le dépassement) : de quoi décider de retirer ou d'ajouter un aliment avant
 d'enregistrer. Il faut avoir fixé un [objectif](objectifs.md).
+
+Une fois le repas enregistré, vous revenez au tableau de bord, à jour. Après la correction d'un
+repas existant, vous revenez à la liste des repas.
 
 ## Détailler les aliments
 

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\App\Pages\TableauDeBord;
 use App\Filament\App\Resources\WeighIns\Pages\ManageWeighIns;
 use App\Models\SuspensionPeriod;
 use App\Models\User;
@@ -35,7 +36,7 @@ class PeseesTest extends TestCase
             ->callMountedAction()
             ->assertHasNoFormErrors()
             ->assertNotified()
-            ->assertDispatched(Graphique::EVENEMENT_RAFRAICHIR);
+            ->assertRedirect(TableauDeBord::getUrl());
 
         $pesee = WeighIn::sole();
         $this->assertSame($utilisateur->id, $pesee->user_id);

@@ -2,10 +2,12 @@
 
 namespace App\Filament\App\Resources\WeighIns;
 
+use App\Filament\App\Pages\TableauDeBord;
 use App\Filament\App\Resources\WeighIns\Pages\ManageWeighIns;
 use App\Models\SuspensionPeriod;
 use App\Models\WeighIn;
 use BackedEnum;
+use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
@@ -90,6 +92,22 @@ class WeighInResource extends Resource
                     ->maxLength(500)
                     ->columnSpanFull(),
             ]);
+    }
+
+    /**
+     * Saisie d'une pesée en fenêtre modale, depuis la liste ou le tableau de bord, où
+     * elle ramène (FR-77).
+     */
+    public static function actionCreer(): CreateAction
+    {
+        return CreateAction::make()
+            ->model(WeighIn::class)
+            ->authorize(fn (): bool => self::canCreate())
+            ->schema(fn (Schema $schema): Schema => self::form($schema))
+            ->label('Nouvelle pesée')
+            ->modalHeading('Nouvelle pesée')
+            ->createAnother(false)
+            ->successRedirectUrl(fn (): string => TableauDeBord::getUrl());
     }
 
     public static function table(Table $table): Table
