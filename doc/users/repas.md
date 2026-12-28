@@ -9,7 +9,7 @@ Bouton **Repas** en haut du tableau de bord, ou menu **Alimentation → Repas �
 - **Moment** : proposé selon l'heure (petit-déjeuner, déjeuner, goûter, dîner).
   Choisissez dans la liste (collation, apéro, dessert…) ou tapez un autre moment ;
 - **Contexte** (facultatif) : un mot-clé libre qui regroupe des repas d'un même
-  contexte social, par exemple `repas amis`, `aéroclub`, `club marche`. Les contextes
+  contexte social, par exemple `repas amis`, `restaurant`, `club marche`. Les contextes
   déjà utilisés sont proposés ; saisi avec d'autres majuscules ou espaces (`Repas  AMIS`),
   un contexte existant garde son orthographe. Voir [Contextes](contexte.md) ;
 - **Calories du repas** : votre estimation globale, ou la somme des aliments si vous

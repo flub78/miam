@@ -123,7 +123,7 @@ class MealForm
                         TextInput::make('context_tag')
                             ->label('Contexte')
                             ->datalist(fn (): array => Meal::contextesConnus())
-                            ->placeholder('Ex. : repas amis, aéroclub')
+                            ->placeholder('Ex. : repas amis, restaurant')
                             ->helperText('Facultatif : regroupe les repas d\'un même contexte social.')
                             ->maxLength(60),
                     ]),

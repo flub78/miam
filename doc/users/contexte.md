@@ -1,7 +1,7 @@
 # Contextes
 
 Un **contexte** est un mot-clé libre ajouté à un [repas](repas.md), par exemple
-`repas amis`, `aéroclub`, `club marche`. La vue **Contextes** permet de vérifier si un
+`repas amis`, `restaurant`, `club marche`. La vue **Contextes** permet de vérifier si un
 contexte social freine réellement votre perte de poids.
 
 ## Lire la vue par contexte
