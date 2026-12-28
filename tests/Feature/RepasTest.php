@@ -211,7 +211,7 @@ class RepasTest extends TestCase
         $formulaire->assertSee('« Riz blanc cuit » (votre table)');
     }
 
-    public function test_une_valeur_saisie_n_est_jamais_recalculee(): void
+    public function test_une_valeur_saisie_suit_la_quantite_et_se_vide_pour_retrouver_celle_de_la_table(): void
     {
         Repeater::fake();
         $formulaire = Livewire::test(CreateMeal::class)
@@ -219,11 +219,49 @@ class RepasTest extends TestCase
             ->set('data.items.0.quantity', 100)
             ->set('data.items.0.kcal', 95)
             ->set('data.items.0.protein_g', 1.5)
-            ->set('data.items.0.quantity', 200)
-            ->set('data.items.0.label', 'Avocat');
+            ->set('data.items.0.quantity', 200);
+        $this->assertLigne($formulaire, ['kcal' => 190, 'protein_g' => 3.0]);
 
-        $this->assertLigne($formulaire, ['kcal' => 95, 'protein_g' => 1.5]);
-        $formulaire->assertDontSee('(votre table)');
+        // effacer la quantité avant de la retaper ne fait pas perdre la proportion
+        $formulaire->set('data.items.0.quantity', null)->set('data.items.0.quantity', 50);
+        $this->assertLigne($formulaire, ['kcal' => 48, 'protein_g' => 0.8]);
+
+        $formulaire->set('data.items.0.quantity', 200)->assertDontSee('(votre table)')->set('data.items.0.kcal', null);
+        $this->assertLigne($formulaire, ['kcal' => 178, 'protein_g' => 3.0]);
+        $formulaire->set('data.items.0.protein_g', null)->assertSee('« Banane » (votre table)')->assertSet('data.estimated_kcal', 178);
+        $this->assertLigne($formulaire, ['kcal' => 178, 'protein_g' => 2.2]);
+    }
+
+    public function test_apres_un_changement_d_unite_la_valeur_saisie_vaut_pour_la_nouvelle_quantite(): void
+    {
+        Repeater::fake();
+        $formulaire = Livewire::test(CreateMeal::class)
+            ->set('data.items', [['label' => 'Zorglub', 'quantity' => 200, 'unit' => 'g', 'kcal' => 300, 'protein_g' => 10]])
+            ->set('data.items.0.unit', 'portion')
+            ->set('data.items.0.quantity', 1);
+        $this->assertLigne($formulaire, ['kcal' => 300, 'protein_g' => 10]);
+
+        $formulaire->set('data.items.0.quantity', 2);
+        $this->assertLigne($formulaire, ['kcal' => 600, 'protein_g' => 20]);
+    }
+
+    public function test_corriger_la_quantite_d_un_repas_enregistre_recalcule_calories_et_proteines(): void
+    {
+        $repas = Meal::factory()->for($this->utilisateur)->create(['estimated_kcal' => 313]);
+        $inconnu = $repas->items()->create(['label' => 'Zorglub', 'quantity' => 200, 'unit' => 'g', 'kcal' => 300, 'protein_g' => 10]);
+        // 15 g de banane, arrondis : la valeur de la table (89) sert, pas celle déduite de 13 kcal (86,7)
+        $banane = $repas->items()->create(['label' => 'Banane', 'quantity' => 15, 'unit' => 'g', 'kcal' => 13, 'protein_g' => 0.2]);
+
+        Livewire::test(EditMeal::class, ['record' => $repas->id])
+            ->set("data.items.record-{$inconnu->id}.quantity", 100)
+            ->set("data.items.record-{$banane->id}.quantity", 150)
+            ->assertSet('data.estimated_kcal', 284)
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame([150, '5.0'], [$inconnu->refresh()->kcal, $inconnu->protein_g]);
+        $this->assertSame(134, $banane->refresh()->kcal);
+        $this->assertSame(284, $repas->refresh()->estimated_kcal);
     }
 
     public function test_un_aliment_connu_est_retrouve_par_une_requete_ciblee_malgre_casse_et_accents(): void

@@ -260,7 +260,7 @@ final class CorrectionRepas
             return null;
         }
 
-        return (float) $ligne[$champ] * (in_array($ligne['unit'] ?? null, MealItem::UNITES_POUR_100, true) ? 100 : 1) / (float) $ligne['quantity'];
+        return MealItem::reference((float) $ligne[$champ], (float) $ligne['quantity'], (string) ($ligne['unit'] ?? ''));
     }
 
     /**

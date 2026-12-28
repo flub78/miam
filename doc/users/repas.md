@@ -28,8 +28,13 @@ Facultatif. Dans **Aliments → Ajouter un aliment**, pour chaque aliment : son 
 quantité, l'unité (g, ml, cc, cs, pièce, portion), les calories et les protéines.
 
 - Un aliment de votre [table de référence](table-reference.md) est proposé pendant la
-  saisie : avec une quantité, ses calories et ses protéines sont calculées pour vous, et
-  recalculées si vous changez la quantité. Une valeur que vous tapez n'est jamais remplacée ;
+  saisie : avec une quantité, ses calories et ses protéines sont calculées pour vous ;
+- **changer la quantité** recalcule les calories et les protéines en proportion, même si vous les
+  aviez tapées, et même dans un repas déjà enregistré. Après un changement d'unité, indiquez la
+  nouvelle quantité : les valeurs affichées valent alors pour elle, puis suivent à nouveau ;
+- **revenir à la valeur par défaut** : videz le champ des calories ou des protéines. Miam y remet la
+  valeur de l'assistant ou de la table officielle si l'aliment vient d'en être tiré, sinon celle de
+  votre table. S'il n'en connaît aucune, le champ reste vide ;
 - **en cuillères** : `cc` pour une cuillère à café (5 ml), `cs` pour une cuillère à soupe (15 ml),
   rases. Miam prend la valeur par cuillère de votre table si elle y est (« 1 cs »), sinon la calcule
   d'après la valeur pour 100 g en comptant 1 g par ml. C'est trop pour une poudre légère (cacao,

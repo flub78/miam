@@ -17,7 +17,7 @@ une seule fois.
    dépasser, retirez un aliment (icône de corbeille) : le total et le budget se
    recalculent.
 5. Corrigez ce qui est faux : un aliment mal reconnu (renommez-le et revoyez ses
-   calories), une quantité (les calories suivent) ou des calories mal jugées. Si
+   calories), une quantité (les calories et les protéines suivent) ou des calories mal jugées. Si
    l'estimation est **incomplète**, saisissez les calories des aliments signalés.
 6. Choisissez le **Moment** et, au besoin, le **Contexte** (`repas amis`…), puis
    **Créer**.

@@ -281,14 +281,25 @@ class EstimationRepasTest extends TestCase
         $formulaire->set("data.items.{$cles[1]}.quantity", 100)
             ->assertSet("data.items.{$cles[1]}.kcal", 190)
             ->assertSet('data.estimated_kcal', 540)
-            // des calories saisies à la main ne sont plus écrasées
+            // des calories saisies à la main suivent aussi la quantité
             ->set("data.items.{$cles[1]}.kcal", 210)
             ->set("data.items.{$cles[1]}.quantity", 120)
-            ->assertSet("data.items.{$cles[1]}.kcal", 210)
-            // un aliment renommé ne garde pas la valeur du précédent
+            ->assertSet("data.items.{$cles[1]}.kcal", 252)
+            // vidées, elles reprennent la valeur de l'assistant
+            ->set("data.items.{$cles[1]}.kcal", null)
+            ->assertSet("data.items.{$cles[1]}.kcal", 228)
+            ->set("data.items.{$cles[1]}.protein_g", 10)
+            ->set("data.items.{$cles[1]}.protein_g", null)
+            ->assertSet("data.items.{$cles[1]}.protein_g", 31.2)
+            ->assertSet('data.estimated_kcal', 578)
+            // un aliment renommé garde ses calories, qui suivent la quantité
             ->set("data.items.{$cles[2]}.label", 'Sauce tomate')
+            ->assertSet("data.items.{$cles[2]}.kcal", 90)
             ->set("data.items.{$cles[2]}.quantity", 4)
-            ->assertSet("data.items.{$cles[2]}.kcal", 90);
+            ->assertSet("data.items.{$cles[2]}.kcal", 180)
+            // sa valeur par défaut n'est plus celle de l'aliment précédent
+            ->set("data.items.{$cles[2]}.kcal", null)
+            ->assertSet("data.items.{$cles[2]}.kcal", null);
     }
 
     public function test_les_proteines_suivent_les_aliments_ou_restent_a_saisir(): void
@@ -303,10 +314,11 @@ class EstimationRepasTest extends TestCase
         $formulaire->set("data.items.{$cles[1]}.quantity", 100)
             ->assertSet("data.items.{$cles[1]}.protein_g", 26.0)
             ->assertSet('data.protein_g', 32.4)
-            // sans les protéines d'un aliment, un total serait faussement bas
+            // sans les protéines d'un aliment, inconnu des tables, un total serait faussement bas
+            ->set("data.items.{$cles[1]}.label", 'Zorglub')
             ->set("data.items.{$cles[1]}.protein_g", null)
             ->assertSet('data.protein_g', null)
-            ->assertSee('Protéines inconnues pour : Poulet maison.')
+            ->assertSee('Protéines inconnues pour : Zorglub.')
             // un total saisi à la main est gardé
             ->set('data.protein_g', 40)
             ->set("data.items.{$cles[0]}.quantity", 100)
@@ -315,7 +327,7 @@ class EstimationRepasTest extends TestCase
             ->assertHasNoFormErrors();
 
         $this->assertSame('40.0', Meal::query()->sole()->protein_g);
-        $this->assertNull(Meal::query()->sole()->items()->where('label', 'Poulet maison')->value('protein_g'));
+        $this->assertNull(Meal::query()->sole()->items()->where('label', 'Zorglub')->value('protein_g'));
     }
 
     public function test_un_aliment_sans_calories_est_signale_et_doit_etre_complete_avant_l_enregistrement(): void

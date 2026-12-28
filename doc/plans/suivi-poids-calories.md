@@ -614,6 +614,8 @@ CU-6 (croisement bilan / contexte).
       ses aliments (FR-19) ; tests.
 - [x] Discussion avec l'assistant dans le formulaire de repas (`CorrectionRepas`, FR-74) ; tests.
 - [x] `doc/users/repas.md`, `repas-photo.md`.
+- [x] Calories et protéines proportionnelles à la quantité, valeur par défaut rétablie en vidant
+      le champ (FR-75) ; tests.
 - [ ] Rendu vérifié dans un navigateur et sur smartphone.
 
 ### Plus tard — Sauvegarde hors du serveur (idée, non planifiée)

@@ -109,6 +109,15 @@ class MealItem extends Model
     }
 
     /**
+     * Valeur pour 100 g / 100 ml, ou par cuillère, pièce ou portion, d'où vient
+     * la valeur (calories ou protéines) d'une quantité non nulle.
+     */
+    public static function reference(float $valeur, float $quantite, string $unite): float
+    {
+        return $valeur * (in_array($unite, self::UNITES_POUR_100, true) ? 100 : 1) / $quantite;
+    }
+
+    /**
      * Protéines d'une quantité, en grammes au dixième, sur le même principe.
      */
     public static function proteines(float $valeur, float $quantite, string $unite): float
