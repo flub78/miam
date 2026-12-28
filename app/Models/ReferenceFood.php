@@ -81,26 +81,65 @@ class ReferenceFood extends Model
 
     /**
      * Valeur connue de l'utilisateur connecté pour cette unité : kcal pour
-     * 100 g / 100 ml, ou par pièce ou portion ; `null` si la table ne l'a pas.
+     * 100 g / 100 ml, ou par cuillère, pièce ou portion ; `null` si la table ne l'a pas.
      */
     public static function valeurPour(string $libelle, string $unite): ?float
     {
-        return self::valeurConnue($libelle, in_array($unite, MealItem::UNITES_POUR_100, true) ? 'kcal_per_100' : 'kcal_per_unit');
+        return self::valeurConnue($libelle, $unite, 'kcal');
     }
 
     /**
      * Protéines connues de l'utilisateur connecté pour cette unité (FR-70), en
-     * grammes pour 100 g / 100 ml, ou par pièce ou portion ; `null` sinon.
+     * grammes pour 100 g / 100 ml, ou par cuillère, pièce ou portion ; `null` sinon.
      */
     public static function proteinesPour(string $libelle, string $unite): ?float
     {
-        return self::valeurConnue($libelle, in_array($unite, MealItem::UNITES_POUR_100, true) ? 'protein_per_100' : 'protein_per_unit');
+        return self::valeurConnue($libelle, $unite, 'protein');
     }
 
-    private static function valeurConnue(string $libelle, string $champ): ?float
+    /**
+     * @param  'kcal'|'protein'  $nature
+     */
+    private static function valeurConnue(string $libelle, string $unite, string $nature): ?float
     {
-        $valeur = self::query()->where('normalized_label', self::normaliser($libelle))->value($champ);
+        return self::query()->where('normalized_label', self::normaliser($libelle))->first()?->valeur($unite, $nature);
+    }
 
-        return $valeur === null ? null : (float) $valeur;
+    /**
+     * Valeur de l'aliment pour 100 g / 100 ml, ou par cuillère, pièce ou portion,
+     * selon l'unité ; `null` si inconnue. Une cuillère prend la valeur de la
+     * portion si celle-ci est une cuillère (« 1 cs (~15g) »), sinon la valeur
+     * pour 100 g / 100 ml d'après son volume, en comptant 1 g par ml.
+     *
+     * @param  'kcal'|'protein'  $nature
+     */
+    public function valeur(string $unite, string $nature): ?float
+    {
+        $pour100 = $this->getAttribute($nature.'_per_100');
+        $parUnite = $this->getAttribute($nature.'_per_unit');
+        $volume = MealItem::CUILLERES[$unite] ?? null;
+        $cuillere = $this->cuillere();
+
+        return match (true) {
+            in_array($unite, MealItem::UNITES_POUR_100, true) => $pour100 === null ? null : (float) $pour100,
+            $volume === null => $parUnite === null ? null : (float) $parUnite,
+            $cuillere !== null && $parUnite !== null => (float) $parUnite * $volume / MealItem::CUILLERES[$cuillere],
+            default => $pour100 === null ? null : (float) $pour100 * $volume / 100,
+        };
+    }
+
+    /**
+     * Cuillère que désigne la portion de référence (« 1 cc (~7g) », « 1 cuillère
+     * à soupe »), `null` si c'est une autre portion.
+     *
+     * @return 'cc'|'cs'|null
+     */
+    public function cuillere(): ?string
+    {
+        return match (preg_match('/^\s*1\s*(cc|cs)(?!\p{L})/iu', MealItem::abregerLesCuilleres((string) $this->unit_label), $trouve) === 1 ? mb_strtolower($trouve[1]) : null) {
+            'cc' => 'cc',
+            'cs' => 'cs',
+            default => null,
+        };
     }
 }

@@ -15,6 +15,7 @@ use App\Filament\App\Widgets\Proteines;
 use App\Models\Goal;
 use App\Models\Meal;
 use App\Models\Profile;
+use App\Models\SuspensionPeriod;
 use App\Models\User;
 use App\Models\WeighIn;
 use Filament\Widgets\ChartWidget;
@@ -218,6 +219,22 @@ class WidgetsAlimentationTest extends TestCase
         Livewire::test(BudgetDuJour::class)
             ->assertSeeInOrder(['Il reste', '1 200', '600 kcal consommées sur 1 800'])
             ->assertSeeHtml('stroke-dasharray="33 100"');
+    }
+
+    public function test_l_anneau_du_jour_montre_les_proteines_et_ce_qui_est_estime(): void
+    {
+        Goal::query()->update(['protein_target_g' => null, 'protein_minimum_g' => null]);
+        Meal::query()->whereDate('eaten_at', '2026-12-03')->update(['estimated_kcal' => 600, 'protein_g' => 42.4]);
+
+        Livewire::test(BudgetDuJour::class)
+            ->assertSeeInOrder(['Il reste', '1 200', 'kcal', '42 g', 'de protéines'])
+            ->assertDontSee('estimé(s)');
+
+        Meal::factory()->for($this->utilisateur)->create(['eaten_at' => '2026-12-03 07:00', 'description' => 'lentilles vertes cuites 200g', 'estimated_kcal' => 254, 'protein_g' => null]);
+        // une suspension écarte le jour de la moyenne, pas de l'anneau
+        SuspensionPeriod::factory()->for($this->utilisateur)->create(['starts_on' => '2026-12-01', 'ends_on' => '2026-12-05']);
+
+        Livewire::test(BudgetDuJour::class)->assertSee(['63 g', 'Protéines : dont 1 repas estimé(s)']);
     }
 
     public function test_sans_objectif_l_anneau_invite_a_en_fixer_un(): void

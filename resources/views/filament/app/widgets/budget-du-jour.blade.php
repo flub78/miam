@@ -33,6 +33,7 @@
                     <span>{{ $restant < 0 ? 'Dépassé de' : 'Il reste' }}</span>
                     <strong class="miam-chiffre text-4xl">{{ Nombre::entier(abs($restant)) }}</strong>
                     <span>kcal</span>
+                    <span class="mt-1"><strong>{{ Nombre::entier($proteines) }} g</strong> de protéines</span>
                 </div>
             </div>
             <p class="mt-4 text-center text-sm">{{ Nombre::entier($calories) }} kcal consommées sur {{ Nombre::entier($budget) }}</p>
@@ -44,6 +45,9 @@
                         Au-delà des {{ Nombre::entier($visees) }} kcal visées, mais dans le budget.
                     @endif
                 </p>
+            @endif
+            @if ($reservesProteines !== '')
+                <p class="mt-1 text-center text-sm">Protéines : {{ Str::lcfirst($reservesProteines) }}</p>
             @endif
         @endif
     </x-filament::section>

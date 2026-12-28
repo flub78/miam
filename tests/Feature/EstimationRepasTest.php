@@ -95,6 +95,22 @@ class EstimationRepasTest extends TestCase
         $this->assertSame(130, $estimation->kcalTotal);
     }
 
+    public function test_l_assistant_peut_compter_en_cuilleres(): void
+    {
+        ReferenceFood::factory()->for($this->utilisateur)->parPiece(80, '1 cs (~15g)')->create(['label' => 'Vinaigrette maison']);
+        $estimation = EstimationRepas::depuisDonnees(['aliments' => [
+            ['libelle' => 'Vinaigrette maison', 'quantite' => 2, 'unite' => 'cs', 'kcal_reference' => null, 'proteines_reference' => 0.1],
+            ['libelle' => 'Sauce curry', 'quantite' => 2, 'unite' => 'cc', 'kcal_reference' => 12, 'proteines_reference' => 0.2],
+        ]], 'mention');
+
+        $this->assertSame(['cs', 'cc'], array_column($estimation->lignes, 'unit'));
+        $this->assertSame([160, 24], array_column($estimation->lignes, 'kcal'));
+
+        $modele = $this->simulerLeModele();
+        app(EstimationRepas::class)->estimer($this->utilisateur, 'salade, vinaigrette', null);
+        $modele->assertRequest(fn (array $requetes) => $this->assertStringContainsString('Vinaigrette maison | cc, cs, pièce ou portion = 1 cs (~15g)', $requetes[0]->prompt()));
+    }
+
     public function test_un_aliment_absent_de_la_table_prend_sa_valeur_officielle_si_l_estimation_la_confirme(): void
     {
         ReferenceFood::factory()->for($this->utilisateur)->create(['label' => 'Morbier', 'kcal_per_100' => 340, 'protein_per_100' => null]);

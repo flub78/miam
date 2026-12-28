@@ -23,7 +23,7 @@ une seule fois.
    **Créer**.
 
 Le repas apparaît dans la liste, et les graphiques de calories et le budget de la
-semaine en tiennent compte. Les aliments avec une quantité en g, ml, pièce ou portion
+semaine en tiennent compte. Les aliments avec une quantité en g, ml, cuillère, pièce ou portion
 enrichissent votre [table de référence](table-reference.md).
 
 ## Ce que l'assistant sait de vous

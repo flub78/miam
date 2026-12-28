@@ -167,7 +167,7 @@ final readonly class AssistantContext
      * description, seuls ceux qui partagent un mot avec elle, les plus proches
      * d'abord ; sans (photo), les plus récemment modifiés.
      *
-     * @return list<array{nom: string, pour_100: bool, portion: ?string}> `pour_100` : quantité en g ou ml admise ; `portion` : ce que vaut une pièce ou portion, `null` si non admise
+     * @return list<array{nom: string, pour_100: bool, cuillere: bool, portion: ?string}> `pour_100` : quantité en g, ml ou cuillères admise ; `cuillere` : la portion est une cuillère ; `portion` : ce que vaut une pièce ou portion, `null` si non admise
      */
     public function alimentsConnus(User $utilisateur, ?string $description = null): array
     {
@@ -193,6 +193,7 @@ final readonly class AssistantContext
             ->map(fn (ReferenceFood $aliment): array => [
                 'nom' => $aliment->label,
                 'pour_100' => $aliment->kcal_per_100 !== null,
+                'cuillere' => $aliment->kcal_per_unit !== null && $aliment->cuillere() !== null,
                 'portion' => $aliment->kcal_per_unit === null ? null : ($aliment->unit_label ?? '1 portion'),
             ])
             ->values()

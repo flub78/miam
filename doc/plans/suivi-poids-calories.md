@@ -598,6 +598,14 @@ CU-6 (croisement bilan / contexte).
 - [x] Page « À propos » en fin de menu (FR-73) : phrase de synthèse, date et commit déployés
       (`VersionDeployee`, fichier écrit par `laraskel:deployer`) ; tests.
 
+### Hors lot — Cuillères, protéines dans l'anneau, sauvegarde
+
+- [x] Unités `cc` et `cs` : saisie, table de référence, estimation de l'assistant ; tests.
+- [x] Protéines du jour au centre de l'anneau (FR-68) ; tests.
+- [x] `php artisan miam:sauvegarder-base` : copie par SSH de la base de
+      production (`--locale` : du poste) dans `sauvegardes/`, chiffrée si
+      `MIAM_PASSWORD` est définie ; seule la copie chiffrée est versionnable ; tests.
+
 ### Plus tard — Sauvegarde hors du serveur (idée, non planifiée)
 
 Hors périmètre du [PRD](../prds/suivi-poids-calories.md). L'export individuel suffit pour un

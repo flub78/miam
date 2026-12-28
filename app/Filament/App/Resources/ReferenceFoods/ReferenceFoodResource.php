@@ -126,7 +126,7 @@ class ReferenceFoodResource extends Resource
                     ->step(0.1),
                 TextInput::make('unit_label')
                     ->label('Portion de référence')
-                    ->placeholder('Ex. : 1 pot, 1 part (~75 g)')
+                    ->placeholder('Ex. : 1 pot, 1 cs, 1 part (~75 g)')
                     ->maxLength(60)
                     ->requiredWith('kcal_per_unit,protein_per_unit')
                     ->validationMessages([

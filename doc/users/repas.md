@@ -25,11 +25,15 @@ d'enregistrer. Il faut avoir fixé un [objectif](objectifs.md).
 ## Détailler les aliments
 
 Facultatif. Dans **Aliments → Ajouter un aliment**, pour chaque aliment : son nom, la
-quantité, l'unité (g, ml, pièce, portion), les calories et les protéines.
+quantité, l'unité (g, ml, cc, cs, pièce, portion), les calories et les protéines.
 
 - Un aliment de votre [table de référence](table-reference.md) est proposé pendant la
   saisie : avec une quantité, ses calories et ses protéines sont calculées pour vous, et
   recalculées si vous changez la quantité. Une valeur que vous tapez n'est jamais remplacée ;
+- **en cuillères** : `cc` pour une cuillère à café (5 ml), `cs` pour une cuillère à soupe (15 ml),
+  rases. Miam prend la valeur par cuillère de votre table si elle y est (« 1 cs »), sinon la calcule
+  d'après la valeur pour 100 g en comptant 1 g par ml. C'est trop pour une poudre légère (cacao,
+  farine) : corrigez alors les calories, Miam s'en souviendra ;
 - si le nom n'est pas dans votre table, les protéines viennent de l'aliment au nom le plus proche,
   dans votre table puis dans la table officielle. Il est indiqué sous le champ : corrigez s'il ne
   convient pas. Les calories, elles, restent à saisir ;
@@ -90,7 +94,7 @@ En haut de la page **Repas** et sur le **Tableau de bord** :
 Sur le **Tableau de bord** seulement :
 
 - **Aujourd'hui** : l'anneau se remplit avec vos repas ; au centre, ce qu'il reste ou le
-  dépassement. Un trait marque vos calories visées ;
+  dépassement, puis les protéines du jour. Un trait marque vos calories visées ;
 - **Protéines**, si vous avez un objectif : le total du jour et la moyenne des 7 derniers jours
   terminés, avec la mention « Objectif atteint » ou « Sous votre minimum », et ce qui est estimé ;
 - **Calories de la semaine** : une ligne par jour depuis lundi, découpée par moment de repas.

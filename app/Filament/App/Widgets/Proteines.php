@@ -54,10 +54,7 @@ class Proteines extends StatsOverviewWidget
 
         return [
             Stat::make('Aujourd\'hui', Nombre::entier((int) round($duJour['total'])).' g')
-                ->description(implode(' ', array_filter([
-                    $duJour['estimes'] === 0 ? null : sprintf('Dont %d repas estimé(s) d\'après les aliments.', $duJour['estimes']),
-                    $duJour['incomplets'] === 0 ? null : sprintf('%d repas sans protéines, non estimable(s).', $duJour['incomplets']),
-                ])) ?: 'Seule la moyenne se compare à l\'objectif.'),
+                ->description(ProteinIntake::reserves($duJour) ?: 'Seule la moyenne se compare à l\'objectif.'),
             Stat::make(sprintf('Moyenne sur %d jours', ProteinIntake::JOURS_MOYENNE), $recent['moyenne'] === null ? '—' : Nombre::entier($recent['moyenne']).' g/jour')
                 ->description(self::detail($recent, $objectif, $niveau))
                 ->color($niveau?->couleur() ?? 'gray'),

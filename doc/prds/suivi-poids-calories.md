@@ -133,7 +133,7 @@ Description fonctionnelle, sans schéma de base.
 | **Pesée** | Une mesure de poids : date, poids en kg, note libre. Plusieurs par semaine, fréquence non imposée. |
 | **Mensuration** | Une mesure de tour de taille (cm) ou de masse grasse (%) : date, valeur, note libre. Indépendante des pesées, fréquence non imposée. |
 | **Repas** | Une prise alimentaire : date, moment (petit-déjeuner, déjeuner, collation, dîner, apéro, dessert…), description en texte libre, calories estimées, protéines optionnelles, note libre, tag de contexte optionnel, photo optionnelle. |
-| **Aliment de référence** | Une entrée de la table de référence calorique : libellé, valeur en kcal/100 g (ou 100 ml) **ou** kcal par pièce/portion fixe. Sert à fiabiliser les estimations suivantes. |
+| **Aliment de référence** | Une entrée de la table de référence calorique : libellé, valeur en kcal/100 g (ou 100 ml) **ou** kcal par cuillère/pièce/portion fixe. Sert à fiabiliser les estimations suivantes. |
 | **Bilan** | Un point périodique : date, pente de poids réelle observée, comparaison au rythme visé, décision (ajustement du budget, de l'estimation de maintenance, ou statu quo), texte de conclusion. Fixe la date du bilan suivant. |
 | **Entrée de journal de suivi** | Note datée de coaching/décision, la plus récente en premier ; inclut la régularité de saisie de la période. |
 | **Analyse des habitudes** | Document vivant : freins identifiés, leviers, hypothèses à tester, stratégies. |
@@ -183,7 +183,7 @@ Description fonctionnelle, sans schéma de base.
 
 ### 7.5 Table de référence calorique
 
-- **FR-22** — L'application maintient une table de référence des aliments déjà rencontrés : libellé + valeur kcal/100 g (ou 100 ml) ou kcal par pièce/portion fixe.
+- **FR-22** — L'application maintient une table de référence des aliments déjà rencontrés : libellé + valeur kcal/100 g (ou 100 ml) ou kcal par cuillère/pièce/portion fixe. Les quantités se saisissent en g, ml, cuillères à café ou à soupe, pièces ou portions.
 - **FR-23** — Lorsqu'un repas est estimé avec un **poids ou une quantité précise** pour un aliment absent de la table, l'aliment y est ajouté automatiquement, sans demande de confirmation, au moment de l'enregistrement du repas.
 - **FR-24** — Si un aliment déjà présent reçoit une nouvelle estimation significativement différente, la valeur existante est **ajustée** (pas de doublon).
 - **FR-25** — L'assistant réutilise la table de référence en priorité pour estimer un aliment déjà connu.

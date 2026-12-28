@@ -37,11 +37,19 @@ class MealItem extends Model
     public const UNITES_POUR_100 = ['g', 'ml'];
 
     /**
+     * Cuillères à café et à soupe : volume en ml. Leur valeur de référence est
+     * exprimée par cuillère ({@see ReferenceFood::valeur()}).
+     *
+     * @var array<string, int>
+     */
+    public const CUILLERES = ['cc' => 5, 'cs' => 15];
+
+    /**
      * Unités proposées à la saisie.
      *
      * @var array<string, string>
      */
-    public const UNITES = ['g' => 'g', 'ml' => 'ml', 'pièce' => 'pièce(s)', 'portion' => 'portion(s)'];
+    public const UNITES = ['g' => 'g', 'ml' => 'ml', 'cc' => 'cc (c. à café)', 'cs' => 'cs (c. à soupe)', 'pièce' => 'pièce(s)', 'portion' => 'portion(s)'];
 
     protected $fillable = ['reference_food_id', 'label', 'quantity', 'unit', 'kcal', 'protein_g'];
 
@@ -83,8 +91,16 @@ class MealItem extends Model
     }
 
     /**
+     * Remplace « cuillère à soupe », « c. à café »… par « cs » et « cc ».
+     */
+    public static function abregerLesCuilleres(string $texte): string
+    {
+        return (string) preg_replace(['/c(?:uill[èe]res?|\.)?\s*à\s*s(?:oupe|\.)?/iu', '/c(?:uill[èe]res?|\.)?\s*à\s*c(?:afé|\.)?/iu'], ['cs', 'cc'], $texte);
+    }
+
+    /**
      * Calories d'une quantité à partir d'une valeur pour 100 g / 100 ml, ou par
-     * pièce ou portion, selon l'unité.
+     * cuillère, pièce ou portion, selon l'unité.
      */
     public static function calories(float $valeur, float $quantite, string $unite): int
     {

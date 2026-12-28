@@ -110,6 +110,34 @@ composer test   # tests unitaires et fonctionnels
 composer qa     # Pint + PHPStan + tests, à passer avant chaque commit
 ```
 
+## Sauvegarder la base
+
+```bash
+read -rs MIAM_PASSWORD && export MIAM_PASSWORD   # saisie masquée ; facultatif
+php artisan miam:sauvegarder-base
+```
+
+La base de **production** est copiée par SSH dans `sauvegardes/`, avec les réglages de
+`deploy.hestia.env` et sans arrêter le site (`--locale` : celle de ce poste) :
+
+- avec `MIAM_PASSWORD`, en `miam-production-<date>.sqlite.enc`, chiffrée (AES-256) : elle peut être commitée ;
+- sans, en `miam-production-<date>.sqlite`, en clair : git l'ignore.
+
+Le dépôt est public : choisissez un mot de passe long (16 caractères au moins) et gardez-le ailleurs.
+Sans lui, la sauvegarde est perdue ; le changer ne protège pas les fichiers déjà publiés. Les photos
+des repas ne sont pas comprises.
+
+Pour déchiffrer, avec la même variable :
+
+```bash
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 1000000 -md sha256 -pass env:MIAM_PASSWORD \
+  -in sauvegardes/miam-production-<date>.sqlite.enc -out restauree.sqlite
+```
+
+Pour la restaurer sur ce poste, arrêtez l'application, mettez de côté `database/database.sqlite`, puis
+remplacez-le par `restauree.sqlite`. En production, suivez
+[Retrouver une base précédente](https://github.com/flub78/laraskel/blob/main/doc/users/deploiement-hestia.md#retrouver-une-base-précédente).
+
 ## Déploiement
 
 Sur un serveur administré par Hestia, depuis ce dossier :

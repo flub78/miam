@@ -105,7 +105,7 @@ class MealForm
                             ->maxLength(60),
                     ]),
                 Section::make('Aliments')
-                    ->description('Facultatif. Une quantité en g, ml, pièce ou portion enrichit votre table de référence ; un aliment connu de la table est calculé à partir de la quantité. À défaut, ses protéines viennent de l\'aliment le plus proche, indiqué sous le champ.')
+                    ->description('Facultatif. Une quantité en g, ml, cuillère (cc, cs), pièce ou portion enrichit votre table de référence ; un aliment connu de la table est calculé à partir de la quantité. À défaut, ses protéines viennent de l\'aliment le plus proche, indiqué sous le champ.')
                     ->schema([
                         Repeater::make('items')
                             ->hiddenLabel()
