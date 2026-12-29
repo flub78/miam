@@ -24,6 +24,7 @@
         "merge-pr",
         "plan",
         "pr-review",
+        "scaffold",
         "security-audit"
     ]
 }
