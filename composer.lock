@@ -1869,9 +1869,10 @@
             "dist": {
                 "type": "path",
                 "url": "../laraskel/packages/llm",
-                "reference": "ee8f5a842d4819f4e1d1c9fa85476a70fb6e2f6a"
+                "reference": "92a61f17dcd6a0fdb3c9272f9e2cbdbe14eb0036"
             },
             "require": {
+                "flub78/laraskel-charts": "@dev",
                 "flub78/laraskel-core": "@dev",
                 "illuminate/database": "^13.0",
                 "illuminate/support": "^13.0",
