@@ -36,7 +36,7 @@ développement du socle.
 | Socle Filament (panels, installation, thème charte) | Lot 1 → 5 | **Tranché** : Filament et le panel d'administration viennent de la brique users ; le **panel utilisateur** est créé dans Miam (la brique n'en fournit pas) | — |
 | **Visualisation graphique** (widgets de graphiques Filament / Chart.js, sélecteur de période) | Lot 2 | **Disponible** (Lots 1 et 2) : `flub78/laraskel-charts` (`laraskel/doc/plans/brique-graphiques.md`) — bandes de zones, unité dans l'infobulle, rafraîchissement après écriture | — |
 | **Stockage d'image** — disque privé + URL signée (sous-ensemble minimal, pas la médiathèque) | Lot 3 | Réalisable sans brique avec `Storage` natif (§ Lot 3, option A) ; brique optionnelle si extraite d'ici là | Léger |
-| **Pont LLM** (Prism, entrée image, prompts, journalisation, coûts) | Lot 4 | **Disponible** (Lot 1) : `flub78/laraskel-llm` (`laraskel/doc/plans/brique-llm.md`) — plafonds de coûts et données sensibles à venir (Lots 2–3 de la brique) | Léger (compléments) |
+| **Pont LLM** (Prism, entrée image, prompts, journalisation, coûts) | Lot 4 | **Disponible** (Lots 1 et 2) : `flub78/laraskel-llm` (`laraskel/doc/plans/brique-llm.md`) — fournisseur de repli et données sensibles à venir (Lot 3 de la brique) | Léger (compléments) |
 | Signalement à la connexion (bannière « bilan dû ») | Lot 5 | Réalisable dans Miam (contrôle au login + notification Filament) ; s'aligner sur `prds/navigation-dashboards.md` si un mécanisme générique arrive | Léger |
 
 ### 1.2 Conventions d'implémentation (rappel)
@@ -388,9 +388,9 @@ FR-49, FR-52 à FR-55. CU-1, CU-6 (préparation).
 `laraskel/doc/development/guide-application-derivee.md` § « Consommer la brique LLM » ;
 configuration : `laraskel/doc/users/assistant-llm.md`).
 
-| Fourni par la brique (Lot 1) | Reste à ajouter à la brique |
+| Fourni par la brique (Lots 1 et 2) | Reste à ajouter à la brique |
 |---|---|
-| `Assistant::pour()` : gabarits Blade, **entrée image**, sortie structurée, journal `llm_echanges`, coût estimé, `EchecLlm` au message exploitable (mode dégradé), fournisseur `simulation` sans réseau | Plafonds de dépense et limites de débit (son Lot 2), fournisseur de repli et données sensibles (son Lot 3). |
+| `Assistant::pour()` : gabarits Blade, **entrée image**, sortie structurée, journal `llm_echanges`, coût estimé, `EchecLlm` au message exploitable (mode dégradé), fournisseur `simulation` sans réseau ; plafonds de dépense, limites de débit, page des coûts, exécution en file d'attente | Fournisseur de repli et données sensibles (son Lot 3). |
 
 > Le Lot 3 garantit un chemin manuel complet : Miam reste utilisable sans assistant.
 
