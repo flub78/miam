@@ -163,7 +163,10 @@ class MealForm
                                     ->columnSpan(['default' => 2, 'md' => 1])
                                     ->helperText(fn (Get $get, Component $livewire): ?string => self::numeroDePhoto($get('photo_path'), $livewire))
                                     ->live(onBlur: true)
-                                    ->afterStateUpdated(fn (Get $get, Set $set) => self::oublierLaReference($get, $set)),
+                                    ->afterStateUpdated(function (Get $get, Set $set): void {
+                                        self::adapterLUnite($get, $set);
+                                        self::oublierLaReference($get, $set);
+                                    }),
                                 TextInput::make('quantity')
                                     ->label('Quantité')
                                     ->numeric()
@@ -192,6 +195,7 @@ class MealForm
                                     ->minValue(0)
                                     ->maxValue(10000)
                                     ->required()
+                                    ->helperText(fn (Get $get): ?string => self::caloriesIncalculables($get))
                                     ->live(onBlur: true)
                                     ->afterStateUpdated(fn (Get $get, Set $set) => self::reprendreLaSaisie($get, $set, 'kcal', 'kcal')),
                                 TextInput::make('protein_g')
@@ -731,6 +735,49 @@ class MealForm
         }
 
         self::reporterLeTotal($get, $set, '../../');
+    }
+
+    /**
+     * Aliment choisi avant sa quantité : s'il n'est connu que par portion, l'unité
+     * passe du gramme à la portion, ou à la cuillère qu'elle désigne. Une quantité
+     * déjà saisie garde son unité : 30 g ne deviennent pas 30 portions.
+     */
+    private static function adapterLUnite(Get $get, Set $set): void
+    {
+        if (filled($get('quantity')) || ! in_array($get('unit'), MealItem::UNITES_POUR_100, true)) {
+            return;
+        }
+
+        $aliment = ReferenceFood::duLibelle((string) $get('label'));
+
+        if ($aliment !== null && $aliment->kcal_per_100 === null && $aliment->kcal_per_unit !== null) {
+            $set('unit', $aliment->cuillere() ?? 'portion');
+        }
+    }
+
+    /**
+     * Explication affichée quand l'aliment est dans la table de l'utilisateur mais
+     * sans valeur pour l'unité choisie ; `null` si rien n'est à signaler.
+     */
+    private static function caloriesIncalculables(Get $get): ?string
+    {
+        $unite = (string) $get('unit');
+
+        if (filled($get('kcal')) || (float) $get('quantity') <= 0 || $unite === '') {
+            return null;
+        }
+
+        $aliment = ReferenceFood::duLibelle((string) $get('label'));
+
+        if ($aliment === null || $aliment->valeur($unite, 'kcal') !== null) {
+            return null;
+        }
+
+        return match (true) {
+            $aliment->kcal_per_unit !== null => sprintf('Pas de valeur pour 100 g dans votre table : choisissez l\'unité « %s » ou saisissez les calories.', MealItem::UNITES[$aliment->cuillere() ?? 'portion']),
+            $aliment->kcal_per_100 !== null => 'Pas de valeur par portion dans votre table : choisissez l\'unité « g » ou saisissez les calories.',
+            default => 'Pas de calories dans votre table pour cet aliment : saisissez-les.',
+        };
     }
 
     /**
