@@ -104,15 +104,20 @@
         "qa": [
             "@lint",
             "@analyse",
+            "@migrations",
             "@test:ci"
         ],
         "qa:fix": [
             "@lint:fix",
             "@analyse",
+            "@migrations",
             "@test:ci"
         ],
         "qa:report": [
             "vendor/bin/laraskel-qa"
+        ],
+        "migrations": [
+            "@php artisan laraskel:migrations"
         ]
     },
     "extra": {
