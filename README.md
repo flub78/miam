@@ -107,7 +107,7 @@ table absente (par exemple `no such table: reference_foods`).
 
 ```bash
 composer test   # tests unitaires et fonctionnels
-composer qa     # Pint + PHPStan + tests, à passer avant chaque commit
+composer qa     # Pint + PHPStan + migrations + tests, à passer avant chaque commit
 ```
 
 ## Sauvegarder la base
