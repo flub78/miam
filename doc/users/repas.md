@@ -32,6 +32,9 @@ quantité, l'unité (g, ml, cc, cs, pièce, portion), les calories et les proté
 
 - Un aliment de votre [table de référence](table-reference.md) est proposé pendant la
   saisie : avec une quantité, ses calories et ses protéines sont calculées pour vous ;
+- s'il n'y est connu que **par portion**, l'unité passe d'elle-même de `g` à `portion` (ou à `cs`,
+  `cc`), sauf si vous avez déjà indiqué la quantité. Quand l'unité choisie ne permet pas de calculer
+  les calories, un message sous le champ vous dit quoi changer ;
 - **changer la quantité** recalcule les calories et les protéines en proportion, même si vous les
   aviez tapées, et même dans un repas déjà enregistré. Après un changement d'unité, indiquez la
   nouvelle quantité : les valeurs affichées valent alors pour elle, puis suivent à nouveau ;

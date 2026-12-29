@@ -68,6 +68,15 @@ class ReferenceFood extends Model
     }
 
     /**
+     * Entrée de l'utilisateur connecté portant ce libellé, à la casse et aux
+     * espaces près ; `null` si l'aliment est inconnu.
+     */
+    public static function duLibelle(string $libelle): ?self
+    {
+        return self::query()->where('normalized_label', self::normaliser($libelle))->first();
+    }
+
+    /**
      * Calories d'une quantité d'aliment déduites de la table de référence de
      * l'utilisateur connecté (FR-25), `null` si l'aliment est inconnu ou que la
      * quantité ne permet pas le calcul.
@@ -102,7 +111,7 @@ class ReferenceFood extends Model
      */
     private static function valeurConnue(string $libelle, string $unite, string $nature): ?float
     {
-        return self::query()->where('normalized_label', self::normaliser($libelle))->first()?->valeur($unite, $nature);
+        return self::duLibelle($libelle)?->valeur($unite, $nature);
     }
 
     /**

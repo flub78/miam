@@ -30,6 +30,8 @@ use Tests\TestCase;
 /**
  * Journal alimentaire (FR-17 à FR-20), apprentissage de la table de référence
  * à l'enregistrement (FR-23), rafraîchissement (FR-32), isolation (FR-5).
+ *
+ * @feature Repas
  */
 class RepasTest extends TestCase
 {
@@ -209,6 +211,89 @@ class RepasTest extends TestCase
         $formulaire->set('data.items.0.label', 'riz blanc');
         $this->assertLigne($formulaire, ['kcal' => null, 'protein_g' => 6.6]);
         $formulaire->assertSee('« Riz blanc cuit » (votre table)');
+    }
+
+    /*
+     * Scénario: Choisir un aliment connu seulement par portion
+     *   Étant donné un biscuit dont ma table ne connaît que les calories par portion
+     *   Et un sirop dont ma table ne connaît que les calories par cuillère à soupe
+     *   Quand je choisis l'un d'eux avant d'indiquer la quantité
+     *   Alors l'unité devient la portion pour le biscuit, la cuillère à soupe pour le sirop
+     *   Et les calories sont calculées dès que j'indique la quantité
+     */
+    public function test_un_aliment_connu_seulement_par_portion_regle_l_unite_et_les_calories(): void
+    {
+        ReferenceFood::factory()->for($this->utilisateur)->parPiece(50, '1 biscuit')->create(['label' => 'Biscuit maison']);
+        ReferenceFood::factory()->for($this->utilisateur)->parPiece(40, '1 cs (~15g)')->create(['label' => 'Sirop maison']);
+
+        foreach (['Biscuit maison' => ['portion', 150], 'Sirop maison' => ['cs', 120]] as $libelle => [$unite, $kcal]) {
+            Livewire::test(CreateMeal::class)
+                ->set('data.items', [['label' => null, 'quantity' => null, 'unit' => 'g', 'kcal' => null, 'protein_g' => null]])
+                ->set('data.items.0.label', $libelle)
+                ->assertSet('data.items.0.unit', $unite)
+                ->set('data.items.0.quantity', 3)
+                ->assertSet('data.items.0.kcal', $kcal)
+                ->assertSet('data.estimated_kcal', $kcal);
+        }
+    }
+
+    /*
+     * Scénario: Garder les grammes pour un aliment connu pour 100 g
+     *   Étant donné un aliment dont ma table connaît les calories pour 100 g et par portion
+     *   Quand je le choisis avant d'indiquer la quantité
+     *   Alors l'unité reste le gramme
+     */
+    public function test_un_aliment_connu_pour_100_g_garde_les_grammes(): void
+    {
+        ReferenceFood::factory()->for($this->utilisateur)->parPiece(50, '1 biscuit')->create(['label' => 'Biscuit maison', 'kcal_per_100' => 450]);
+
+        Livewire::test(CreateMeal::class)
+            ->set('data.items', [['label' => null, 'quantity' => null, 'unit' => 'g', 'kcal' => null, 'protein_g' => null]])
+            ->set('data.items.0.label', 'Biscuit maison')
+            ->assertSet('data.items.0.unit', 'g');
+    }
+
+    /*
+     * Scénario: Être averti que l'unité ne permet pas de calculer les calories
+     *   Étant donné un biscuit dont ma table ne connaît que les calories par portion
+     *   Et une quantité déjà indiquée en grammes
+     *   Quand je choisis ce biscuit
+     *   Alors l'unité et la quantité que j'ai saisies sont gardées
+     *   Et un message m'invite à changer d'unité ou à saisir les calories
+     *   Quand je passe à la pièce
+     *   Alors les calories sont calculées et le message disparaît
+     */
+    public function test_une_unite_sans_valeur_connue_est_signalee(): void
+    {
+        ReferenceFood::factory()->for($this->utilisateur)->parPiece(50, '1 biscuit')->create(['label' => 'Biscuit maison']);
+
+        Livewire::test(CreateMeal::class)
+            ->set('data.items', [['label' => null, 'quantity' => 2, 'unit' => 'g', 'kcal' => null, 'protein_g' => null]])
+            ->set('data.items.0.label', 'Biscuit maison')
+            ->assertSet('data.items.0.unit', 'g')
+            ->assertSet('data.items.0.quantity', 2)
+            ->assertSet('data.items.0.kcal', null)
+            ->assertSee('Pas de valeur pour 100 g dans votre table')
+            ->set('data.items.0.unit', 'pièce')
+            ->assertSet('data.items.0.kcal', 100)
+            ->assertDontSee('Pas de valeur');
+    }
+
+    /*
+     * Scénario: Être averti qu'un aliment connu pour 100 g ne se calcule pas par portion
+     *   Étant donné un aliment dont ma table ne connaît que les calories pour 100 g
+     *   Quand j'en indique une portion
+     *   Alors un message m'invite à saisir en grammes ou à saisir les calories
+     */
+    public function test_une_portion_sans_valeur_connue_est_signalee(): void
+    {
+        ReferenceFood::factory()->for($this->utilisateur)->create(['label' => 'Gratin maison', 'kcal_per_100' => 150]);
+
+        Livewire::test(CreateMeal::class)
+            ->set('data.items', [['label' => 'Gratin maison', 'quantity' => null, 'unit' => 'portion', 'kcal' => null, 'protein_g' => null]])
+            ->set('data.items.0.quantity', 1)
+            ->assertSet('data.items.0.kcal', null)
+            ->assertSee('Pas de valeur par portion dans votre table');
     }
 
     public function test_une_valeur_saisie_suit_la_quantite_et_se_vide_pour_retrouver_celle_de_la_table(): void
