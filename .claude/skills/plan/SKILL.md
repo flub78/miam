@@ -1,4 +1,13 @@
-# Command prp
+---
+name: plan
+description: Rédige un plan de développement par lots dans doc/plans, sans modifier de code.
+argument-hint: "[fonctionnalité]"
+disable-model-invocation: true
+---
+
+# Plan d'implémentation
+
+Fonctionnalité : $ARGUMENTS
 
 Product Document Plan, ne modifie pas de code, mais génère un plan de développement pour un produit ou une fonctionnalité à développer. Le plan doit inclure une description claire du problème à résoudre, des objectifs du projet, des fonctionnalités clés, des exigences techniques et des critères de succès. Le plan doit également inclure une estimation du temps nécessaire pour chaque étape du développement et une liste des ressources nécessaires pour mener à bien le projet.
 
