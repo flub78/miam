@@ -23,6 +23,7 @@ package "Briques Laraskel (packages Composer)" {
   component "laraskel-users\n(Fortify, spatie/permission,\npanel d'administration)" as users
   component "laraskel-charts\n(widgets graphiques Filament / Chart.js)" as dataviz
   component "laraskel-llm\n(Prism : appels, gabarits,\njournal, couts)" as bridge
+  component "laraskel-settings\n(reglages YAML, valeurs en base,\npage Configuration)" as settings
 }
 
 cloud "Fournisseur LLM" as llm
@@ -36,6 +37,7 @@ admin --> adminpanel
 app ..> core
 app ..> users
 adminpanel ..> users
+adminpanel ..> settings
 viz ..> dataviz
 capture ..> ctx
 ctx ..> bridge

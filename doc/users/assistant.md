@@ -41,6 +41,9 @@ Il ne reçoit ni vos données plus anciennes ni votre table de référence : pou
 tienne compte, citez-les dans votre question. Dans une longue conversation, il oublie les
 premiers échanges.
 
+L'administrateur peut modifier le nombre de pesées, de repas et de messages transmis ; ceux donnés
+ici sont les valeurs par défaut.
+
 Plus ces données sont à jour, plus ses réponses sont pertinentes.
 
 ## Ses limites

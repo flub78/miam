@@ -35,6 +35,8 @@ Les comptes se gèrent dans le panel d'administration (`/admin` → **Utilisateu
 | Suspendre un accès | Action **Désactiver** sur la ligne ; **Activer** pour le rétablir (les comptes désactivés apparaissent avec le filtre de statut). |
 | Renvoyer un lien de mot de passe | Action **Envoyer un lien de mot de passe**. |
 | Vérifier l'envoi des e-mails | Menu **Test d'e-mail** : saisir destinataire, titre et corps, puis **Envoyer**. Le succès ou les messages d'erreur s'affichent sous le formulaire. « Aucun e-mail expédié » : la messagerie n'est pas réglée (variables `MAIL_*` du `.env`). |
+| Régler l'assistant | Menu **Configuration**, onglet **Assistant LLM** : modèle, tarifs, plafonds de dépense, limites, données transmises. Le changement s'applique à la demande suivante ; **Journal des changements** montre qui a modifié quoi. |
+| Suivre le coût de l'assistant | Menu **Assistant LLM → Coûts**. Des appels « sans tarif » : **Tarifs et plafonds**, puis ajoutez le prix du modèle. Les appels passés restent non chiffrés. |
 | Créer le premier administrateur | `php artisan laraskel-users:creer-admin vous@example.com --name="Vous"` (un lien de définition du mot de passe est envoyé). |
 
 Le rôle **user** suffit pour utiliser Miam ; **admin** donne en plus l'accès au panel
