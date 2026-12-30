@@ -42,6 +42,7 @@ code.
 | `laraskel-users` | Comptes créés par l'administrateur, rôles plats `admin` / `user`, désactivation/réactivation, réinitialisation de mot de passe, panel d'administration Filament (FR-1, FR-2) | **Consommée** (Lot 1) → §2.1 |
 | `laraskel-charts` | Courbes poids / IMC / calories, vue budget hebdomadaire (FR-28→FR-36) | **Disponible** (Laraskel `design/brique-graphiques.md`) |
 | `laraskel-llm` | Estimation calorique texte + photo, assistant de coaching (FR-15, FR-16, FR-44→FR-46) | **Disponible** (Laraskel `design/brique-llm.md`) |
+| `laraskel-settings` | Réglages de l'assistant modifiables par l'administrateur | **Disponible** (Laraskel `design/brique-configuration.md`) |
 | **stockage d'image** | Photo attachée à un repas (FR-19) — **pas** la médiathèque complète (PRD §5.2) | Sous-ensemble minimal, cf. §7 |
 
 ### 2.1 La brique utilisateurs/rôles
@@ -354,6 +355,10 @@ est tronqué (`miam.assistant.longueur_message` ; le dernier garde son début et
 `longueur_dernier_message`), et les appels sont limités par
 utilisateur dans la brique (`LARASKEL_LLM_LIMITE_MINUTE` / `_JOUR`).
 
+**Réglages à l'écran** : la brique `laraskel-settings` ajoute la page Configuration au panel
+d'administration. `config/parametres.yaml` y déclare les volumes `miam.assistant.*`, dans l'onglet
+de la brique LLM ; les défauts restent dans `config/miam.php` et `config/laraskel-llm.php`.
+
 Les **menus** (`WeeklyMenuResource`) : un menu par semaine, repéré par son lundi ; ses
 repas (jour 1 à 7, moment, description, calories indicatives, repas libre unique et
 sans calories) se gèrent dans la page du menu. `PropositionMenu` demande au modèle une
@@ -385,6 +390,8 @@ l'utilisateur saisir manuellement les calories d'un repas (jamais d'échec silen
 ## 6. Architecture d'interface et séparation des responsabilités
 
 ![Composants](diagrams/miam-composants.png)
+
+*Conventions des diagrammes : [PlantUML](https://github.com/flub78/laraskel/blob/main/packages/dev/doc/conventions-plantuml.md#composants).*
 
 **Retenu.** Miam est une **application Filament** : un panel d'administration (fourni par
 la brique utilisateurs/rôles) et un **panel utilisateur** pour le suivi. Les écrans

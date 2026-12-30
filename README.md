@@ -154,7 +154,9 @@ Pour Miam :
 
 - **PHP 8.4** au moins, et `DEPLOY_APP=miam` ;
 - **assistant** : ajoutez à `deploy.hestia.env` les lignes `LARASKEL_LLM_FOURNISSEUR=anthropic`,
-  `LARASKEL_LLM_MODELE=…` et `ANTHROPIC_API_KEY=…`. Sans elles, ses réponses sont simulées ;
+  `LARASKEL_LLM_MODELE=…` et `ANTHROPIC_API_KEY=…`. Sans elles, ses réponses sont simulées. Une fois en
+  ligne, le modèle, les tarifs, les plafonds et les limites se règlent à l'écran
+  ([administrer Miam](doc/users/comptes.md#pour-ladministrateur)) ;
 - **vos données** : exportez-les de votre poste, puis importez-les en ligne
   ([import et export](doc/users/import.md)). Le profil, les objectifs, le journal et les photos ne
   sont pas compris.

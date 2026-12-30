@@ -14,7 +14,8 @@ return [
     |
     | Prix en USD par million de jetons, par identifiant de modèle
     | (LARASKEL_LLM_MODELE). Un modèle absent apparaît « sans tarif » dans les
-    | coûts de l'assistant : l'ajouter ici à chaque changement de modèle. Le
+    | coûts de l'assistant : l'ajouter à chaque changement de modèle, ici ou à
+    | l'écran (page Configuration), dont la table remplace alors celle-ci. Le
     | coût est figé à l'appel, un nouveau prix ne change pas les appels passés.
     |
     | Source : https://platform.claude.com/docs/en/about-claude/pricing

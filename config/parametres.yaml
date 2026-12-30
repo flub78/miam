@@ -1,0 +1,65 @@
+# Réglages de Miam modifiables à l'écran (brique laraskel-settings), en plus de ceux de
+# laraskel-llm. Les valeurs par défaut restent dans config/miam.php et config/laraskel-llm.php.
+# Contrôle : php artisan laraskel:parametres --verifier
+
+parametres:
+  laraskel-llm.delai_secondes:
+    aide: Un menu de semaine demande souvent plus de 45 s, prévoyez 120. Le serveur web doit accepter cette durée.
+
+  miam.assistant.pesees:
+    type: entier
+    libelle: Dernières pesées transmises
+    aide: Plus de données transmises = réponses plus lentes et plus coûteuses.
+    regles: [required, 'between:0,365']
+    onglet: assistant
+    section: Données transmises à l'assistant
+    ordre: 200
+    persistance: base
+    variable: MIAM_ASSISTANT_PESEES
+  miam.assistant.repas:
+    type: entier
+    libelle: Derniers repas transmis
+    regles: [required, 'between:0,500']
+    onglet: assistant
+    section: Données transmises à l'assistant
+    ordre: 210
+    persistance: base
+    variable: MIAM_ASSISTANT_REPAS
+  miam.assistant.aliments:
+    type: entier
+    libelle: Aliments connus transmis
+    aide: Noms pris dans la table de référence, les plus récemment modifiés.
+    regles: [required, 'between:0,5000']
+    onglet: assistant
+    section: Données transmises à l'assistant
+    ordre: 220
+    persistance: base
+    variable: MIAM_ASSISTANT_ALIMENTS
+  miam.assistant.echanges:
+    type: entier
+    libelle: Messages précédents repris dans une conversation
+    regles: [required, 'between:0,100']
+    onglet: assistant
+    section: Données transmises à l'assistant
+    ordre: 230
+    persistance: base
+    variable: MIAM_ASSISTANT_ECHANGES
+  miam.assistant.longueur_message:
+    type: entier
+    libelle: Longueur gardée de chaque message précédent, en caractères
+    regles: [required, 'between:1,50000']
+    onglet: assistant
+    section: Données transmises à l'assistant
+    ordre: 240
+    persistance: base
+    variable: MIAM_ASSISTANT_LONGUEUR_MESSAGE
+  miam.assistant.longueur_dernier_message:
+    type: entier
+    libelle: Longueur gardée du dernier message, en caractères
+    aide: Son début et sa fin sont gardés.
+    regles: [required, 'between:2,50000']
+    onglet: assistant
+    section: Données transmises à l'assistant
+    ordre: 250
+    persistance: base
+    variable: MIAM_ASSISTANT_LONGUEUR_DERNIER_MESSAGE
