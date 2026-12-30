@@ -10,7 +10,8 @@ mesure** :
 - **Tour de taille** (cm, de 40 à 250) ou **Masse grasse** (%, de 1 à 80) ;
 - facultatif : une note.
 
-Une fois la mesure enregistrée, vous revenez au tableau de bord, à jour.
+Une fois la mesure enregistrée, vous revenez au tableau de bord, à jour. Il en va de même après
+la correction d'une mesure existante.
 
 Pour des mesures comparables : debout, à la fin d'une expiration normale, à mi-distance entre
 le bas des côtes et le haut de la hanche. Une mesure toutes les 2 à 3 semaines suffit.

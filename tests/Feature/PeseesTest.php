@@ -75,7 +75,16 @@ class PeseesTest extends TestCase
         $this->assertSame(0, WeighIn::count());
     }
 
-    public function test_un_utilisateur_corrige_puis_supprime_une_pesee_et_les_courbes_se_rafraichissent(): void
+    /*
+     * Scénario: Corriger puis supprimer une pesée
+     *   Étant donné une pesée déjà enregistrée
+     *   Quand l'utilisateur en corrige le poids
+     *   Alors la correction est conservée et confirmée
+     *   Et il revient au tableau de bord
+     *   Quand il supprime cette pesée depuis la liste
+     *   Alors elle disparaît et les courbes se mettent à jour
+     */
+    public function test_une_pesee_corrigee_ramene_au_tableau_de_bord_et_sa_suppression_rafraichit_les_courbes(): void
     {
         $utilisateur = User::factory()->create();
         $this->actingAs($utilisateur);
@@ -84,7 +93,8 @@ class PeseesTest extends TestCase
         Livewire::test(ManageWeighIns::class)
             ->callTableAction('edit', $pesee, data: ['weight_kg' => 80.9])
             ->assertHasNoTableActionErrors()
-            ->assertDispatched(Graphique::EVENEMENT_RAFRAICHIR);
+            ->assertNotified()
+            ->assertRedirect(TableauDeBord::getUrl());
 
         $this->assertSame('80.9', $pesee->refresh()->weight_kg);
 

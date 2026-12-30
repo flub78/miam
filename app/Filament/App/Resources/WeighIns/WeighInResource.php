@@ -128,7 +128,7 @@ class WeighInResource extends Resource
                 TextColumn::make('note')->label('Note')->limit(60)->wrap()->toggleable()->visibleFrom('md'),
             ])
             ->recordActions([
-                EditAction::make()->button()->labeledFrom('md')->after(fn (ManageWeighIns $livewire) => $livewire->dispatch(Graphique::EVENEMENT_RAFRAICHIR)),
+                EditAction::make()->button()->labeledFrom('md')->successRedirectUrl(fn (): string => TableauDeBord::getUrl()),
                 DeleteAction::make()->button()->labeledFrom('md')->after(fn (ManageWeighIns $livewire) => $livewire->dispatch(Graphique::EVENEMENT_RAFRAICHIR)),
             ]);
     }

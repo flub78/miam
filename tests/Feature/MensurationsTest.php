@@ -91,6 +91,17 @@ class MensurationsTest extends TestCase
         Livewire::test(ManageBodyMeasurements::class)->assertSee('30,0 %');
     }
 
+    /*
+     * Scénario: Corriger puis supprimer une mensuration
+     *   Étant donné une mensuration de l'utilisateur et celle d'une autre personne
+     *   Alors il ne voit que la sienne
+     *   Quand il en corrige la valeur
+     *   Alors la correction est conservée et confirmée
+     *   Et il revient au tableau de bord
+     *   Quand il supprime cette mensuration depuis la liste
+     *   Alors elle disparaît et les courbes se mettent à jour
+     *   Et il n'a pas le droit de corriger celle de l'autre personne
+     */
     public function test_une_mesure_se_corrige_et_se_supprime_mais_pas_celle_d_un_autre(): void
     {
         $mesure = BodyMeasurement::factory()->for($this->utilisateur)->create(['value' => 110]);
@@ -101,7 +112,8 @@ class MensurationsTest extends TestCase
             ->assertCanNotSeeTableRecords([$autre])
             ->callTableAction('edit', $mesure, data: ['value' => 101])
             ->assertHasNoTableActionErrors()
-            ->assertDispatched(Graphique::EVENEMENT_RAFRAICHIR);
+            ->assertNotified()
+            ->assertRedirect(TableauDeBord::getUrl());
         $this->assertSame('101.0', $mesure->refresh()->value);
 
         Livewire::test(ManageBodyMeasurements::class)
