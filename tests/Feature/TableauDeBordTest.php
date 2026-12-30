@@ -13,6 +13,7 @@ use App\Models\BodyMeasurement;
 use App\Models\Meal;
 use App\Models\User;
 use App\Models\WeighIn;
+use App\Services\Nombre;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
@@ -99,6 +100,45 @@ class TableauDeBordTest extends TestCase
             ->assertRedirect(TableauDeBord::getUrl());
 
         $this->assertEquals(350, $repas->refresh()->estimated_kcal);
+    }
+
+    /*
+     * Scénario: Modifier le dernier repas depuis le tableau de bord
+     *   Étant donné le dîner d'hier, puis le déjeuner d'aujourd'hui
+     *   Et un repas oublié d'avant-hier, saisi après eux
+     *   Et un repas encore plus récent d'une autre personne
+     *   Quand l'utilisateur ouvre le tableau de bord
+     *   Alors il y voit le déjeuner d'aujourd'hui, avec son heure et ses calories
+     *   Et il peut l'ouvrir pour le modifier
+     *   Et aucun des autres repas n'est présenté comme le dernier
+     */
+    public function test_le_dernier_repas_se_modifie_depuis_le_tableau_de_bord(): void
+    {
+        $this->travelTo(today()->setTime(15, 0));
+        $repas = Meal::factory()->for($this->utilisateur);
+        $repas->create(['eaten_at' => today()->subDay()->setTime(20, 0), 'description' => 'soupe de la veille']);
+        $dernier = $repas->create(['eaten_at' => today()->setTime(12, 30), 'moment' => 'Déjeuner', 'description' => 'riz <b>complet</b>', 'estimated_kcal' => 1450]);
+        $repas->create(['eaten_at' => today()->subDays(2), 'description' => 'repas oublié']);
+        Meal::factory()->create(['eaten_at' => today()->setTime(14, 0), 'description' => 'repas d\'un autre']);
+
+        $this->get('/app')->assertOk()
+            ->assertSeeInOrder(['Dernier repas', "Aujourd'hui à 12:30", 'Déjeuner', 'riz <b>complet</b>', Nombre::entier(1450).' kcal', MealResource::getUrl('edit', ['record' => $dernier]), 'Modifier'])
+            ->assertDontSee('soupe de la veille')
+            ->assertDontSee('repas oublié')
+            ->assertDontSee('repas d\'un autre');
+
+        $this->get(MealResource::getUrl('edit', ['record' => $dernier]))->assertOk();
+    }
+
+    /*
+     * Scénario: Pas encore de repas
+     *   Étant donné un utilisateur qui n'a enregistré aucun repas
+     *   Quand il ouvre le tableau de bord
+     *   Alors aucun dernier repas ne lui est présenté
+     */
+    public function test_sans_repas_le_tableau_de_bord_n_en_presente_aucun(): void
+    {
+        $this->get('/app')->assertOk()->assertDontSee('Dernier repas');
     }
 
     public function test_une_saisie_refusee_reste_ouverte_avec_son_erreur(): void

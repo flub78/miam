@@ -89,7 +89,9 @@ leurs aliments : supprimer leur photo ne retire aucun aliment.
 
 ## Corriger ou supprimer un repas
 
-Dans la liste, **Modifier** ou **Supprimer** sur la carte du repas (icônes sur
+Le **dernier repas** en date est rappelé en haut du tableau de bord : **Modifier** l'ouvre.
+
+Pour les autres, dans la liste, **Modifier** ou **Supprimer** sur la carte du repas (icônes sur
 smartphone). Supprimer un repas efface aussi ses photos.
 
 ## Lire son budget
