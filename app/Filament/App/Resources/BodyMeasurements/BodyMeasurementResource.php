@@ -126,7 +126,7 @@ class BodyMeasurementResource extends Resource
                 SelectFilter::make('kind')->label('Mesure')->options(TypeMesure::options()),
             ])
             ->recordActions([
-                EditAction::make()->button()->labeledFrom('md')->after(fn (ManageBodyMeasurements $livewire) => $livewire->dispatch(Graphique::EVENEMENT_RAFRAICHIR)),
+                EditAction::make()->button()->labeledFrom('md')->successRedirectUrl(fn (): string => TableauDeBord::getUrl()),
                 DeleteAction::make()->button()->labeledFrom('md')->after(fn (ManageBodyMeasurements $livewire) => $livewire->dispatch(Graphique::EVENEMENT_RAFRAICHIR)),
             ]);
     }

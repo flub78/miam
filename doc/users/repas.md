@@ -22,8 +22,8 @@ Le formulaire affiche le **budget restant ce jour-là** et ce qu'il restera apr�
 repas (ou le dépassement) : de quoi décider de retirer ou d'ajouter un aliment avant
 d'enregistrer. Il faut avoir fixé un [objectif](objectifs.md).
 
-Une fois le repas enregistré, vous revenez au tableau de bord, à jour. Après la correction d'un
-repas existant, vous revenez à la liste des repas.
+Une fois le repas enregistré, vous revenez au tableau de bord, à jour. Il en va de même après la
+correction d'un repas existant.
 
 ## Détailler les aliments
 

@@ -629,6 +629,8 @@ CU-6 (croisement bilan / contexte).
 - [x] Boutons **Repas**, **Pesée** et **Mensuration** en tête du tableau de bord
       (`TableauDeBord`), retour au tableau de bord après une saisie (FR-77) ; tests ;
       `doc/users/{repas,pesees,mensurations}.md`.
+- [x] Retour au tableau de bord aussi après la correction d'un repas, d'une pesée ou
+      d'une mensuration ; tests ; `doc/users/{repas,pesees,mensurations}.md`.
 - [ ] Rendu vérifié dans un navigateur et sur smartphone.
 
 ### Plus tard — Sauvegarde hors du serveur (idée, non planifiée)

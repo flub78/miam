@@ -13,9 +13,9 @@ moyenne. Une fois la pesée enregistrée, vous revenez au tableau de bord, à jo
 
 ## Corriger ou supprimer une pesée
 
-Dans la liste, **Modifier** ou **Supprimer** sur la ligne concernée. Une pesée faite
-pendant une [période de suspension](suspension.md) porte la mention « exclue de la
-tendance ».
+Dans la liste, **Modifier** ou **Supprimer** sur la ligne concernée. Une fois la
+correction enregistrée, vous revenez au tableau de bord. Une pesée faite pendant une
+[période de suspension](suspension.md) porte la mention « exclue de la tendance ».
 
 ## Lire les courbes et la tendance
 

@@ -204,7 +204,7 @@ Description fonctionnelle, sans schéma de base.
 - **FR-31** — **Vue budget hebdomadaire** : cumul des calories de la semaine face au budget hebdomadaire (somme des budgets quotidiens de la semaine), pour situer un écart ponctuel dans la semaine plutôt que dans la seule journée.
 - **FR-64** — **Calories de la semaine par moment** : pour chaque jour depuis lundi, le total réparti par moment de repas (petit-déjeuner, déjeuner, en-cas et desserts, dîner), aux mêmes couleurs que les repas de la liste.
 - **FR-32** — Toute création, modification ou suppression de pesée ou de repas met à jour les visualisations sans action de l'utilisateur.
-- **FR-77** — Le tableau de bord propose **en tête** les saisies les plus fréquentes : ajouter un repas, une pesée ou une mensuration. Une fois l'une d'elles enregistrée, d'où qu'elle ait été saisie, l'utilisateur revient au tableau de bord.
+- **FR-77** — Le tableau de bord propose **en tête** les saisies les plus fréquentes : ajouter un repas, une pesée ou une mensuration. Une fois l'une d'elles enregistrée, d'où qu'elle ait été saisie, l'utilisateur revient au tableau de bord. Il y revient aussi après la correction d'un repas, d'une pesée ou d'une mensuration.
 - **FR-33** — Les visualisations sont lisibles sur smartphone comme sur PC.
 - **FR-34** — Chaque visualisation offre le détail d'un point au survol ou au tap (date, valeur, éléments du jour).
 - **FR-35** — L'utilisateur choisit la période affichée (ex. 4 semaines, 3 mois, tout).
