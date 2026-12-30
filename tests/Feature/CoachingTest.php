@@ -10,9 +10,11 @@ use App\Models\WeighIn;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Laraskel\Llm\Couts\SuiviCouts;
 use Laraskel\Llm\Models\EchangeLlm;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\TestWith;
 use Prism\Prism\Facades\Prism;
 use Prism\Prism\Testing\PrismFake;
 use Prism\Prism\Testing\TextResponseFake;
@@ -75,6 +77,31 @@ class CoachingTest extends TestCase
             $this->assertStringContainsString('Je garde 1 900 kcal ?', $requetes[1]->prompt());
         });
         $this->assertSame([Coaching::CAS_USAGE, Coaching::CAS_USAGE], EchangeLlm::query()->pluck('cas_usage')->all());
+    }
+
+    /**
+     * Scénario: le coût d'une question à l'assistant est estimé
+     * Étant donné le modèle de langage utilisé par Miam
+     * Quand l'utilisateur pose une question à l'assistant
+     * Alors le coût de l'échange est enregistré en dollars, d'après le prix du modèle
+     * Et aucun appel n'est signalé sans tarif dans le suivi des coûts
+     */
+    #[TestWith(['claude-sonnet-5-5'])]
+    #[TestWith(['claude-sonnet-5-6'])]
+    public function test_le_cout_d_une_question_est_estime(string $modele): void
+    {
+        config(['laraskel-llm.modele' => $modele]);
+        $this->simulerLeModele(['Votre tendance est stable.']);
+
+        Livewire::test(Assistant::class)
+            ->fillForm(['question' => 'Où en suis-je ?'])
+            ->call('envoyer');
+
+        // 500 jetons en entrée à 2 $ et 80 en sortie à 10 $ le million
+        $couts = app(SuiviCouts::class)->parCasUsage(Carbon::today())[Coaching::CAS_USAGE];
+        $this->assertSame('USD', EchangeLlm::query()->sole()->devise);
+        $this->assertEqualsWithDelta(0.0018, $couts['cout'], 0.0000001);
+        $this->assertSame(0, $couts['non_estimes']);
     }
 
     public function test_la_reponse_de_l_assistant_est_affichee_sans_html_actif(): void
