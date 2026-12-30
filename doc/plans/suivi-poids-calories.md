@@ -631,6 +631,8 @@ CU-6 (croisement bilan / contexte).
       `doc/users/{repas,pesees,mensurations}.md`.
 - [x] Retour au tableau de bord aussi après la correction d'un repas, d'une pesée ou
       d'une mensuration ; tests ; `doc/users/{repas,pesees,mensurations}.md`.
+- [x] Encart « Dernier repas » en haut du tableau de bord (`DernierRepas`, FR-78) ; tests ;
+      `doc/users/repas.md`.
 - [ ] Rendu vérifié dans un navigateur et sur smartphone.
 
 ### Plus tard — Sauvegarde hors du serveur (idée, non planifiée)
