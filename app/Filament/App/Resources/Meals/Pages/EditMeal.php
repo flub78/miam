@@ -2,6 +2,7 @@
 
 namespace App\Filament\App\Resources\Meals\Pages;
 
+use App\Filament\App\Pages\TableauDeBord;
 use App\Filament\App\Resources\Meals\Concerns\DiscuteDuRepas;
 use App\Filament\App\Resources\Meals\MealResource;
 use App\Models\Meal;
@@ -51,6 +52,6 @@ class EditMeal extends EditRecord
 
     protected function getRedirectUrl(): string
     {
-        return $this->getResource()::getUrl('index');
+        return TableauDeBord::getUrl();
     }
 }

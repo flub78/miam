@@ -7,8 +7,10 @@ use App\Filament\App\Pages\TableauDeBord;
 use App\Filament\App\Resources\BodyMeasurements\Pages\ManageBodyMeasurements;
 use App\Filament\App\Resources\Meals\MealResource;
 use App\Filament\App\Resources\Meals\Pages\CreateMeal;
+use App\Filament\App\Resources\Meals\Pages\EditMeal;
 use App\Filament\App\Resources\WeighIns\Pages\ManageWeighIns;
 use App\Models\BodyMeasurement;
+use App\Models\Meal;
 use App\Models\User;
 use App\Models\WeighIn;
 use Livewire\Livewire;
@@ -76,6 +78,27 @@ class TableauDeBordTest extends TestCase
             ->assertHasNoFormErrors()
             ->assertNotified()
             ->assertRedirect(TableauDeBord::getUrl());
+    }
+
+    /*
+     * Scénario: Corriger un repas ramène au tableau de bord
+     *   Étant donné un repas déjà enregistré
+     *   Quand l'utilisateur en corrige les calories et enregistre
+     *   Alors la correction est conservée et confirmée
+     *   Et il revient au tableau de bord
+     */
+    public function test_un_repas_corrige_ramene_au_tableau_de_bord(): void
+    {
+        $repas = Meal::factory()->for($this->utilisateur)->create(['estimated_kcal' => 300]);
+
+        Livewire::test(EditMeal::class, ['record' => $repas->getKey()])
+            ->fillForm(['estimated_kcal' => 350])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertNotified()
+            ->assertRedirect(TableauDeBord::getUrl());
+
+        $this->assertEquals(350, $repas->refresh()->estimated_kcal);
     }
 
     public function test_une_saisie_refusee_reste_ouverte_avec_son_erreur(): void
