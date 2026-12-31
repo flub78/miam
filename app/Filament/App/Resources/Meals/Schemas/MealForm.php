@@ -151,7 +151,7 @@ class MealForm
                                 // valeurs de référence d'origine (assistant, table officielle), reprises quand le champ est vidé
                                 Hidden::make('kcal_defaut')->dehydrated(false),
                                 Hidden::make('protein_defaut')->dehydrated(false),
-                                // unité modifiée depuis que la valeur a été établie : elle ne se convertit pas
+                                // valeur gardée d'une ancienne unité, faute de pouvoir la convertir
                                 Hidden::make('kcal_unite_changee')->dehydrated(false),
                                 Hidden::make('protein_unite_changee')->dehydrated(false),
                                 Hidden::make('photo_path'),
@@ -181,12 +181,7 @@ class MealForm
                                     ->default('g')
                                     ->requiredWith('quantity')
                                     ->live()
-                                    ->afterStateUpdated(function (Get $get, Set $set, mixed $old): void {
-                                        $changee = array_diff([(string) $old, (string) $get('unit')], MealItem::UNITES_POUR_100) !== [];
-                                        $set('kcal_unite_changee', $changee);
-                                        $set('protein_unite_changee', $changee);
-                                        self::oublierLaReference($get, $set);
-                                    }),
+                                    ->afterStateUpdated(fn (Get $get, Set $set, mixed $old) => self::suivreLUnite($get, $set, (string) $old)),
                                 TextInput::make('kcal')
                                     ->label('Calories')
                                     ->suffix('kcal')
@@ -195,7 +190,7 @@ class MealForm
                                     ->minValue(0)
                                     ->maxValue(10000)
                                     ->required()
-                                    ->helperText(fn (Get $get): ?string => self::caloriesIncalculables($get))
+                                    ->helperText(fn (Get $get): ?string => self::valeurAVerifier($get, 'kcal', 'kcal') ?? self::caloriesIncalculables($get))
                                     ->live(onBlur: true)
                                     ->afterStateUpdated(fn (Get $get, Set $set) => self::reprendreLaSaisie($get, $set, 'kcal', 'kcal')),
                                 TextInput::make('protein_g')
@@ -205,7 +200,7 @@ class MealForm
                                     ->minValue(0)
                                     ->maxValue(1000)
                                     ->step(0.1)
-                                    ->helperText(fn (Get $get): ?string => filled($get('protein_source')) ? 'D\'après '.$get('protein_source') : null)
+                                    ->helperText(fn (Get $get): ?string => self::valeurAVerifier($get, 'protein', 'protein_g') ?? (filled($get('protein_source')) ? 'D\'après '.$get('protein_source') : null))
                                     ->live(onBlur: true)
                                     ->afterStateUpdated(fn (Get $get, Set $set) => self::reprendreLaSaisie($get, $set, 'protein', 'protein_g')),
                             ]),
@@ -797,7 +792,7 @@ class MealForm
             }
 
             if (is_numeric($get($champ)) && ! is_numeric($get($prefixe.'_reference'))) {
-                $set($prefixe.'_reference', self::referenceDeLaTable($get, $prefixe, $base) ?? MealItem::reference((float) $get($champ), $base, (string) $get('unit')));
+                $set($prefixe.'_reference', self::referenceDeLaTable($get, $prefixe, $base, (string) $get('unit')) ?? MealItem::reference((float) $get($champ), $base, (string) $get('unit')));
             }
 
             $set($prefixe.'_unite_changee', false);
@@ -807,29 +802,103 @@ class MealForm
     }
 
     /**
+     * Unité modifiée, quantité gardée : les calories et les protéines suivent.
+     * Une valeur venue des tables y est relue pour la nouvelle unité ; une autre
+     * est convertie entre masse, volume et cuillères. Vers ou depuis une pièce ou
+     * une portion, rien ne se convertit : la valeur de la table de l'utilisateur
+     * s'applique, sinon celle de la ligne est gardée et signalée.
+     */
+    private static function suivreLUnite(Get $get, Set $set, string $ancienne): void
+    {
+        $libelle = trim((string) $get('label'));
+        $unite = (string) $get('unit');
+        $quantite = (float) $get('quantity');
+
+        foreach (['kcal' => 'kcal', 'protein' => 'protein_g'] as $prefixe => $champ) {
+            $remplie = is_numeric($get($champ));
+            $origine = filled($get($prefixe.'_source'));
+            $reference = null;
+
+            // une valeur déjà gardée d'une autre unité ne dit rien de l'ancienne
+            if (! $get($prefixe.'_unite_changee')) {
+                $reference = match (true) {
+                    is_numeric($get($prefixe.'_reference')) => (float) $get($prefixe.'_reference'),
+                    $remplie && $quantite > 0 => MealItem::reference((float) $get($champ), $quantite, $ancienne),
+                    default => null,
+                };
+                $origine = $origine || ($remplie && $quantite > 0 && self::referenceDeLaTable($get, $prefixe, $quantite, $ancienne) !== null);
+            }
+
+            $convertie = $reference === null ? null : MealItem::convertirReference($reference, $ancienne, $unite);
+            $relue = $unite !== '' && match (true) {
+                $origine => self::valeurDesTables($libelle, $prefixe, $unite) !== null,
+                $convertie === null && $quantite > 0 => ($prefixe === 'kcal' ? ReferenceFood::valeurPour($libelle, $unite) : ReferenceFood::proteinesPour($libelle, $unite)) !== null,
+                default => false,
+            };
+            $defaut = $get($prefixe.'_defaut');
+
+            // vidé, le champ est rempli d'après les tables par proposerLesValeurs()
+            if ($relue || ($convertie === null && filled($get($prefixe.'_source')))) {
+                $set($champ, null);
+                $convertie = null;
+                $remplie = false;
+            }
+
+            $set($prefixe.'_reference', $convertie);
+            $set($prefixe.'_source', null);
+            $set($prefixe.'_defaut', $relue || ! is_numeric($defaut) ? null : MealItem::convertirReference((float) $defaut, $ancienne, $unite));
+            $set($prefixe.'_unite_changee', $remplie && $convertie === null);
+        }
+
+        self::proposerLesValeurs($get, $set);
+    }
+
+    /**
+     * Invitation à vérifier une valeur gardée malgré un changement d'unité.
+     *
+     * @param  'kcal'|'protein'  $prefixe
+     */
+    private static function valeurAVerifier(Get $get, string $prefixe, string $champ): ?string
+    {
+        return $get($prefixe.'_unite_changee') && filled($get($champ))
+            ? 'Valeur de l\'ancienne unité, impossible à convertir : indiquez la nouvelle quantité ou corrigez-la.'
+            : null;
+    }
+
+    /**
+     * Valeur que les tables proposent pour cet aliment et cette unité, `null`
+     * sinon : nom exact pour les calories, approchant admis pour les protéines.
+     *
+     * @param  'kcal'|'protein'  $nature
+     */
+    private static function valeurDesTables(string $libelle, string $nature, string $unite): ?float
+    {
+        return match (true) {
+            $libelle === '' => null,
+            $nature === 'kcal' => ReferenceFood::valeurPour($libelle, $unite),
+            default => (new ProteinEstimator(ReferenceFood::query()->get()))->proposer($libelle, $unite)['valeur'] ?? null,
+        };
+    }
+
+    /**
      * Valeur de la table, si celle de la ligne en vient : plus juste que la
      * valeur déduite d'un nombre arrondi. `null` sinon.
      *
      * @param  'kcal'|'protein'  $nature
      */
-    private static function referenceDeLaTable(Get $get, string $nature, float $quantite): ?float
+    private static function referenceDeLaTable(Get $get, string $nature, float $quantite, string $unite): ?float
     {
-        $libelle = trim((string) $get('label'));
-        $unite = (string) $get('unit');
+        $valeur = self::valeurDesTables(trim((string) $get('label')), $nature, $unite);
 
-        if ($libelle === '') {
+        if ($valeur === null) {
             return null;
         }
 
-        if ($nature === 'kcal') {
-            $valeur = ReferenceFood::valeurPour($libelle, $unite);
+        $identique = $nature === 'kcal'
+            ? MealItem::calories($valeur, $quantite, $unite) === (int) $get('kcal')
+            : MealItem::proteines($valeur, $quantite, $unite) === round((float) $get('protein_g'), 1);
 
-            return $valeur !== null && MealItem::calories($valeur, $quantite, $unite) === (int) $get('kcal') ? $valeur : null;
-        }
-
-        $valeur = (new ProteinEstimator(ReferenceFood::query()->get()))->proposer($libelle, $unite)['valeur'] ?? null;
-
-        return $valeur !== null && MealItem::proteines($valeur, $quantite, $unite) === round((float) $get('protein_g'), 1) ? $valeur : null;
+        return $identique ? $valeur : null;
     }
 
     /**
@@ -868,7 +937,7 @@ class MealForm
     }
 
     /**
-     * Aliment renommé ou unité changée : la valeur de référence ne vaut plus. Un
+     * Aliment renommé : la valeur de référence ne vaut plus. Un
      * champ rempli d'après les tables est vidé pour l'être à nouveau ; une valeur
      * saisie, ou estimée par l'assistant, est gardée, et suit ensuite la quantité.
      */

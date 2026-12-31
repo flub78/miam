@@ -118,6 +118,18 @@ class MealItem extends Model
     }
 
     /**
+     * Valeur de référence exprimée dans une autre unité, en comptant 1 g par ml ;
+     * `null` si l'une des deux est une pièce ou une portion, de masse inconnue.
+     */
+    public static function convertirReference(float $valeur, string $de, string $vers): ?float
+    {
+        // masse ou volume auquel se rapporte la référence de chaque unité
+        $bases = [...array_fill_keys(self::UNITES_POUR_100, 100), ...self::CUILLERES];
+
+        return isset($bases[$de], $bases[$vers]) ? $valeur * $bases[$vers] / $bases[$de] : null;
+    }
+
+    /**
      * Protéines d'une quantité, en grammes au dixième, sur le même principe.
      */
     public static function proteines(float $valeur, float $quantite, string $unite): float

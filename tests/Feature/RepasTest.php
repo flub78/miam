@@ -346,6 +346,97 @@ class RepasTest extends TestCase
         $this->assertLigne($formulaire, ['kcal' => 480, 'protein_g' => 20]);
     }
 
+    /*
+     * Scénario: Changer l'unité d'un aliment dans un repas enregistré
+     *   Étant donné un repas enregistré avec un aliment de ma table et un aliment inconnu, en cuillères à soupe
+     *   Quand je passe chacun en cuillères à café, sans toucher à la quantité
+     *   Alors les calories et les protéines sont divisées par trois, et le total suit
+     */
+    public function test_changer_l_unite_dans_un_repas_enregistre_recalcule_calories_et_proteines(): void
+    {
+        $repas = Meal::factory()->for($this->utilisateur)->create(['estimated_kcal' => 540]);
+        $connu = $repas->items()->create(['label' => 'Nutella', 'quantity' => 2, 'unit' => 'cs', 'kcal' => 240, 'protein_g' => 2.4]);
+        $inconnu = $repas->items()->create(['label' => 'Zorglub', 'quantity' => 2, 'unit' => 'cs', 'kcal' => 300, 'protein_g' => 9]);
+
+        Livewire::test(EditMeal::class, ['record' => $repas->id])
+            ->set("data.items.record-{$connu->id}.unit", 'cc')
+            ->set("data.items.record-{$inconnu->id}.unit", 'cc')
+            ->assertSet('data.estimated_kcal', 180)
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame([80, '0.8'], [$connu->refresh()->kcal, $connu->protein_g]);
+        $this->assertSame([100, '3.0'], [$inconnu->refresh()->kcal, $inconnu->protein_g]);
+    }
+
+    /*
+     * Scénario: Changer l'unité d'un aliment dont j'ai saisi les valeurs
+     *   Étant donné un aliment de ma table dont j'ai corrigé les calories et les protéines
+     *   Quand je passe des cuillères à soupe aux grammes, puis reviens aux cuillères
+     *   Alors mes valeurs sont converties d'après le volume, puis retrouvées à l'identique
+     *   Et elles suivent ensuite la quantité
+     */
+    public function test_une_valeur_saisie_est_convertie_entre_cuilleres_et_grammes(): void
+    {
+        Repeater::fake();
+        $formulaire = Livewire::test(CreateMeal::class)
+            ->set('data.items', [['label' => 'Nutella', 'quantity' => null, 'unit' => 'cs', 'kcal' => null, 'protein_g' => null]])
+            ->set('data.items.0.quantity', 2)
+            ->set('data.items.0.kcal', 301)
+            ->set('data.items.0.protein_g', 6)
+            ->set('data.items.0.unit', 'g');
+        $this->assertLigne($formulaire, ['kcal' => 20, 'protein_g' => 0.4]);
+
+        $formulaire->set('data.items.0.unit', 'cs');
+        $this->assertLigne($formulaire, ['kcal' => 301, 'protein_g' => 6.0]);
+
+        $formulaire->set('data.items.0.quantity', 4);
+        $this->assertLigne($formulaire, ['kcal' => 602, 'protein_g' => 12.0]);
+    }
+
+    /*
+     * Scénario: Passer à une portion que ma table connaît
+     *   Étant donné un repas enregistré avec un biscuit pesé en grammes, aux valeurs différentes de ma table
+     *   Et ma table qui connaît les calories et les protéines d'un biscuit
+     *   Quand je passe à la portion
+     *   Alors les calories et les protéines sont celles de ma table
+     */
+    public function test_passer_a_une_portion_connue_prend_les_valeurs_de_la_table(): void
+    {
+        ReferenceFood::factory()->for($this->utilisateur)->parPiece(50, '1 biscuit')->create(['label' => 'Biscuit maison', 'protein_per_unit' => 2]);
+        $repas = Meal::factory()->for($this->utilisateur)->create(['estimated_kcal' => 300]);
+        $ligne = $repas->items()->create(['label' => 'Biscuit maison', 'quantity' => 3, 'unit' => 'g', 'kcal' => 300, 'protein_g' => 10]);
+
+        Livewire::test(EditMeal::class, ['record' => $repas->id])
+            ->set("data.items.record-{$ligne->id}.unit", 'portion')
+            ->assertSet("data.items.record-{$ligne->id}.kcal", 150)
+            ->assertSet("data.items.record-{$ligne->id}.protein_g", 6.0)
+            ->assertDontSee('Valeur de l\'ancienne unité');
+    }
+
+    /*
+     * Scénario: Être averti que les valeurs n'ont pas pu être converties
+     *   Étant donné un repas enregistré avec un aliment inconnu, en grammes
+     *   Quand je passe à la portion
+     *   Alors les calories et les protéines sont gardées, et un message m'invite à les vérifier
+     *   Quand j'indique la nouvelle quantité
+     *   Alors le message disparaît
+     */
+    public function test_une_valeur_impossible_a_convertir_est_gardee_et_signalee(): void
+    {
+        $repas = Meal::factory()->for($this->utilisateur)->create(['estimated_kcal' => 300]);
+        $ligne = $repas->items()->create(['label' => 'Zorglub', 'quantity' => 200, 'unit' => 'g', 'kcal' => 300, 'protein_g' => 10]);
+
+        Livewire::test(EditMeal::class, ['record' => $repas->id])
+            ->assertDontSee('Valeur de l\'ancienne unité')
+            ->set("data.items.record-{$ligne->id}.unit", 'portion')
+            ->assertSet("data.items.record-{$ligne->id}.kcal", 300)
+            ->assertSee('Valeur de l\'ancienne unité')
+            ->set("data.items.record-{$ligne->id}.quantity", 1)
+            ->assertSet("data.items.record-{$ligne->id}.kcal", 300)
+            ->assertDontSee('Valeur de l\'ancienne unité');
+    }
+
     public function test_corriger_la_quantite_d_un_repas_enregistre_recalcule_calories_et_proteines(): void
     {
         $repas = Meal::factory()->for($this->utilisateur)->create(['estimated_kcal' => 313]);

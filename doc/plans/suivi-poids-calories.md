@@ -616,6 +616,8 @@ CU-6 (croisement bilan / contexte).
 - [x] `doc/users/repas.md`, `repas-photo.md`.
 - [x] Calories et protéines proportionnelles à la quantité, valeur par défaut rétablie en vidant
       le champ (FR-75) ; tests.
+- [x] Calories et protéines recalculées au changement d'unité, ou signalées si la conversion est
+      impossible (FR-75) ; tests ; `doc/users/repas.md`.
 - [ ] Rendu vérifié dans un navigateur et sur smartphone.
 
 ### Hors lot — Test d'e-mail
