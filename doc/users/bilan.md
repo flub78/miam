@@ -22,7 +22,8 @@ repoussée.
 - **Pente réelle** et **pente visée**, en kg par semaine : une valeur négative est une perte.
   Il faut au moins trois semaines de suivi, et 5 jours de pesée répartis sur la période. Si vous
   refaites un bilan trop tôt après le précédent, Miam ne conclut pas et vous donne la date à
-  partir de laquelle le refaire. Le poids pris ou perdu pendant une
+  partir de laquelle le refaire. La pente affichée est alors celle des 42 derniers jours, « à titre
+  indicatif » : elle ne sert pas à proposer un budget. Le poids pris ou perdu pendant une
   [suspension](suspension.md) ne compte pas ; si elle laisse trop peu de jours de suivi, le bilan
   ne conclut pas.
 - **Calories moyennes par jour** : absentes si trop de jours n'ont aucun repas noté.

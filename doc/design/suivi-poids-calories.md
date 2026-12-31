@@ -256,7 +256,8 @@ Choix retenus au Lot 5 :
 - **Période d'un bilan** : depuis le bilan précédent (à défaut, un intervalle), jamais
   moins de 21 jours. Pas de pente sans 21 jours hors suspension ni 5 jours pesés, étalés sur
   la moitié de la période ; ni si le bilan précédent date de moins de 21 jours, ou de moins
-  d'un intervalle s'il est plus court.
+  d'un intervalle s'il est plus court. La pente des 42 derniers jours est alors affichée à titre
+  indicatif, sans être enregistrée avec le bilan.
 - **Écart « significatif et persistant » (FR-39)** : au moins 0,15 kg/semaine sur la
   période, et encore du même côté sur sa seconde moitié. Écarté : comparer deux bilans
   successifs (retarderait tout ajustement de trois semaines).

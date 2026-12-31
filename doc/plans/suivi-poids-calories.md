@@ -649,7 +649,7 @@ CU-6 (croisement bilan / contexte).
 - [x] Maintenance calculée sur les 42 derniers jours, dont 35 hors suspension, raison affichée si
       elle manque (FR-40) ; tests.
 - [x] Pas de conclusion sur la pente sous 21 jours de suivi ou trop tôt après un bilan (FR-38) ;
-      tests ; `doc/users/bilan.md`.
+      pente des 42 derniers jours affichée à titre indicatif ; tests ; `doc/users/bilan.md`.
 - [ ] Rendu vérifié dans un navigateur et sur smartphone.
 
 ### Plus tard — Sauvegarde hors du serveur (idée, non planifiée)

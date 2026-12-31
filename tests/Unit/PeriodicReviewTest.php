@@ -380,4 +380,39 @@ class PeriodicReviewTest extends TestCase
         $this->assertStringContainsString('pesées', (string) $this->bilan($pesees->only([0, 41, 42])->values(), $this->repas(1900))->maintenanceIndisponible());
         $this->assertStringContainsString('vraisemblable', (string) $this->bilan($pesees, $this->repas(300))->maintenanceIndisponible());
     }
+
+    /*
+     * Scénario: Pente indicative quand le bilan ne conclut pas
+     *   Étant donné un bilan refait quatre jours après le précédent
+     *   Quand le suivi est assez long
+     *   Alors une pente indicative est donnée sur les 42 derniers jours
+     *   Quand le suivi dure depuis moins de trois semaines
+     *   Alors aucune pente n'est donnée
+     */
+    public function test_une_pente_indicative_remplace_celle_d_un_bilan_trop_recent(): void
+    {
+        $pesees = $this->pesees([60 => -0.45]);
+
+        $bilan = $this->bilan($pesees, dernier: '2026-11-27');
+        $this->assertNull($bilan->pente);
+        $this->assertEqualsWithDelta(-0.45, $bilan->penteIndicative, 0.02);
+        $this->assertSame(42, $bilan->joursIndicatifs());
+        $this->assertNull($bilan->budgetPropose());
+
+        $this->assertNull($this->bilan($pesees->take(-20)->values(), dernier: '2026-11-27')->penteIndicative);
+    }
+
+    /*
+     * Scénario: Pas de pente indicative quand le bilan conclut
+     *   Étant donné un suivi régulier et un bilan fait à la date prévue
+     *   Quand je fais le bilan
+     *   Alors seule la pente de la période est donnée
+     */
+    public function test_pas_de_pente_indicative_quand_le_bilan_conclut(): void
+    {
+        $bilan = $this->bilan($this->pesees([60 => -0.45]));
+
+        $this->assertNotNull($bilan->pente);
+        $this->assertNull($bilan->penteIndicative);
+    }
 }

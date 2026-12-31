@@ -333,4 +333,25 @@ class BilanTest extends TestCase
             ->assertSee('au moins 35 jours de suivi')
             ->assertDontSee('comme maintenance estimée');
     }
+
+    /*
+     * Scénario: Lire la pente d'un bilan refait trop tôt
+     *   Étant donné six semaines de suivi à poids stable et un bilan fait il y a quatre jours
+     *   Quand j'ouvre le bilan
+     *   Alors la pente des 42 derniers jours est affichée à titre indicatif, avec l'avis qu'il est trop tôt pour conclure
+     *   Quand j'enregistre ce bilan
+     *   Alors aucune pente n'y est consignée
+     */
+    public function test_un_bilan_trop_recent_affiche_une_pente_indicative_sans_l_enregistrer(): void
+    {
+        $this->objectif();
+        $this->suiviStable();
+        $precedent = Review::factory()->for($this->utilisateur)->create(['reviewed_on' => '2026-11-27']);
+
+        $this->get('/app/bilan')->assertOk()
+            ->assertSeeInOrder(['Pente réelle', '0,00 kg/sem.', 'sur 42 jours, à titre indicatif', 'trop tôt pour juger votre pente']);
+
+        Livewire::test(Bilan::class)->call('cloturer')->assertHasNoFormErrors();
+        $this->assertNull(Review::query()->whereKeyNot($precedent->id)->sole()->observed_slope_kg_per_week);
+    }
 }

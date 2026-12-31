@@ -85,6 +85,13 @@ final class PeriodicReview
     public readonly CarbonImmutable $debutMaintenance;
 
     /**
+     * Pente depuis `$debutMaintenance`, à afficher quand le bilan ne peut juger
+     * celle de sa période ; elle ne fonde ni conclusion ni proposition. `null` si
+     * `$pente` est connue ou si le suivi est trop court.
+     */
+    public readonly ?float $penteIndicative;
+
+    /**
      * Dépense déduite de la consommation et de la pente réelles (FR-40).
      */
     public readonly ?int $maintenanceObservee;
@@ -128,6 +135,9 @@ final class PeriodicReview
         $this->proteines = (new ProteinIntake($repas->reject(fn (Meal $unRepas): bool => $unRepas->eaten_at->lt($this->debut) || $tendance->estSuspendu($unRepas->eaten_at)), new Collection, $estimateur))
             ->moyenne($this->debut, $this->fin->subDay());
         $this->debutMaintenance = $this->fin->subDays(self::JOURS_MAINTENANCE)->max($tendance->premierJour() ?? $this->fin);
+        $this->penteIndicative = $this->pente === null && $this->joursDeSuivi($this->debutMaintenance) >= self::JOURS_MINIMUM && $this->peseesSuffisantes($this->debutMaintenance)
+            ? $tendance->pente($this->debutMaintenance, $this->fin)
+            : null;
         $this->maintenanceObservee = $this->calculerLaMaintenance();
     }
 
@@ -148,6 +158,14 @@ final class PeriodicReview
             Profile::query()->first()?->sex,
             new ProteinEstimator(ReferenceFood::query()->get()),
         );
+    }
+
+    /**
+     * Durée sur laquelle porte la pente indicative, en jours.
+     */
+    public function joursIndicatifs(): int
+    {
+        return (int) $this->debutMaintenance->diffInDays($this->fin);
     }
 
     /**

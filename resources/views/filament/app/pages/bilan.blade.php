@@ -23,7 +23,10 @@
             <dl class="grid grid-cols-2 gap-4 text-sm lg:grid-cols-4">
                 <div class="miam-pastille miam-pastille-teinte-1">
                     <dt>Pente réelle</dt>
-                    <dd class="text-xl font-semibold">{{ $bilan->pente === null ? '—' : Nombre::decimal($bilan->pente, 2, signe: true).' kg/sem.' }}</dd>
+                    <dd class="text-xl font-semibold">{{ ($bilan->pente ?? $bilan->penteIndicative) === null ? '—' : Nombre::decimal($bilan->pente ?? $bilan->penteIndicative, 2, signe: true).' kg/sem.' }}</dd>
+                    @if ($bilan->penteIndicative !== null)
+                        <dd class="text-xs">sur {{ $bilan->joursIndicatifs() }} jours, à titre indicatif</dd>
+                    @endif
                 </div>
                 <div class="miam-pastille miam-pastille-teinte-2">
                     <dt>Pente visée</dt>
