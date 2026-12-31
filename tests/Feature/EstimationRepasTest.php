@@ -270,6 +270,29 @@ class EstimationRepasTest extends TestCase
         $this->assertEquals(126.7, (float) ReferenceFood::query()->where('normalized_label', 'poulet maison')->value('kcal_per_100'));
     }
 
+    /*
+     * Scénario: Changer l'unité d'un aliment estimé par l'assistant
+     *   Étant donné un aliment estimé en grammes par l'assistant
+     *   Quand je passe aux cuillères à café
+     *   Alors les calories et les protéines estimées sont converties
+     *   Et des calories saisies puis vidées reprennent l'estimation convertie
+     */
+    public function test_changer_l_unite_d_un_aliment_estime_convertit_l_estimation(): void
+    {
+        $this->simulerLeModele();
+        $formulaire = Livewire::test(CreateMeal::class)
+            ->fillForm(['description' => 'riz et poulet au curry'])
+            ->callAction(TestAction::make('estimer')->schemaComponent('assistant'));
+        $ligne = 'data.items.'.array_keys($formulaire->get('data.items'))[1];
+
+        $formulaire->set("{$ligne}.unit", 'cc')
+            ->assertSet("{$ligne}.kcal", 1425)
+            ->assertSet("{$ligne}.protein_g", 195.0)
+            ->set("{$ligne}.kcal", 100)
+            ->set("{$ligne}.kcal", null)
+            ->assertSet("{$ligne}.kcal", 1425);
+    }
+
     public function test_corriger_une_quantite_estimee_recalcule_les_calories(): void
     {
         $this->simulerLeModele();

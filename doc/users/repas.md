@@ -36,8 +36,12 @@ quantité, l'unité (g, ml, cc, cs, pièce, portion), les calories et les proté
   `cc`), sauf si vous avez déjà indiqué la quantité. Quand l'unité choisie ne permet pas de calculer
   les calories, un message sous le champ vous dit quoi changer ;
 - **changer la quantité** recalcule les calories et les protéines en proportion, même si vous les
-  aviez tapées, et même dans un repas déjà enregistré. Après un changement d'unité, indiquez la
-  nouvelle quantité : les valeurs affichées valent alors pour elle, puis suivent à nouveau ;
+  aviez tapées, et même dans un repas déjà enregistré ;
+- **changer l'unité** les recalcule aussi, sans modifier la quantité : 2 cs devenues 2 cc comptent
+  trois fois moins. Entre g, ml, cc et cs, Miam convertit, même les valeurs que vous avez tapées.
+  Vers ou depuis une pièce ou une portion, il prend la valeur de votre table et remplace celle que
+  vous aviez tapée. S'il n'en connaît pas, il garde les valeurs affichées et vous le signale sous le
+  champ : indiquez la nouvelle quantité, à laquelle elles s'appliqueront, ou corrigez-les ;
 - **revenir à la valeur par défaut** : videz le champ des calories ou des protéines. Miam y remet la
   valeur de l'assistant ou de la table officielle si l'aliment vient d'en être tiré, sinon celle de
   votre table. S'il n'en connaît aucune, le champ reste vide ;

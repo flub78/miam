@@ -181,7 +181,7 @@ Description fonctionnelle, sans schéma de base.
 - **FR-20** — L'utilisateur peut corriger ou supprimer un repas, et saisir un repas à une date antérieure.
 - **FR-21** — L'estimation par photo est faite côté smartphone au moment du repas ; l'application n'impose pas d'être en ligne au domicile pour enregistrer.
 - **FR-74** — En saisissant ou en corrigeant un repas, l'utilisateur **discute avec l'assistant de ce repas** pour en modifier les aliments, les quantités ou les valeurs. L'assistant voit les aliments et les photos du repas ; l'application applique et affiche chaque changement, recalcule les totaux et n'enregistre rien avant l'utilisateur. Une valeur donnée par l'utilisateur prime sur les tables. La discussion n'est pas conservée.
-- **FR-75** — Modifier la **quantité** d'un aliment recalcule ses calories et ses protéines en proportion, qu'elles soient proposées, saisies ou déjà enregistrées. Vider l'une de ces valeurs rétablit sa **valeur par défaut** : celle de l'estimation, sinon celle des tables.
+- **FR-75** — Modifier la **quantité** d'un aliment recalcule ses calories et ses protéines en proportion, qu'elles soient proposées, saisies ou déjà enregistrées. Modifier son **unité** les recalcule aussi, à quantité égale : par conversion entre g, ml et cuillères ; vers ou depuis une pièce ou une portion, avec la valeur de la table de l'utilisateur. À défaut, les valeurs sont gardées et l'application invite à les vérifier. Vider l'une de ces valeurs rétablit sa **valeur par défaut** : celle de l'estimation, sinon celle des tables.
 - **FR-62** — L'utilisateur peut noter les **protéines** d'un repas, en grammes (facultatif).
 
 ### 7.5 Table de référence calorique
