@@ -20,14 +20,17 @@ repoussée.
 ## Lire les résultats
 
 - **Pente réelle** et **pente visée**, en kg par semaine : une valeur négative est une perte.
-  Il faut au moins 5 jours de pesée répartis sur la période.
+  Il faut au moins 5 jours de pesée répartis sur la période. Le poids pris ou perdu pendant une
+  [suspension](suspension.md) ne compte pas ; si elle laisse trop peu de jours de suivi, le bilan
+  ne conclut pas.
 - **Calories moyennes par jour** : absentes si trop de jours n'ont aucun repas noté.
 - **Calories et protéines moyennes** comparées à vos
   [objectifs à deux niveaux](objectifs.md#viser-mieux-que-la-limite), si vous en avez fixé.
 - **Maintenance observée** : ce que vous dépensez vraiment, d'après vos repas et votre
   pente. Elle n'est juste que si vous notez tous vos repas.
 - **Semaine par semaine** : variation du poids, calories et [contextes](contexte.md) des
-  repas, pour voir ce qui accompagne un ralentissement.
+  repas, pour voir ce qui accompagne un ralentissement. Une semaine marquée
+  **Suspension** ignore les repas de ces jours-là ; ni elle ni la suivante n'ont de variation de poids.
 
 Un ajustement n'est proposé que si l'écart atteint 0,15 kg par semaine et dure encore sur
 la seconde moitié de la période. Il est de 150 kcal au plus. Miam ne propose pas de

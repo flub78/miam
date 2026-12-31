@@ -283,4 +283,21 @@ class BilanTest extends TestCase
         $this->assertNull(Review::dernier());
         $this->assertFalse(RappelBilan::canView());
     }
+
+    /*
+     * Scénario: Voir la suspension dans le détail du bilan
+     *   Étant donné un voyage d'une semaine déclaré en suspension pendant la période du bilan
+     *   Quand j'ouvre le bilan
+     *   Alors la semaine du voyage porte la mention « Suspension », et ses repas ne sont pas comptés
+     */
+    public function test_la_page_signale_les_semaines_de_suspension(): void
+    {
+        $this->objectif();
+        $this->suiviStable();
+        $this->get('/app/bilan')->assertOk()->assertDontSee('repas de la suspension non comptés');
+
+        SuspensionPeriod::factory()->for($this->utilisateur)->create(['starts_on' => '2026-11-18', 'ends_on' => '2026-11-24']);
+
+        $this->get('/app/bilan')->assertOk()->assertSeeInOrder(['18/11 – 24/11', 'repas de la suspension non comptés', 'Suspension', '25/11 – 01/12']);
+    }
 }

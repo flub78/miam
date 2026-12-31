@@ -243,6 +243,10 @@ final class PeriodicReview
      */
     public function analyse(): string
     {
+        if ($this->pente === null && $this->tendance->comporteUneSuspension($this->debut, $this->fin)) {
+            return 'Impossible de mesurer votre pente : la suspension laisse trop peu de jours de suivi, ou trop peu de pesées, sur la période. Gardez votre budget et refaites le bilan après deux à trois semaines de pesées régulières.';
+        }
+
         if ($this->pente === null) {
             return 'Pas assez de pesées pour mesurer votre pente : il en faut au moins '.self::JOURS_PESES_MINIMUM.' jours différents, hors suspension, répartis sur la période. Gardez votre budget et pesez-vous plus régulièrement.';
         }
@@ -274,9 +278,11 @@ final class PeriodicReview
     /**
      * Semaines de la période, de la plus ancienne à la plus récente : variation
      * du poids moyen, calories et contextes des repas, pour rapprocher un
-     * ralentissement des repas en société (CU-6).
+     * ralentissement des repas en société (CU-6). Les jours de suspension ne
+     * comptent pas ; une semaine n'a de variation que si ni elle ni la
+     * précédente, à laquelle elle se compare, n'en contiennent.
      *
-     * @return list<array{debut: CarbonImmutable, fin: CarbonImmutable, variation: ?float, ralentie: bool, kcal: ?int, contextes: string}>
+     * @return list<array{debut: CarbonImmutable, fin: CarbonImmutable, variation: ?float, ralentie: bool, suspendue: bool, kcal: ?int, contextes: string}>
      */
     public function semaines(): array
     {
@@ -286,8 +292,10 @@ final class PeriodicReview
             $debut = $fin->subDays(6);
             $avant = $this->tendance->moyenneMobile($fin->subDays(7));
             $apres = $this->tendance->moyenneMobile($fin);
-            $variation = $avant === null || $apres === null ? null : round($apres - $avant, 2);
-            $repas = $this->repas->filter(fn (Meal $unRepas): bool => $unRepas->eaten_at->toDateString() >= $debut->toDateString() && $unRepas->eaten_at->toDateString() <= $fin->toDateString());
+            $comparable = ! $this->tendance->comporteUneSuspension($debut->subDays(7), $fin);
+            $variation = ! $comparable || $avant === null || $apres === null ? null : round($apres - $avant, 2);
+            $repas = $this->repas->filter(fn (Meal $unRepas): bool => $unRepas->eaten_at->toDateString() >= $debut->toDateString() && $unRepas->eaten_at->toDateString() <= $fin->toDateString()
+                && ! $this->tendance->estSuspendu($unRepas->eaten_at));
             $parJour = $repas->filter(fn (Meal $unRepas): bool => ! $unRepas->eaten_at->isSameDay($this->fin))
                 ->groupBy(fn (Meal $unRepas): string => $unRepas->eaten_at->toDateString())
                 ->map(fn (Collection $duJour): int => (int) $duJour->sum('estimated_kcal'));
@@ -297,6 +305,7 @@ final class PeriodicReview
                 'fin' => $fin,
                 'variation' => $variation,
                 'ralentie' => $variation !== null && $variation - $this->penteVisee >= self::ECART_SIGNIFICATIF,
+                'suspendue' => $this->tendance->comporteUneSuspension($debut, $fin),
                 'kcal' => $parJour->isEmpty() ? null : (int) round((float) $parJour->avg()),
                 'contextes' => $repas->whereNotNull('context_tag')->countBy('context_tag')->map(fn (int $nombre, string $contexte): string => $contexte.' × '.$nombre)->implode(', '),
             ]);
@@ -312,19 +321,16 @@ final class PeriodicReview
     }
 
     /**
-     * Assez de jours pesés, et étalés sur au moins la moitié de la période.
+     * Assez de jours pesés, et étalés sur au moins la moitié de la période. Le
+     * temps passé en suspension, entre deux intervalles de suivi, ne compte pas.
      */
     private function verifierLesPesees(): bool
     {
-        $jours = array_values(array_filter(
-            array_keys($this->tendance->poidsJournaliers()),
-            fn (string $jour): bool => $jour >= $this->debut->toDateString()
-                && $jour <= $this->fin->toDateString()
-                && ! $this->tendance->estSuspendu(CarbonImmutable::parse($jour)),
-        ));
+        $intervalles = $this->tendance->joursSuivis($this->debut, $this->fin);
+        $etalement = array_sum(array_map(fn (array $jours): float => $jours[0]->diffInDays($jours[count($jours) - 1]), $intervalles));
 
-        return count($jours) >= self::JOURS_PESES_MINIMUM
-            && CarbonImmutable::parse($jours[0])->diffInDays(CarbonImmutable::parse($jours[count($jours) - 1])) * 2 >= $this->debut->diffInDays($this->fin);
+        return array_sum(array_map(count(...), $intervalles)) >= self::JOURS_PESES_MINIMUM
+            && $etalement * 2 >= $this->debut->diffInDays($this->fin);
     }
 
     private function calculerLaConsommation(): ?int

@@ -184,4 +184,79 @@ class PeriodicReviewTest extends TestCase
         $this->assertSame(['', false], [$semaines[1]['contextes'], $semaines[1]['ralentie']]);
         $this->assertSame('2026-11-25', $semaines[2]['debut']->toDateString());
     }
+
+    /**
+     * Perte au rythme visé, avec 1,5 kg pris pendant la suspension.
+     *
+     * @param  ?Collection<int, Meal>  $repas
+     */
+    private function bilanApresSuspension(string $du, string $au, ?Collection $repas = null): PeriodicReview
+    {
+        $pesees = $this->pesees([40 => -0.45])->each(function (WeighIn $pesee) use ($du): void {
+            if ($pesee->measured_on->toDateString() >= $du) {
+                $pesee->setRawAttributes([...$pesee->getAttributes(), 'weight_kg' => $pesee->getAttributes()['weight_kg'] + 1.5]);
+            }
+        });
+
+        return $this->bilan($pesees, $repas, suspensions: [new SuspensionPeriod(['starts_on' => $du, 'ends_on' => $au, 'reason' => 'Voyage'])]);
+    }
+
+    /*
+     * Scénario: Faire le bilan après une suspension où j'ai pris du poids
+     *   Étant donné une perte au rythme visé avant et après un voyage déclaré en suspension
+     *   Et 1,5 kg pris pendant ce voyage
+     *   Quand je fais le bilan
+     *   Alors il constate que mon poids évolue au rythme visé
+     *   Et il ne propose pas de baisser mon budget
+     */
+    public function test_le_poids_pris_pendant_une_suspension_ne_fait_pas_baisser_le_budget(): void
+    {
+        $bilan = $this->bilanApresSuspension('2026-11-17', '2026-11-22', $this->repas(1900));
+
+        $this->assertEqualsWithDelta(-0.45, $bilan->pente, 0.02);
+        $this->assertStringContainsString('au rythme visé', $bilan->analyse());
+        $this->assertNull($bilan->budgetPropose());
+        // 1 900 + 0,45 × 1 100
+        $this->assertEqualsWithDelta(2395, $bilan->maintenanceObservee, 20);
+    }
+
+    /*
+     * Scénario: Faire le bilan quand la suspension laisse trop peu de jours suivis
+     *   Étant donné une suspension qui couvre plus de la moitié de la période du bilan
+     *   Quand je fais le bilan
+     *   Alors il ne conclut pas sur ma pente et ne propose aucun budget
+     *   Et il explique que la suspension laisse trop peu de jours de suivi
+     */
+    public function test_une_longue_suspension_empeche_de_conclure_et_le_bilan_le_dit(): void
+    {
+        $bilan = $this->bilanApresSuspension('2026-11-14', '2026-11-26');
+
+        $this->assertNull($bilan->pente);
+        $this->assertNull($bilan->budgetPropose());
+        $this->assertStringContainsString('la suspension laisse trop peu de jours de suivi', $bilan->analyse());
+    }
+
+    /*
+     * Scénario: Lire le détail des semaines autour d'une suspension
+     *   Étant donné un voyage déclaré en suspension, à cheval sur deux semaines, avec des repas copieux et du poids pris
+     *   Quand je lis le bilan semaine par semaine
+     *   Alors les deux semaines du voyage sont marquées comme suspendues, sans variation de poids ni ralentissement
+     *   Et leurs calories et contextes ne comptent que les repas hors du voyage
+     *   Et la semaine du retour, sans semaine complète à laquelle se comparer, n'a pas de variation non plus
+     */
+    public function test_les_semaines_signalent_la_suspension_et_ignorent_ses_donnees(): void
+    {
+        $repas = $this->repas(1900)->each(function (Meal $repas): void {
+            if ($repas->eaten_at->toDateString() >= '2026-11-16' && $repas->eaten_at->toDateString() <= '2026-11-19') {
+                $repas->fill(['estimated_kcal' => 4000, 'context_tag' => 'voyage']);
+            }
+        });
+
+        [$depart, $retour, $suite] = $this->bilanApresSuspension('2026-11-16', '2026-11-19', $repas)->semaines();
+
+        foreach ([$depart, $retour] as $semaine) {
+            $this->assertSame([true, null, false, 1900, ''], [$semaine['suspendue'], $semaine['variation'], $semaine['ralentie'], $semaine['kcal'], $semaine['contextes']]);
+        }
+        $this->assertSame([false, null, false], [$suite['suspendue'], $suite['variation'], $suite['ralentie']]);
+    }
 }
