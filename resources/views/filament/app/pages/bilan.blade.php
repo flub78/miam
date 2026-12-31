@@ -63,7 +63,14 @@
                     <li class="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-gray-200 pb-3 last:border-0 last:pb-0 dark:border-white/10">
                         <strong>{{ $semaine['debut']->format('d/m') }} – {{ $semaine['fin']->format('d/m') }}</strong>
                         <span>{{ $semaine['variation'] === null ? 'poids : —' : Nombre::decimal($semaine['variation'], 2, signe: true).' kg' }}</span>
-                        <span>{{ $semaine['kcal'] === null ? 'aucun repas noté' : Nombre::entier($semaine['kcal']).' kcal/jour' }}</span>
+                        <span>{{ match (true) {
+                            $semaine['kcal'] !== null => Nombre::entier($semaine['kcal']).' kcal/jour',
+                            $semaine['suspendue'] => 'repas de la suspension non comptés',
+                            default => 'aucun repas noté',
+                        } }}</span>
+                        @if ($semaine['suspendue'])
+                            <x-filament::badge color="gray">Suspension</x-filament::badge>
+                        @endif
                         @if ($semaine['ralentie'])
                             <x-filament::badge color="warning">Moins vite que visé</x-filament::badge>
                         @endif

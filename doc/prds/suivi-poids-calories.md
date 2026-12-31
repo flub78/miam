@@ -219,7 +219,7 @@ Description fonctionnelle, sans schéma de base.
 - **FR-40** — Le bilan invite à réévaluer la **dépense de maintenance estimée** (possibilité d'adaptation métabolique après plusieurs semaines de déficit).
 - **FR-41** — Les conclusions du bilan sont enregistrées comme une entrée de journal de suivi, et la **date du bilan suivant** est fixée (typiquement +2 à 3 semaines).
 - **FR-42** — L'intervalle par défaut entre deux bilans est de 2 à 3 semaines ; il est configurable par l'utilisateur.
-- **FR-43** — Les périodes de suspension sont exclues du calcul de la pente et peuvent décaler la date de bilan.
+- **FR-43** — Les périodes de suspension sont exclues du calcul de la pente et peuvent décaler la date de bilan. Si elles laissent trop peu de jours de suivi, le bilan ne conclut pas et le dit. Le détail par semaine signale les semaines concernées.
 
 ### 7.8 Assistant de coaching et journal de suivi
 
@@ -253,7 +253,7 @@ Description fonctionnelle, sans schéma de base.
 
 - **FR-59** — L'utilisateur déclare une période de suspension (dates de début et de fin, motif libre).
 - **FR-60** — Pendant une suspension, aucune saisie n'est demandée, aucune alarme de régularité n'est émise, et la date de bilan est décalée si nécessaire.
-- **FR-61** — Les données saisies malgré tout pendant une suspension sont conservées mais exclues des calculs de pente.
+- **FR-61** — Les données saisies malgré tout pendant une suspension sont conservées mais exclues des calculs de pente. Le poids pris ou perdu pendant la suspension ne compte pas non plus dans la pente.
 
 ### 7.13 À propos
 

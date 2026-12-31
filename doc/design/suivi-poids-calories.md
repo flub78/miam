@@ -165,7 +165,10 @@ Choix retenus au Lot 2 :
   (trop variable d'un profil à l'autre pour une règle de prudence).
 - **Tendance** : moyenne journalière des pesées, moyenne mobile sur les 7 derniers jours
   pesés hors suspension, pente par régression linéaire sur cette moyenne (jours pesés
-  hors suspension).
+  hors suspension). La pente est commune aux intervalles de suivi que séparent les
+  suspensions, chacun avec son propre niveau : le poids pris en voyage ne compte pas. La
+  moyenne mobile ne remonte pas au-delà d'une suspension. Écartés : une seule droite (le
+  saut passe pour une perte trop lente) ; le dernier intervalle seul (souvent trop court).
 - **Suspensions dans les courbes (FR-36)** : points de pesée grisés, moyenne mobile
   continue. Écartés : zone verticale grisée (demande une extension de la brique
   graphiques, réévaluable) ; courbe coupée pendant la suspension (rupture trompeuse).

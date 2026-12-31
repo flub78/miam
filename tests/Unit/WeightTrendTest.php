@@ -103,4 +103,38 @@ class WeightTrendTest extends TestCase
         $this->assertNull($this->tendance([])->pente(CarbonImmutable::parse('2026-11-01'), CarbonImmutable::parse('2026-11-30')));
         $this->assertNull($this->tendance([])->dernierPoids());
     }
+
+    /*
+     * Scénario: Reprendre le suivi plus lourd après un voyage
+     *   Étant donné une perte régulière de 0,7 kg par semaine avant et après un voyage
+     *   Et 2 kg pris pendant le voyage, déclaré en suspension
+     *   Quand je consulte ma tendance
+     *   Alors la pente est de 0,7 kg perdu par semaine, sans compter les 2 kg
+     *   Et la moyenne mobile du retour ne compte aucune pesée d'avant le voyage
+     */
+    public function test_le_poids_pris_pendant_une_suspension_ne_compte_pas_dans_la_pente(): void
+    {
+        $pesees = $this->perteReguliere('2026-10-15', 28);
+        foreach ($pesees as $date => $poids) {
+            $pesees[$date] = $poids + ($date >= '2026-10-30' ? 2 : 0);
+        }
+        $tendance = $this->tendance($pesees, [['2026-10-30', '2026-11-01']]);
+
+        $this->assertSame(-0.7, $tendance->pente(CarbonImmutable::parse('2026-10-15'), CarbonImmutable::parse('2026-11-11')));
+        // le 03/11 : 80,2 et 80,1, sans les 78,6 kg du 29/10
+        $this->assertSame(80.15, $tendance->moyenneMobile(CarbonImmutable::parse('2026-11-03')));
+    }
+
+    /*
+     * Scénario: Une seule pesée avant et une seule après une suspension
+     *   Étant donné une pesée avant et une pesée après un voyage déclaré en suspension
+     *   Quand je consulte ma tendance
+     *   Alors aucune pente n'est affichée
+     */
+    public function test_une_pesee_de_chaque_cote_d_une_suspension_ne_donne_pas_de_pente(): void
+    {
+        $tendance = $this->tendance(['2026-11-01' => 80.0, '2026-11-10' => 82.0], [['2026-11-03', '2026-11-08']]);
+
+        $this->assertNull($tendance->pente(CarbonImmutable::parse('2026-11-01'), CarbonImmutable::parse('2026-11-30')));
+    }
 }

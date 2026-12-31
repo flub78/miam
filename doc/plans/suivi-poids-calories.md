@@ -635,6 +635,13 @@ CU-6 (croisement bilan / contexte).
       `doc/users/repas.md`.
 - [ ] Rendu vérifié dans un navigateur et sur smartphone.
 
+### Hors lot — Suspension dans le bilan
+
+- [x] Pente mesurée dans chaque intervalle de suivi, sans le poids pris ou perdu pendant une
+      suspension (FR-43, FR-61) ; trop peu de jours suivis signalés ; tests.
+- [x] Semaines de suspension signalées dans le bilan ; tests ; `doc/users/bilan.md`, `suspension.md`.
+- [ ] Rendu vérifié dans un navigateur et sur smartphone.
+
 ### Plus tard — Sauvegarde hors du serveur (idée, non planifiée)
 
 Hors périmètre du [PRD](../prds/suivi-poids-calories.md). L'export individuel suffit pour un
