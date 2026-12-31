@@ -48,9 +48,11 @@
                 <p class="mt-3 text-sm">{{ $constat }}</p>
             @endforeach
 
-            @if ($bilan->maintenanceObservee !== null)
+            @if ($bilan->maintenanceObservee === null)
+                <p class="mt-3 text-sm">{{ $bilan->maintenanceIndisponible() }}</p>
+            @else
                 <p class="mt-3 text-sm">
-                    Maintenance observée d'après vos repas et votre pente : <strong>{{ Nombre::entier($bilan->maintenanceObservee) }} kcal</strong>
+                    Maintenance observée d'après vos repas et votre pente du {{ $bilan->debutMaintenance->format('d/m') }} au {{ $bilan->fin->format('d/m') }} : <strong>{{ Nombre::entier($bilan->maintenanceObservee) }} kcal</strong>
                     par jour{{ $theorique === null ? '' : ' (estimation théorique : '.Nombre::entier($theorique).' kcal)' }}.
                     Après plusieurs semaines de déficit, le corps dépense souvent un peu moins. Un écart peut aussi venir de repas oubliés ou sous-estimés.
                 </p>

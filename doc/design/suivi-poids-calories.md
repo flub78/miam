@@ -254,7 +254,9 @@ Choix retenus au Lot 7 (objectifs à deux niveaux) :
 Choix retenus au Lot 5 :
 
 - **Période d'un bilan** : depuis le bilan précédent (à défaut, un intervalle), jamais
-  moins de 14 jours. Pas de pente sans 5 jours pesés, étalés sur la moitié de la période.
+  moins de 21 jours. Pas de pente sans 21 jours hors suspension ni 5 jours pesés, étalés sur
+  la moitié de la période ; ni si le bilan précédent date de moins de 21 jours, ou de moins
+  d'un intervalle s'il est plus court.
 - **Écart « significatif et persistant » (FR-39)** : au moins 0,15 kg/semaine sur la
   période, et encore du même côté sur sa seconde moitié. Écarté : comparer deux bilans
   successifs (retarderait tout ajustement de trois semaines).
@@ -262,7 +264,9 @@ Choix retenus au Lot 5 :
   jamais sous le plancher. Pas de baisse proposée si la consommation moyenne dépasse déjà
   le budget de plus de 100 kcal : c'est alors le respect du budget qui est en cause.
 - **Maintenance observée (FR-40)** : consommation moyenne − pente × 7 700 ÷ 7, si au moins
-  70 % des jours ont des repas. Retenue sur choix de l'utilisateur, elle remplace
+  70 % des jours ont des repas. Calculée sur les 42 derniers jours, dont 35 hors suspension,
+  et non sur la période du bilan : sur deux semaines, une variation d'eau la fausse de
+  plusieurs centaines de kcal. Écarté : 90 jours (suit trop lentement un changement). Retenue sur choix de l'utilisateur, elle remplace
   l'estimation théorique dans les budgets proposés ; il peut y revenir. Écarté :
   l'adopter d'office (des repas oubliés la fausseraient).
 - **Date de bilan et suspension (FR-43, FR-60)** : une date tombant pendant une

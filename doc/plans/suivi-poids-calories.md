@@ -644,6 +644,14 @@ CU-6 (croisement bilan / contexte).
 - [x] Semaines de suspension signalées dans le bilan ; tests ; `doc/users/bilan.md`, `suspension.md`.
 - [ ] Rendu vérifié dans un navigateur et sur smartphone.
 
+### Hors lot — Fiabilité de la maintenance observée
+
+- [x] Maintenance calculée sur les 42 derniers jours, dont 35 hors suspension, raison affichée si
+      elle manque (FR-40) ; tests.
+- [x] Pas de conclusion sur la pente sous 21 jours de suivi ou trop tôt après un bilan (FR-38) ;
+      tests ; `doc/users/bilan.md`.
+- [ ] Rendu vérifié dans un navigateur et sur smartphone.
+
 ### Plus tard — Sauvegarde hors du serveur (idée, non planifiée)
 
 Hors périmètre du [PRD](../prds/suivi-poids-calories.md). L'export individuel suffit pour un

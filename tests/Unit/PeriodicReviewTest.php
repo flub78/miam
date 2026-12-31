@@ -21,7 +21,7 @@ class PeriodicReviewTest extends TestCase
     private const AUJOURDHUI = '2026-12-01';
 
     /**
-     * Pesées quotidiennes sur 40 jours ; `$pentes` : kg par semaine à partir de
+     * Pesées quotidiennes sur 40 jours, ou plus si `$pentes` remonte plus loin ; `$pentes` : kg par semaine à partir de
      * chaque recul en jours.
      *
      * @param  array<int, float>  $pentes
@@ -33,7 +33,7 @@ class PeriodicReviewTest extends TestCase
         $pesees = [];
         $pente = 0.0;
 
-        for ($recul = 40; $recul >= 0; $recul--) {
+        for ($recul = max(40, ...array_keys($pentes)); $recul >= 0; $recul--) {
             $pente = $pentes[$recul] ?? $pente;
             $poids += $pente / 7;
             $pesee = new WeighIn(['measured_on' => CarbonImmutable::parse(self::AUJOURDHUI)->subDays($recul)->toDateString()]);
@@ -61,14 +61,14 @@ class PeriodicReviewTest extends TestCase
      * @param  ?Collection<int, Meal>  $repas
      * @param  list<SuspensionPeriod>  $suspensions
      */
-    private function bilan(Collection $pesees, ?Collection $repas = null, float $rythme = 0.45, int $budget = 1900, array $suspensions = [], ?string $dernier = null): PeriodicReview
+    private function bilan(Collection $pesees, ?Collection $repas = null, float $rythme = 0.45, int $budget = 1900, array $suspensions = [], ?string $dernier = null, int $intervalle = 21): PeriodicReview
     {
         return new PeriodicReview(
             new Goal(['target_rate_kg_per_week' => $rythme, 'daily_calorie_budget' => $budget, 'target_weight_kg' => 80]),
             new WeightTrend($pesees, new Collection($suspensions)),
             $repas ?? new Collection,
             $dernier === null ? null : CarbonImmutable::parse($dernier),
-            21,
+            $intervalle,
             CarbonImmutable::parse(self::AUJOURDHUI),
             Sex::Homme,
         );
@@ -146,14 +146,28 @@ class PeriodicReviewTest extends TestCase
         $this->assertStringContainsString('trop peu notés', $bilan->analyse());
     }
 
-    public function test_un_bilan_recent_n_empeche_pas_de_regarder_deux_semaines(): void
+    /*
+     * Scénario: Période observée par un bilan
+     *   Étant donné un bilan précédent
+     *   Quand je fais le bilan
+     *   Alors il porte sur les trois dernières semaines si le précédent est plus récent
+     *   Et sur tout le temps écoulé depuis le précédent s'il est plus ancien
+     */
+    public function test_un_bilan_recent_n_empeche_pas_de_regarder_trois_semaines(): void
     {
         $pesees = $this->pesees([40 => -0.25]);
 
-        $this->assertSame('2026-11-17', $this->bilan($pesees, dernier: '2026-11-28')->debut->toDateString());
+        $this->assertSame('2026-11-10', $this->bilan($pesees, dernier: '2026-11-28')->debut->toDateString());
         $this->assertSame('2026-11-01', $this->bilan($pesees, dernier: '2026-11-01')->debut->toDateString());
     }
 
+    /*
+     * Scénario: Jours d'un voyage déclaré en suspension
+     *   Étant donné un voyage déclaré en suspension, avec des repas copieux et des pesées hautes
+     *   Et un bilan précédent assez ancien pour laisser trois semaines de suivi
+     *   Quand je fais le bilan
+     *   Alors les calories moyennes et la pente ignorent les jours du voyage
+     */
     public function test_les_jours_de_suspension_sont_exclus(): void
     {
         $voyage = new SuspensionPeriod(['starts_on' => '2026-11-15', 'ends_on' => '2026-11-19', 'reason' => 'Voyage']);
@@ -166,7 +180,7 @@ class PeriodicReviewTest extends TestCase
             }
         });
 
-        $bilan = $this->bilan($pesees, $repas, suspensions: [$voyage]);
+        $bilan = $this->bilan($pesees, $repas, suspensions: [$voyage], dernier: '2026-11-01');
 
         $this->assertSame(1900, $bilan->consommationMoyenne);
         $this->assertEqualsWithDelta(-0.45, $bilan->pente, 0.05);
@@ -190,15 +204,15 @@ class PeriodicReviewTest extends TestCase
      *
      * @param  ?Collection<int, Meal>  $repas
      */
-    private function bilanApresSuspension(string $du, string $au, ?Collection $repas = null): PeriodicReview
+    private function bilanApresSuspension(string $du, string $au, ?Collection $repas = null, ?string $dernier = null): PeriodicReview
     {
-        $pesees = $this->pesees([40 => -0.45])->each(function (WeighIn $pesee) use ($du): void {
+        $pesees = $this->pesees([50 => -0.45])->each(function (WeighIn $pesee) use ($du): void {
             if ($pesee->measured_on->toDateString() >= $du) {
                 $pesee->setRawAttributes([...$pesee->getAttributes(), 'weight_kg' => $pesee->getAttributes()['weight_kg'] + 1.5]);
             }
         });
 
-        return $this->bilan($pesees, $repas, suspensions: [new SuspensionPeriod(['starts_on' => $du, 'ends_on' => $au, 'reason' => 'Voyage'])]);
+        return $this->bilan($pesees, $repas, suspensions: [new SuspensionPeriod(['starts_on' => $du, 'ends_on' => $au, 'reason' => 'Voyage'])], dernier: $dernier);
     }
 
     /*
@@ -211,7 +225,7 @@ class PeriodicReviewTest extends TestCase
      */
     public function test_le_poids_pris_pendant_une_suspension_ne_fait_pas_baisser_le_budget(): void
     {
-        $bilan = $this->bilanApresSuspension('2026-11-17', '2026-11-22', $this->repas(1900));
+        $bilan = $this->bilanApresSuspension('2026-11-17', '2026-11-22', $this->repas(1900, 50), '2026-11-01');
 
         $this->assertEqualsWithDelta(-0.45, $bilan->pente, 0.02);
         $this->assertStringContainsString('au rythme visé', $bilan->analyse());
@@ -258,5 +272,112 @@ class PeriodicReviewTest extends TestCase
             $this->assertSame([true, null, false, 1900, ''], [$semaine['suspendue'], $semaine['variation'], $semaine['ralentie'], $semaine['kcal'], $semaine['contextes']]);
         }
         $this->assertSame([false, null, false], [$suite['suspendue'], $suite['variation'], $suite['ralentie']]);
+    }
+
+    /*
+     * Scénario: Refaire un bilan quelques jours après le précédent
+     *   Étant donné un bilan fait il y a quatre jours, pour un intervalle de trois semaines
+     *   Et une perte plus rapide que visé ces derniers jours
+     *   Quand je refais le bilan
+     *   Alors il répond qu'il est trop tôt et donne la date à partir de laquelle conclure
+     *   Et il ne donne ni pente ni proposition de budget
+     */
+    public function test_un_bilan_refait_trop_tot_ne_conclut_pas(): void
+    {
+        $bilan = $this->bilan($this->pesees([40 => -0.45, 14 => -1.4]), $this->repas(1900), dernier: '2026-11-27');
+
+        $this->assertNull($bilan->pente);
+        $this->assertNull($bilan->budgetPropose());
+        $this->assertStringContainsString('trop tôt', $bilan->analyse());
+        $this->assertStringContainsString('à partir du 18/12/2026', $bilan->analyse());
+    }
+
+    /*
+     * Scénario: Bilan toutes les deux semaines
+     *   Étant donné un intervalle de deux semaines et un bilan fait il y a deux semaines
+     *   Quand je fais le bilan à la date prévue
+     *   Alors il conclut, sur trois semaines de suivi
+     */
+    public function test_un_intervalle_court_permet_quand_meme_de_conclure(): void
+    {
+        $pesees = $this->pesees([40 => -0.25]);
+
+        $this->assertEqualsWithDelta(-0.25, $this->bilan($pesees, dernier: '2026-11-17', intervalle: 14)->pente, 0.02);
+        $this->assertNull($this->bilan($pesees, dernier: '2026-11-18', intervalle: 14)->pente);
+    }
+
+    /*
+     * Scénario: Suspension qui laisse moins de trois semaines de suivi
+     *   Étant donné une seule journée de suspension
+     *   Quand le bilan porte sur trois semaines, suspension comprise
+     *   Alors il ne conclut pas
+     *   Quand il porte sur un jour de plus
+     *   Alors il conclut
+     */
+    public function test_il_faut_trois_semaines_de_suivi_hors_suspension_pour_conclure(): void
+    {
+        $this->assertNull($this->bilanApresSuspension('2026-11-20', '2026-11-20', dernier: '2026-11-10')->pente);
+        $this->assertNotNull($this->bilanApresSuspension('2026-11-20', '2026-11-20', dernier: '2026-11-09')->pente);
+    }
+
+    /*
+     * Scénario: Maintenance observée après une baisse passagère
+     *   Étant donné une perte régulière, plus rapide les deux dernières semaines
+     *   Quand je fais le bilan, que le précédent soit récent ou ancien
+     *   Alors la maintenance observée est la même : elle porte toujours sur les 42 derniers jours
+     *   Et elle reste loin de celle que donneraient les deux dernières semaines seules
+     */
+    public function test_la_maintenance_porte_sur_42_jours_quelle_que_soit_la_date_du_dernier_bilan(): void
+    {
+        $pesees = $this->pesees([60 => -0.45, 14 => -1.4]);
+        $valeurs = [];
+
+        foreach (['2026-11-27', '2026-11-10', '2026-10-05'] as $dernier) {
+            $bilan = $this->bilan($pesees, $this->repas(1900, 60), dernier: $dernier);
+            $this->assertSame('2026-10-20', $bilan->debutMaintenance->toDateString());
+            $valeurs[] = $bilan->maintenanceObservee;
+        }
+
+        $this->assertCount(1, array_unique($valeurs));
+        // deux semaines seules : 1 900 + 1,4 × 1 100 = 3 440 ; perte de fond : 2 395
+        $this->assertGreaterThan(2395, $valeurs[0]);
+        $this->assertLessThan(2900, $valeurs[0]);
+    }
+
+    /*
+     * Scénario: Suivi trop court pour estimer la maintenance
+     *   Étant donné un suivi commencé il y a 34 jours
+     *   Quand je fais le bilan
+     *   Alors la maintenance observée est absente, et le bilan dit combien de jours il faut
+     *   Quand le suivi a commencé il y a 35 jours
+     *   Alors elle est affichée
+     */
+    public function test_la_maintenance_exige_35_jours_de_suivi(): void
+    {
+        $pesees = $this->pesees([40 => -0.45]);
+
+        $court = $this->bilan($pesees->take(-35)->values(), $this->repas(1900));
+        $this->assertNull($court->maintenanceObservee);
+        $this->assertStringContainsString('au moins 35 jours de suivi', (string) $court->maintenanceIndisponible());
+        $this->assertStringContainsString('vous en avez 34', (string) $court->maintenanceIndisponible());
+
+        $suffisant = $this->bilan($pesees->take(-36)->values(), $this->repas(1900));
+        $this->assertEqualsWithDelta(2395, $suffisant->maintenanceObservee, 20);
+        $this->assertNull($suffisant->maintenanceIndisponible());
+    }
+
+    /*
+     * Scénario: Saisies insuffisantes pour estimer la maintenance
+     *   Étant donné un suivi assez long
+     *   Quand trop de jours n'ont aucun repas noté, ou que les pesées sont trop rares
+     *   Alors le bilan dit laquelle des deux saisies manque
+     */
+    public function test_le_bilan_dit_pourquoi_la_maintenance_manque(): void
+    {
+        $pesees = $this->pesees([42 => -0.45]);
+
+        $this->assertStringContainsString('repas', (string) $this->bilan($pesees, $this->repas(1900, 10))->maintenanceIndisponible());
+        $this->assertStringContainsString('pesées', (string) $this->bilan($pesees->only([0, 41, 42])->values(), $this->repas(1900))->maintenanceIndisponible());
+        $this->assertStringContainsString('vraisemblable', (string) $this->bilan($pesees, $this->repas(300))->maintenanceIndisponible());
     }
 }

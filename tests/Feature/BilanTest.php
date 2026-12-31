@@ -51,11 +51,11 @@ class BilanTest extends TestCase
     }
 
     /**
-     * Poids stable et 1 900 kcal par jour sur 30 jours : perte trop lente.
+     * Poids stable et 1 900 kcal par jour sur 42 jours : perte trop lente.
      */
-    private function suiviStable(): void
+    private function suiviStable(int $jours = 42): void
     {
-        foreach (range(0, 30) as $recul) {
+        foreach (range(0, $jours) as $recul) {
             WeighIn::factory()->for($this->utilisateur)->create(['measured_on' => today()->subDays($recul)->toDateString(), 'weight_kg' => 90]);
             Meal::factory()->for($this->utilisateur)->create(['eaten_at' => today()->subDays($recul)->setTime(7, 0), 'estimated_kcal' => 1900]);
         }
@@ -299,5 +299,38 @@ class BilanTest extends TestCase
         SuspensionPeriod::factory()->for($this->utilisateur)->create(['starts_on' => '2026-11-18', 'ends_on' => '2026-11-24']);
 
         $this->get('/app/bilan')->assertOk()->assertSeeInOrder(['18/11 – 24/11', 'repas de la suspension non comptés', 'Suspension', '25/11 – 01/12']);
+    }
+
+    /*
+     * Scénario: Lire la maintenance observée
+     *   Étant donné six semaines de suivi complet, et un poids stable à 1 900 kcal par jour
+     *   Quand j'ouvre le bilan
+     *   Alors la maintenance observée est affichée avec la période sur laquelle elle porte
+     */
+    public function test_la_page_donne_la_periode_de_la_maintenance_observee(): void
+    {
+        $this->objectif();
+        $this->suiviStable();
+
+        $this->get('/app/bilan')->assertOk()
+            ->assertSee('du 20/10 au 01/12')
+            ->assertSee('Retenir 1 900 kcal comme maintenance estimée');
+    }
+
+    /*
+     * Scénario: Ouvrir le bilan après un mois de suivi seulement
+     *   Étant donné trente jours de suivi complet
+     *   Quand j'ouvre le bilan
+     *   Alors il explique pourquoi la maintenance observée n'est pas encore connue
+     *   Et il ne propose pas de la retenir
+     */
+    public function test_la_page_dit_pourquoi_la_maintenance_observee_manque(): void
+    {
+        $this->objectif();
+        $this->suiviStable(30);
+
+        $this->get('/app/bilan')->assertOk()
+            ->assertSee('au moins 35 jours de suivi')
+            ->assertDontSee('comme maintenance estimée');
     }
 }
