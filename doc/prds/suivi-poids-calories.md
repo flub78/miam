@@ -214,9 +214,9 @@ Description fonctionnelle, sans schéma de base.
 ### 7.7 Bilan périodique
 
 - **FR-37** — L'application connaît une **date de prochain bilan**. Quand elle est atteinte ou dépassée, elle le signale à l'utilisateur à sa connexion et propose de faire le bilan tout de suite (report possible, sans blocage).
-- **FR-38** — Le bilan calcule la pente de poids réelle (moyenne mobile 7 jours) sur la période écoulée et la compare au rythme visé dans les objectifs.
+- **FR-38** — Le bilan calcule la pente de poids réelle (moyenne mobile 7 jours) sur la période écoulée, d'au moins trois semaines, et la compare au rythme visé dans les objectifs. Avec moins de trois semaines de suivi hors suspension, ou si le bilan précédent est trop récent, il ne conclut pas et le dit ; il montre alors, à titre indicatif, la pente des six dernières semaines.
 - **FR-39** — Si l'écart est significatif et persistant, le bilan **propose un ajustement du budget calorique quotidien** ; l'utilisateur accepte, modifie ou refuse.
-- **FR-40** — Le bilan invite à réévaluer la **dépense de maintenance estimée** (possibilité d'adaptation métabolique après plusieurs semaines de déficit).
+- **FR-40** — Le bilan invite à réévaluer la **dépense de maintenance estimée** (possibilité d'adaptation métabolique après plusieurs semaines de déficit). La valeur observée porte sur les six dernières semaines, quelle que soit la date du dernier bilan ; si le suivi est insuffisant, le bilan dit ce qui manque.
 - **FR-41** — Les conclusions du bilan sont enregistrées comme une entrée de journal de suivi, et la **date du bilan suivant** est fixée (typiquement +2 à 3 semaines).
 - **FR-42** — L'intervalle par défaut entre deux bilans est de 2 à 3 semaines ; il est configurable par l'utilisateur.
 - **FR-43** — Les périodes de suspension sont exclues du calcul de la pente et peuvent décaler la date de bilan. Si elles laissent trop peu de jours de suivi, le bilan ne conclut pas et le dit. Le détail par semaine signale les semaines concernées.

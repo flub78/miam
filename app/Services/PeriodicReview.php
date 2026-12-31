@@ -25,9 +25,20 @@ use Illuminate\Support\Collection;
 final class PeriodicReview
 {
     /**
-     * Une pente sur moins de deux semaines n'est que du bruit.
+     * Jours de suivi, hors suspension, sans lesquels la pente n'est que du bruit.
      */
-    public const JOURS_MINIMUM = 14;
+    public const JOURS_MINIMUM = 21;
+
+    /**
+     * Période de la maintenance observée, en jours : six semaines entières. Une
+     * erreur de 0,1 kg par semaine sur la pente la décale de 110 kcal.
+     */
+    public const JOURS_MAINTENANCE = 42;
+
+    /**
+     * Jours de suivi, hors suspension, exigés sur cette période.
+     */
+    public const JOURS_MAINTENANCE_MINIMUM = 35;
 
     /**
      * Écart de pente significatif, en kg par semaine.
@@ -68,6 +79,19 @@ final class PeriodicReview
     public readonly ?int $consommationMoyenne;
 
     /**
+     * Premier jour de la période de la maintenance observée, qui ne dépend pas du
+     * dernier bilan : {@see self::JOURS_MAINTENANCE}, ou moins si le suivi est plus récent.
+     */
+    public readonly CarbonImmutable $debutMaintenance;
+
+    /**
+     * Pente depuis `$debutMaintenance`, à afficher quand le bilan ne peut juger
+     * celle de sa période ; elle ne fonde ni conclusion ni proposition. `null` si
+     * `$pente` est connue ou si le suivi est trop court.
+     */
+    public readonly ?float $penteIndicative;
+
+    /**
      * Dépense déduite de la consommation et de la pente réelles (FR-40).
      */
     public readonly ?int $maintenanceObservee;
@@ -79,7 +103,10 @@ final class PeriodicReview
      */
     public readonly array $proteines;
 
-    private readonly bool $peseesSuffisantes;
+    /**
+     * Date à partir de laquelle conclure, si le dernier bilan est trop récent.
+     */
+    private readonly ?CarbonImmutable $tropTotAvant;
 
     /**
      * @param  Collection<int, Meal>  $repas
@@ -99,11 +126,18 @@ final class PeriodicReview
         $this->debut = $depart->min($this->fin->subDays(self::JOURS_MINIMUM));
 
         $this->penteVisee = 0.0 - (float) $objectif->target_rate_kg_per_week;
-        $this->peseesSuffisantes = $this->verifierLesPesees();
-        $this->pente = $this->peseesSuffisantes ? $tendance->pente($this->debut, $this->fin) : null;
-        $this->consommationMoyenne = $this->calculerLaConsommation();
+        $echeance = $dernierBilan === null ? null : $depart->addDays(min($intervalle, self::JOURS_MINIMUM));
+        $this->tropTotAvant = $echeance !== null && $echeance->isAfter($this->fin) ? $echeance : null;
+        $this->pente = $this->tropTotAvant === null && $this->joursDeSuivi($this->debut) >= self::JOURS_MINIMUM && $this->peseesSuffisantes($this->debut)
+            ? $tendance->pente($this->debut, $this->fin)
+            : null;
+        $this->consommationMoyenne = $this->consommation($this->debut);
         $this->proteines = (new ProteinIntake($repas->reject(fn (Meal $unRepas): bool => $unRepas->eaten_at->lt($this->debut) || $tendance->estSuspendu($unRepas->eaten_at)), new Collection, $estimateur))
             ->moyenne($this->debut, $this->fin->subDay());
+        $this->debutMaintenance = $this->fin->subDays(self::JOURS_MAINTENANCE)->max($tendance->premierJour() ?? $this->fin);
+        $this->penteIndicative = $this->pente === null && $this->joursDeSuivi($this->debutMaintenance) >= self::JOURS_MINIMUM && $this->peseesSuffisantes($this->debutMaintenance)
+            ? $tendance->pente($this->debutMaintenance, $this->fin)
+            : null;
         $this->maintenanceObservee = $this->calculerLaMaintenance();
     }
 
@@ -124,6 +158,14 @@ final class PeriodicReview
             Profile::query()->first()?->sex,
             new ProteinEstimator(ReferenceFood::query()->get()),
         );
+    }
+
+    /**
+     * Durée sur laquelle porte la pente indicative, en jours.
+     */
+    public function joursIndicatifs(): int
+    {
+        return (int) $this->debutMaintenance->diffInDays($this->fin);
     }
 
     /**
@@ -243,8 +285,12 @@ final class PeriodicReview
      */
     public function analyse(): string
     {
+        if ($this->tropTotAvant !== null) {
+            return 'Il est trop tôt pour juger votre pente : le dernier bilan est trop récent, et quelques jours de pesées reflètent surtout des variations d\'eau. Gardez votre budget et refaites le bilan à partir du '.$this->tropTotAvant->format('d/m/Y').'.';
+        }
+
         if ($this->pente === null && $this->tendance->comporteUneSuspension($this->debut, $this->fin)) {
-            return 'Impossible de mesurer votre pente : la suspension laisse trop peu de jours de suivi, ou trop peu de pesées, sur la période. Gardez votre budget et refaites le bilan après deux à trois semaines de pesées régulières.';
+            return 'Impossible de mesurer votre pente : la suspension laisse trop peu de jours de suivi, ou trop peu de pesées, sur la période. Il faut au moins '.self::JOURS_MINIMUM.' jours hors suspension, avec des pesées régulières. Gardez votre budget et refaites le bilan plus tard.';
         }
 
         if ($this->pente === null) {
@@ -273,6 +319,22 @@ final class PeriodicReview
 
         return $constat.', de façon persistante. Un ajustement progressif de votre budget est proposé'
             .($this->consommationMoyenne === null ? ' ; vos repas sont trop peu notés pour vérifier que le budget actuel est bien suivi.' : '.');
+    }
+
+    /**
+     * Pourquoi la maintenance observée manque, `null` si elle est connue.
+     */
+    public function maintenanceIndisponible(): ?string
+    {
+        $suivis = $this->joursDeSuivi($this->debutMaintenance);
+
+        return match (true) {
+            $this->maintenanceObservee !== null => null,
+            $suivis < self::JOURS_MAINTENANCE_MINIMUM => 'Maintenance observée pas encore connue : il faut au moins '.self::JOURS_MAINTENANCE_MINIMUM.' jours de suivi hors suspension sur les '.self::JOURS_MAINTENANCE.' derniers, vous en avez '.$suivis.'.',
+            ! $this->peseesSuffisantes($this->debutMaintenance) => 'Maintenance observée inconnue : il y a trop peu de pesées sur les '.self::JOURS_MAINTENANCE.' derniers jours. Pesez-vous plus régulièrement.',
+            $this->consommation($this->debutMaintenance) === null => 'Maintenance observée inconnue : trop de jours sont sans repas noté sur les '.self::JOURS_MAINTENANCE.' derniers. Notez vos repas au moins '.(int) (self::PART_JOURS_NOTES * 10).' jours sur 10.',
+            default => 'Maintenance observée écartée : le résultat n\'est pas vraisemblable. Vérifiez vos pesées et les calories de vos repas sur les '.self::JOURS_MAINTENANCE.' derniers jours.',
+        };
     }
 
     /**
@@ -321,28 +383,41 @@ final class PeriodicReview
     }
 
     /**
-     * Assez de jours pesés, et étalés sur au moins la moitié de la période. Le
-     * temps passé en suspension, entre deux intervalles de suivi, ne compte pas.
+     * Jours révolus hors suspension depuis `$debut`.
      */
-    private function verifierLesPesees(): bool
-    {
-        $intervalles = $this->tendance->joursSuivis($this->debut, $this->fin);
-        $etalement = array_sum(array_map(fn (array $jours): float => $jours[0]->diffInDays($jours[count($jours) - 1]), $intervalles));
-
-        return array_sum(array_map(count(...), $intervalles)) >= self::JOURS_PESES_MINIMUM
-            && $etalement * 2 >= $this->debut->diffInDays($this->fin);
-    }
-
-    private function calculerLaConsommation(): ?int
+    private function joursDeSuivi(CarbonImmutable $debut): int
     {
         $suivis = 0;
 
-        for ($jour = $this->debut; $jour->isBefore($this->fin); $jour = $jour->addDay()) {
+        for ($jour = $debut; $jour->isBefore($this->fin); $jour = $jour->addDay()) {
             $suivis += $this->tendance->estSuspendu($jour) ? 0 : 1;
         }
 
+        return $suivis;
+    }
+
+    /**
+     * Assez de jours pesés depuis `$debut`, et étalés sur au moins la moitié de
+     * la période. Le temps passé en suspension, entre deux intervalles de suivi,
+     * ne compte pas.
+     */
+    private function peseesSuffisantes(CarbonImmutable $debut): bool
+    {
+        $intervalles = $this->tendance->joursSuivis($debut, $this->fin);
+        $etalement = array_sum(array_map(fn (array $jours): float => $jours[0]->diffInDays($jours[count($jours) - 1]), $intervalles));
+
+        return array_sum(array_map(count(...), $intervalles)) >= self::JOURS_PESES_MINIMUM
+            && $etalement * 2 >= $debut->diffInDays($this->fin);
+    }
+
+    /**
+     * Calories moyennes des jours notés depuis `$debut`, `null` s'il y en a trop peu.
+     */
+    private function consommation(CarbonImmutable $debut): ?int
+    {
+        $suivis = $this->joursDeSuivi($debut);
         $parJour = $this->repas
-            ->filter(fn (Meal $repas): bool => $repas->eaten_at->toDateString() >= $this->debut->toDateString()
+            ->filter(fn (Meal $repas): bool => $repas->eaten_at->toDateString() >= $debut->toDateString()
                 && $repas->eaten_at->toDateString() < $this->fin->toDateString()
                 && ! $this->tendance->estSuspendu($repas->eaten_at))
             ->groupBy(fn (Meal $repas): string => $repas->eaten_at->toDateString())
@@ -353,11 +428,18 @@ final class PeriodicReview
 
     private function calculerLaMaintenance(): ?int
     {
-        if ($this->pente === null || $this->consommationMoyenne === null) {
+        if ($this->joursDeSuivi($this->debutMaintenance) < self::JOURS_MAINTENANCE_MINIMUM || ! $this->peseesSuffisantes($this->debutMaintenance)) {
             return null;
         }
 
-        $maintenance = (int) (round(($this->consommationMoyenne - $this->pente * CalorieBudget::KCAL_PAR_KG / 7) / 10) * 10);
+        $pente = $this->tendance->pente($this->debutMaintenance, $this->fin);
+        $consommation = $this->consommation($this->debutMaintenance);
+
+        if ($pente === null || $consommation === null) {
+            return null;
+        }
+
+        $maintenance = (int) (round(($consommation - $pente * CalorieBudget::KCAL_PAR_KG / 7) / 10) * 10);
 
         // hors de ces bornes, ce sont les saisies qui sont en cause
         return $maintenance >= 1000 && $maintenance <= 6000 ? $maintenance : null;

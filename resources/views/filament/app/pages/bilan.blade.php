@@ -23,7 +23,10 @@
             <dl class="grid grid-cols-2 gap-4 text-sm lg:grid-cols-4">
                 <div class="miam-pastille miam-pastille-teinte-1">
                     <dt>Pente réelle</dt>
-                    <dd class="text-xl font-semibold">{{ $bilan->pente === null ? '—' : Nombre::decimal($bilan->pente, 2, signe: true).' kg/sem.' }}</dd>
+                    <dd class="text-xl font-semibold">{{ ($bilan->pente ?? $bilan->penteIndicative) === null ? '—' : Nombre::decimal($bilan->pente ?? $bilan->penteIndicative, 2, signe: true).' kg/sem.' }}</dd>
+                    @if ($bilan->penteIndicative !== null)
+                        <dd class="text-xs">sur {{ $bilan->joursIndicatifs() }} jours, à titre indicatif</dd>
+                    @endif
                 </div>
                 <div class="miam-pastille miam-pastille-teinte-2">
                     <dt>Pente visée</dt>
@@ -48,9 +51,11 @@
                 <p class="mt-3 text-sm">{{ $constat }}</p>
             @endforeach
 
-            @if ($bilan->maintenanceObservee !== null)
+            @if ($bilan->maintenanceObservee === null)
+                <p class="mt-3 text-sm">{{ $bilan->maintenanceIndisponible() }}</p>
+            @else
                 <p class="mt-3 text-sm">
-                    Maintenance observée d'après vos repas et votre pente : <strong>{{ Nombre::entier($bilan->maintenanceObservee) }} kcal</strong>
+                    Maintenance observée d'après vos repas et votre pente du {{ $bilan->debutMaintenance->format('d/m') }} au {{ $bilan->fin->format('d/m') }} : <strong>{{ Nombre::entier($bilan->maintenanceObservee) }} kcal</strong>
                     par jour{{ $theorique === null ? '' : ' (estimation théorique : '.Nombre::entier($theorique).' kcal)' }}.
                     Après plusieurs semaines de déficit, le corps dépense souvent un peu moins. Un écart peut aussi venir de repas oubliés ou sous-estimés.
                 </p>
