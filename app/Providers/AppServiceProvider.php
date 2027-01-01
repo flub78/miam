@@ -14,7 +14,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View;
 use Laraskel\Core\Demo\CatalogueDemo;
 use Laraskel\Core\Demo\EntreeDemo;
-use Laraskel\Users\Filament\AdminPanelProvider;
+use Laraskel\Panel\PanneauAdministration;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -23,7 +23,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->tag([AdministrationPlugin::class], AdminPanelProvider::TAG_PLUGINS);
+        $this->app->tag([AdministrationPlugin::class], PanneauAdministration::TAG_PLUGINS);
     }
 
     /**

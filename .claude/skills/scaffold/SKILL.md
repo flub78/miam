@@ -41,7 +41,7 @@ Ne demander que ce que la description et l'application ne disent pas.
 
 **Où écrire.** Le panel doit découvrir un dossier de l'application ; sinon, la ressource est créée **dans la brique `laraskel-users`** (`vendor/flub78` ou `packages/users`).
 - Panel de l'application : son fournisseur appelle déjà `discoverResources()` ; relever le dossier et l'espace de noms.
-- Panel d'administration : si l'application n'a pas encore de plugin pour ses écrans, créer `app/Filament/Admin/ApplicationPlugin.php` (`Filament\Contracts\Plugin`), dont `register()` appelle `$panel->discoverResources(in: app_path('Filament/Admin/Resources'), for: 'App\Filament\Admin\Resources')`. Le déclarer dans `AppServiceProvider::register()` : `$this->app->tag([ApplicationPlugin::class], AdminPanelProvider::TAG_PLUGINS)`.
+- Panel d'administration : si l'application n'a pas encore de plugin pour ses écrans, créer `app/Filament/Admin/ApplicationPlugin.php` (`Filament\Contracts\Plugin`), dont `register()` appelle `$panel->discoverResources(in: app_path('Filament/Admin/Resources'), for: 'App\Filament\Admin\Resources')`. Le déclarer dans `AppServiceProvider::register()` : `$this->app->tag([ApplicationPlugin::class], PanneauAdministration::TAG_PLUGINS)`.
 
 **Générer.** `--generate` lit la table dans la base. Pour ne pas modifier celle du poste, utiliser une base temporaire :
 

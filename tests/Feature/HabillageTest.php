@@ -51,13 +51,20 @@ class HabillageTest extends TestCase
             ->assertSee('http://vite.test/'.AppPanelProvider::THEME, false);
     }
 
+    /*
+     * Scénario: Miam s'installe sur l'écran d'accueil d'un téléphone avec son icône
+     *   Étant donné un administrateur
+     *   Quand il ouvre la page d'accueil, son tableau de bord ou l'administration
+     *   Alors chaque page propose l'icône et la fiche d'installation de Miam
+     *   Et l'écran de connexion porte aussi l'icône de Miam
+     */
     public function test_les_pages_proposent_des_icones_nettes_pour_l_ecran_d_accueil_d_un_telephone(): void
     {
         $accueil = $this->get('/')->assertOk()->getContent();
         $this->assertStringContainsString('images/icones/miam-192.png', $this->get('/login')->assertOk()->getContent());
         $administrateur = User::factory()->admin()->create();
 
-        foreach (['/' => $accueil, '/app' => null, '/admin' => null] as $page => $html) {
+        foreach (['/' => $accueil, '/app' => null, '/admin/users' => null] as $page => $html) {
             $html ??= $this->actingAs($administrateur)->get($page)->assertOk()->getContent();
             $this->assertMatchesRegularExpression('~rel="apple-touch-icon" href="[^"]+/apple-touch-icon\.png"~', $html, $page);
             $this->assertMatchesRegularExpression('~rel="manifest" href="[^"]+/manifest\.json"~', $html, $page);
@@ -100,6 +107,23 @@ class HabillageTest extends TestCase
         $this->assertStringContainsString('<span class="lu-brand-name">Miam...</span>', $html);
     }
 
+    /*
+     * Scénario: Miam garde son propre accueil
+     *   Étant donné un utilisateur de Miam
+     *   Quand il ouvre son tableau de bord
+     *   Alors il n'y trouve ni recherche ni lien « Mon profil »
+     *   Mais la page « Mon profil » reste accessible à son adresse, et ramène à ce tableau de bord
+     *   Et aucun second accueil n'existe
+     */
+    public function test_miam_garde_son_accueil_et_la_page_mon_profil(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->get('/app')->assertOk()->assertDontSee('fi-global-search', false)->assertDontSee('href="'.url('/profile').'"', false);
+        $this->get('/profile')->assertOk()->assertSee('href="'.url('/app').'"', false);
+        $this->get('/dashboard')->assertNotFound();
+    }
+
     public function test_la_page_d_accueil_utilise_le_logo_et_les_jetons_de_la_charte(): void
     {
         $this->get('/')
@@ -109,12 +133,17 @@ class HabillageTest extends TestCase
             ->assertSee('rounded-carte', false);
     }
 
+    /*
+     * Scénario: L'administration a la couleur de la charte
+     *   Étant donné la couleur principale de la charte de Miam
+     *   Alors l'administration utilise la même
+     */
     public function test_la_couleur_du_panel_admin_est_celle_de_la_charte(): void
     {
         $charte = (string) file_get_contents(resource_path('css/charte.css'));
 
         $this->assertSame(1, preg_match('/--miam-principale:\s*(#[0-9a-f]{6});/i', $charte, $couleur));
-        $this->assertSame(strtolower($couleur[1]), strtolower((string) config('laraskel-users.admin_panel.primary_color')));
+        $this->assertSame(strtolower($couleur[1]), strtolower((string) config('laraskel-panel.administration.primary_color')));
     }
 
     public function test_les_couleurs_des_graphiques_sont_celles_de_la_charte(): void

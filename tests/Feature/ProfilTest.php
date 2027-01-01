@@ -121,6 +121,13 @@ class ProfilTest extends TestCase
             ->assertHasFormErrors(['description' => 'required']);
     }
 
+    /*
+     * Scénario: Les habitudes acquises restent personnelles
+     *   Étant donné une habitude acquise notée par un utilisateur
+     *   Quand un autre utilisateur, ou un administrateur, consulte ses propres habitudes
+     *   Alors il ne voit que les siennes, et ne peut pas ouvrir celle d'un autre
+     *   Et l'administration n'en propose aucune
+     */
     public function test_les_changements_d_habitudes_sont_isoles_y_compris_pour_l_administrateur(): void
     {
         $alice = User::factory()->create();
@@ -137,6 +144,6 @@ class ProfilTest extends TestCase
             $this->get(EditAcquiredHabitChange::getUrl(['record' => $changementAlice]))->assertNotFound();
         }
 
-        $this->get('/admin')->assertOk()->assertDontSee('Habitudes acquises');
+        $this->get('/admin/users')->assertOk()->assertDontSee('Habitudes acquises');
     }
 }

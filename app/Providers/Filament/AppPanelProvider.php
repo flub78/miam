@@ -3,23 +3,14 @@
 namespace App\Providers\Filament;
 
 use App\Models\User;
-use Filament\Http\Middleware\Authenticate;
-use Filament\Http\Middleware\AuthenticateSession;
-use Filament\Http\Middleware\DisableBladeIconComponents;
-use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Actions\Action;
 use Filament\Panel;
-use Filament\PanelProvider;
 use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
-use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
-use Illuminate\Cookie\Middleware\EncryptCookies;
-use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Vite;
-use Illuminate\Routing\Middleware\SubstituteBindings;
-use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\HtmlString;
-use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Illuminate\View\View;
+use Laraskel\Panel\FournisseurPanneau;
 
 /**
  * Panel des utilisateurs de miam (`/app`), panel Filament par défaut.
@@ -27,9 +18,9 @@ use Illuminate\View\View;
  * Pas de page de connexion Filament : un visiteur non authentifié est renvoyé
  * vers l'écran de connexion Fortify de la brique `laraskel-users` (route
  * `login`), qui refuse explicitement un compte désactivé. Le panel
- * d'administration (`/admin`) est fourni par la brique.
+ * d'administration (`/admin`) est fourni par la brique `laraskel-panel`.
  */
-class AppPanelProvider extends PanelProvider
+class AppPanelProvider extends FournisseurPanneau
 {
     /**
      * Thème Filament des panels /app et /admin, qui applique la charte de resources/css/charte.css.
@@ -43,9 +34,11 @@ class AppPanelProvider extends PanelProvider
 
     public function panel(Panel $panel): Panel
     {
-        return $panel
-            ->id(User::PANEL_UTILISATEUR)
+        return $this->socle($panel, User::PANEL_UTILISATEUR)
             ->path('app')
+            // la recherche et l'entrée « Mon profil » de la brique ne sont pas proposées ici
+            ->globalSearch(false)
+            ->userMenuItems(['profile' => fn (Action $action): Action => $action])
             ->default()
             ->brandName('Miam...')
             ->brandLogo(fn (): View => view('filament.logo'))
@@ -57,20 +50,6 @@ class AppPanelProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/App/Widgets'), for: 'App\Filament\App\Widgets')
             ->widgets([
                 AccountWidget::class,
-            ])
-            ->middleware([
-                EncryptCookies::class,
-                AddQueuedCookiesToResponse::class,
-                StartSession::class,
-                AuthenticateSession::class,
-                ShareErrorsFromSession::class,
-                PreventRequestForgery::class,
-                SubstituteBindings::class,
-                DisableBladeIconComponents::class,
-                DispatchServingFilamentEvent::class,
-            ])
-            ->authMiddleware([
-                Authenticate::class,
             ]);
     }
 }
