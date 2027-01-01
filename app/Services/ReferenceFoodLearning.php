@@ -59,6 +59,12 @@ final class ReferenceFoodLearning
     public const PROTEINES_MAXIMUM_PAR_PORTION = 500;
 
     /**
+     * Somme maximale des nutriments pour 100 g : 100 g, plus les arrondis (jusqu'à
+     * 102 g dans la table officielle).
+     */
+    public const NUTRIMENTS_MAXIMUM_POUR_100 = 102;
+
+    /**
      * @param  ?list<int>  $lignesAApprendre  identifiants des lignes dont on apprend
      *                                        (lignes ajoutées ou modifiées) ; `null` : toutes
      * @param  ?list<int>  $proteinesAApprendre  de même, pour les protéines

@@ -3,12 +3,14 @@
 namespace App\Filament\App\Resources\ReferenceFoods\Pages;
 
 use App\Enums\OrigineAliment;
+use App\Filament\App\Resources\ReferenceFoods\Actions\ProposerNutriments;
 use App\Filament\App\Resources\ReferenceFoods\ReferenceFoodResource;
 use App\Models\ReferenceFood;
 use App\Services\ListeAliments;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ManageRecords;
 use Filament\Schemas\Components\Tabs\Tab;
+use Livewire\Attributes\Locked;
 
 /**
  * Table de référence : ajout, correction et suppression en fenêtre modale ; un
@@ -17,6 +19,15 @@ use Filament\Schemas\Components\Tabs\Tab;
 class ManageReferenceFoods extends ManageRecords
 {
     protected static string $resource = ReferenceFoodResource::class;
+
+    /**
+     * Valeurs que l'utilisateur a refusées ou que l'assistant n'a pas su donner,
+     * à ne pas reproposer pendant cette visite.
+     *
+     * @var list<string>
+     */
+    #[Locked]
+    public array $nutrimentsEcartes = [];
 
     /**
      * @return array<string, Tab>
@@ -63,6 +74,7 @@ class ManageReferenceFoods extends ManageRecords
     protected function getHeaderActions(): array
     {
         return [
+            ProposerNutriments::make(),
             CreateAction::make()->label('Ajouter un aliment')->createAnother(false),
         ];
     }

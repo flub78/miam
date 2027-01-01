@@ -33,8 +33,8 @@ La recherche ne tient compte ni des accents, ni des majuscules, ni du pluriel, e
 est libre : « crepes » trouve « Crêpe de froment ». Vos aliments viennent en premier, puis les
 officiels, du plus proche au moins proche.
 
-L'onglet **Table officielle** montre aussi les **glucides**, **lipides** et **fibres**, sur une
-tablette ou un PC ; l'onglet **Les deux**, seulement sur un très grand écran. « — » veut dire
+L'onglet **Table officielle** montre aussi les **glucides**, **lipides** et **fibres** pour 100 g, sur
+une tablette ou un PC ; les deux autres onglets, seulement sur un très grand écran. « — » veut dire
 « inconnu », pas zéro. Miam ne les suit pas encore dans vos repas.
 
 ## Corriger, ajouter ou supprimer un aliment
@@ -45,6 +45,17 @@ tablette ou un PC ; l'onglet **Les deux**, seulement sur un très grand écran. 
   déjà présent est refusé : corrigez plutôt l'entrée existante ;
 - **Supprimer** : l'aliment disparaît de la table ; les repas où il figurait gardent
   leurs calories.
+
+## Renseigner les glucides, lipides et fibres
+
+Miam remplit ces valeurs quand un aliment officiel correspond sûrement au vôtre. Pour les autres :
+
+- **d'après l'étiquette** : **Modifier**, puis la partie **Glucides, lipides et fibres**. Laissez vide ce
+  que vous ne savez pas. Miam refuse un total de nutriments supérieur au poids de l'aliment ;
+- **avec l'assistant** : **Proposer les valeurs manquantes**. Il propose 15 valeurs à la fois, en
+  commençant par les aliments que vous mangez le plus. Ce sont des estimations : corrigez-les,
+  décochez **Accepter** pour celles que vous refusez, puis **Enregistrer les aliments cochés**.
+  Relancez pour continuer. Une valeur que vous avez déjà n'est jamais remplacée.
 
 ## Chercher dans la table officielle
 

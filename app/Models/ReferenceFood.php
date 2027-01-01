@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Enums\Nutriment;
 use App\Models\Concerns\AppartientAUtilisateur;
 use Database\Factories\ReferenceFoodFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Laraskel\Users\Models\Concerns\TracksAuthor;
 
 /**
@@ -24,9 +26,12 @@ use Laraskel\Users\Models\Concerns\TracksAuthor;
  * @property ?string $kcal_per_unit
  * @property ?string $protein_per_unit grammes, `null` si inconnues
  * @property ?string $unit_label
- * @property-read ?float $carb_per_100 grammes ; seulement pour un aliment officiel (FR-80), pas une colonne
- * @property-read ?float $fat_per_100 idem
- * @property-read ?float $fiber_per_100 idem
+ * @property ?string $carb_per_100 glucides en grammes, `null` si inconnus (FR-81), de même pour les suivants
+ * @property ?string $fat_per_100
+ * @property ?string $fiber_per_100
+ * @property ?string $carb_per_unit
+ * @property ?string $fat_per_unit
+ * @property ?string $fiber_per_unit
  */
 class ReferenceFood extends Model
 {
@@ -39,7 +44,7 @@ class ReferenceFood extends Model
 
     protected $table = 'reference_foods';
 
-    protected $fillable = ['label', 'kcal_per_100', 'protein_per_100', 'kcal_per_unit', 'protein_per_unit', 'unit_label'];
+    protected $fillable = ['label', 'kcal_per_100', 'protein_per_100', 'kcal_per_unit', 'protein_per_unit', 'unit_label', 'carb_per_100', 'fat_per_100', 'fiber_per_100', 'carb_per_unit', 'fat_per_unit', 'fiber_per_unit'];
 
     protected static function booted(): void
     {
@@ -58,7 +63,23 @@ class ReferenceFood extends Model
             'protein_per_100' => 'decimal:1',
             'kcal_per_unit' => 'decimal:1',
             'protein_per_unit' => 'decimal:1',
+            'carb_per_100' => 'decimal:1',
+            'fat_per_100' => 'decimal:1',
+            'fiber_per_100' => 'decimal:1',
+            'carb_per_unit' => 'decimal:1',
+            'fat_per_unit' => 'decimal:1',
+            'fiber_per_unit' => 'decimal:1',
         ];
+    }
+
+    /**
+     * Lignes de repas où cet aliment figure.
+     *
+     * @return HasMany<MealItem, $this>
+     */
+    public function mealItems(): HasMany
+    {
+        return $this->hasMany(MealItem::class);
     }
 
     /**
@@ -123,7 +144,7 @@ class ReferenceFood extends Model
      * portion si celle-ci est une cuillère (« 1 cs (~15g) »), sinon la valeur
      * pour 100 g / 100 ml d'après son volume, en comptant 1 g par ml.
      *
-     * @param  'kcal'|'protein'  $nature
+     * @param  'kcal'|value-of<Nutriment>  $nature
      */
     public function valeur(string $unite, string $nature): ?float
     {
