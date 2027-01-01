@@ -225,6 +225,16 @@ Improvements are proposed, never applied without approval.
 - Suggestions about the work in progress: ask the user to accept or reject them; an accepted one joins the current work, a rejected one is dropped. For the others, ask whether to record them in `doc/suggestions.md`; never write to that file without approval.
 - `doc/suggestions.md` holds ideas that are not decided work (decided work goes to `doc/todo.md`): an index table and one card per suggestion (stable id `S-NNN`, status, date, finding, proposal, benefits, cost, first step, decision). Create it with the first approved suggestion. Never delete a card: change its status (proposée, acceptée, faite, reportée, refusée) and record the reason, or the commit when done.
 
+## Séparation des responsabilités
+
+Un module (package, classe, page, document) fait **une et une seule chose**. La règle vaut pour les PRD, le design, le code et les tests, dans Laraskel comme dans les applications.
+
+- Son rôle se dit en une phrase, sans « et ». Sinon, le découper, ou proposer le découpage à l'utilisateur si le module existe déjà.
+- Un module de service ne connaît pas ses utilisations : ni code, ni exigence, ni option, ni nom propre à un client. Le besoin d'un client se traite chez le client, ou devient une capacité générale du service.
+- Les dépendances vont dans un seul sens, de l'utilisation vers le service (application → brique → brique plus générale), jamais en cycle. Quand le service a besoin d'une décision du client (droits d'accès, par exemple), il définit un point d'extension et le client y répond.
+- Exemple : une médiathèque stocke et sert des fichiers ; elle ne sait pas qu'un éditeur de texte ou un assistant IA les utilise.
+- Avant de livrer un PRD, un design ou un module, relire chaque élément : « est-ce le rôle de ce module, ou celui d'un de ses clients ? »
+
 ## Contrôle de version (git)
 
 - AI agents may create commits, but must **never** run `git push` except if explicitly instructed. Pushing to the remote is the user's decision, taken explicitly for a given batch of work — a request to "implement", "do lot X" or "run the tests" is not a request to push.
