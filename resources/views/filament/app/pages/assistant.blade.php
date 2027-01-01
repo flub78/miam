@@ -18,9 +18,7 @@
             </div>
         @else
             <x-filament::section>
-                <div class="fi-prose">
-                    {!! \Illuminate\Support\Str::markdown($message['texte'], ['html_input' => 'escape', 'allow_unsafe_links' => false]) !!}
-                </div>
+                <x-laraskel-markdown::texte :texte="$message['texte']" />
                 <p class="mt-3 text-xs text-gray-500">{{ $message['mention'] }}</p>
             </x-filament::section>
         @endif

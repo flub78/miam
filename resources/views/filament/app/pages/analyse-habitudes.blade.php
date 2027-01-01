@@ -5,11 +5,7 @@
         stratégies que vous essayez. L'assistant le lit à chaque question.
     </p>
 
-    <form wire:submit="enregistrer" class="grid gap-y-6">
-        {{ $this->form }}
-
-        <div>
-            <x-filament::button type="submit">Enregistrer</x-filament::button>
-        </div>
-    </form>
+    <x-filament::section>
+        <livewire:laraskel-markdown.texte :type="\App\Models\HabitAnalysis::TEXTE" />
+    </x-filament::section>
 </x-filament-panels::page>

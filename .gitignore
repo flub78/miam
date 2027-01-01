@@ -29,6 +29,7 @@ Thumbs.db
 
 # Assets publiés par les packages (republiés par composer install / filament:upgrade)
 /public/css/filament
+/public/css/flub78
 /public/fonts/filament
 /public/js/filament
 /public/js/flub78

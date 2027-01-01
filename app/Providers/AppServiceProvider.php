@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Filament\Admin\AdministrationPlugin;
+use App\Models\HabitAnalysis;
 use App\Models\User;
 use Database\Seeders\DonneesDemoSeeder;
 use Filament\Facades\Filament;
@@ -14,6 +15,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View;
 use Laraskel\Core\Demo\CatalogueDemo;
 use Laraskel\Core\Demo\EntreeDemo;
+use Laraskel\Markdown\Textes\CatalogueTextes;
 use Laraskel\Panel\PanneauAdministration;
 
 class AppServiceProvider extends ServiceProvider
@@ -32,6 +34,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->inscrireDemo();
+        HabitAnalysis::declarerTexte($this->app->make(CatalogueTextes::class));
         $this->chargerPolicesDansLesPanels();
         $this->declarerIconesDansLesPanels();
     }

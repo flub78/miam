@@ -7,9 +7,7 @@
             </div>
         @else
             <div class="rounded-xl border border-gray-200 px-4 py-3 text-sm dark:border-white/10">
-                <div class="fi-prose">
-                    {!! \Illuminate\Support\Str::markdown($message['texte'], ['html_input' => 'escape', 'allow_unsafe_links' => false]) !!}
-                </div>
+                <x-laraskel-markdown::texte :texte="$message['texte']" />
                 @if ($message['changements'] === [])
                     <p class="mt-2 font-medium">Aucun aliment modifié.</p>
                 @else
