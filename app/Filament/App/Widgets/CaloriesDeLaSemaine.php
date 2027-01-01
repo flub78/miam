@@ -17,7 +17,7 @@ use Livewire\Attributes\On;
  */
 class CaloriesDeLaSemaine extends Widget
 {
-    protected static ?int $sort = 3;
+    protected static ?int $sort = 2;
 
     protected string $view = 'filament.app.widgets.calories-de-la-semaine';
 
