@@ -1,4 +1,5 @@
 @startuml
+title Schéma de données de Miam
 ' Schema de donnees du suivi de poids et de calories (Miam v1).
 ' Toutes les tables portent les colonnes d'audit (created_at/updated_at,
 ' created_by/updated_by) via la macro auditColumns() de laraskel-core,
@@ -91,8 +92,14 @@ class ReferenceFood {
   label
   kcal_per_100
   protein_per_100
+  carb_per_100
+  fat_per_100
+  fiber_per_100
   kcal_per_unit
   protein_per_unit
+  carb_per_unit
+  fat_per_unit
+  fiber_per_unit
   unit_label
 }
 

@@ -428,7 +428,7 @@ class TableReferenceTest extends TestCase
      *   Quand je l'affiche
      *   Alors je vois les glucides, lipides et fibres d'un aliment, et je peux trier par fibres
      *   Et une valeur inconnue se distingue de zéro
-     *   Mais ces colonnes n'encombrent pas ma propre table, qui n'a pas ces valeurs
+     *   Et ma propre table les montre aussi
      */
     public function test_la_table_officielle_donne_glucides_lipides_et_fibres(): void
     {
@@ -450,10 +450,10 @@ class TableReferenceTest extends TestCase
             ->assertTableColumnVisible('kcal_per_unit')
             ->assertTableColumnStateSet('fiber_per_100', null, $mien);
 
-        $page->set('activeTab', 'ma-table')->assertCanSeeTableRecords([$mien])->assertTableColumnHidden('fiber_per_100');
+        $page->set('activeTab', 'ma-table')->assertCanSeeTableRecords([$mien])->assertTableColumnVisible('fiber_per_100');
 
         $fibres = fn (int $numero): array => array_column(ListeAliments::page([OrigineAliment::Officielle], tri: 'fiber_per_100', page: $numero)->items(), 'fiber_per_100');
-        $this->assertSame(0.0, $fibres(1)[0]);
+        $this->assertSame('0.0', $fibres(1)[0]);
         $this->assertNull(collect($fibres(100000))->last());
     }
 

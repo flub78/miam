@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
  *
  * @phpstan-import-type Aliment from Ciqual
  *
- * @phpstan-type Ligne array{label: string, kcal_per_100: string|float|null, protein_per_100: string|float|null, carb_per_100: ?float, fat_per_100: ?float, fiber_per_100: ?float, kcal_per_unit: ?string, protein_per_unit: ?string, cle: string, entree: ?ReferenceFood, officiel: ?Aliment}
+ * @phpstan-type Ligne array{label: string, kcal_per_100: string|float|null, protein_per_100: string|float|null, carb_per_100: string|float|null, fat_per_100: string|float|null, fiber_per_100: string|float|null, kcal_per_unit: ?string, protein_per_unit: ?string, cle: string, entree: ?ReferenceFood, officiel: ?Aliment}
  */
 final class ListeAliments
 {

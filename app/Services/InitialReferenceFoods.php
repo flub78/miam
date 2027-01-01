@@ -14,6 +14,9 @@ use RuntimeException;
  * Un aliment présent dans les deux tableaux donne une seule entrée portant les
  * deux valeurs.
  *
+ * Glucides, lipides et fibres viennent de la table officielle quand la
+ * correspondance est sûre ({@see CompletionNutriments}).
+ *
  * L'amorçage est idempotent : un libellé déjà présent chez l'utilisateur, même
  * corrigé par lui, n'est ni dupliqué ni écrasé.
  */
@@ -94,7 +97,8 @@ final class InitialReferenceFoods
             }
 
             $existants[$cle] = true;
-            $lignes[] = $entree + ['normalized_label' => $cle, 'user_id' => $utilisateur->id, 'created_at' => $maintenant, 'updated_at' => $maintenant];
+            $nutriments = CompletionNutriments::valeurs($entree['label'], $entree['kcal_per_100'], $entree['protein_per_100']);
+            $lignes[] = $entree + $nutriments + ['normalized_label' => $cle, 'user_id' => $utilisateur->id, 'created_at' => $maintenant, 'updated_at' => $maintenant];
         }
 
         DB::transaction(function () use ($lignes): void {

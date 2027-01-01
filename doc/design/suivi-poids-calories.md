@@ -76,6 +76,7 @@ pour un compte désactivé.
 ## 3. Schéma de données
 
 ![Schéma de données](diagrams/miam-schema-donnees.png)
+*Conventions des diagrammes : [PlantUML](https://github.com/flub78/laraskel/blob/main/packages/dev/doc/conventions-plantuml.md#entité-association).*
 
 Toutes les tables du domaine portent les colonnes d'audit (`created_at`/`updated_at`,
 `created_by`/`updated_by`) via `auditColumns()` ; `users` est fournie par la brique
@@ -242,6 +243,17 @@ Choix retenus au Lot 7 (objectifs à deux niveaux) :
   et Ciqual, puis cherche, trie et pagine ; le tableau Filament l'affiche par `records()`. Un aliment
   officiel y est un `ReferenceFood` non enregistré, d'identifiant négatif. Écarté : garder une requête
   SQL pour la seule table de l'utilisateur (deux recherches et deux tris à tenir identiques).
+- **Nutriments (FR-81)** : l'énumération `Nutriment` relie chaque nutriment à ses colonnes, à la table
+  officielle et à son énergie. Six colonnes de `reference_foods` (glucides, lipides, fibres, pour 100 g et
+  par portion), `null` si inconnues. Écartées : une table `food_nutrients` (une ligne par valeur,
+  jointures partout, pour une liste de nutriments qui ne change pas) ; un champ JSON (ni tri ni
+  contrôle par la base).
+- **Valeurs manquantes (FR-82)** : `CompletionNutriments` reprend la table officielle sur une
+  correspondance sûre (migration, nouveau compte, `php artisan miam:completer-nutriments`).
+  Pour le reste, `PropositionNutriments` interroge l'assistant par lots de 15, les aliments les plus
+  mangés d'abord, et écarte les valeurs incompatibles avec les calories. Rien n'est enregistré sans
+  accord. Écartés : remplir d'après un nom approchant (une valeur fausse passerait pour sûre) ;
+  enregistrer directement les réponses de l'assistant.
 - **Protéines estimées (FR-72)** : `ProteinEstimator` lit les lignes du repas, sinon sa description
   (« riz blanc (~150g), poire (1) »), et cherche chaque aliment dans la table de l'utilisateur
   puis dans Ciqual. Les calories notées servent de garde-fou : estimation réduite si les aliments

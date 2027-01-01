@@ -617,33 +617,33 @@ lot 8), et la qualité de l'historique se vérifie avant de l'afficher (lot 10).
 
 **Couvre.** FR-81, FR-82.
 
-- [ ] Note de design : modèle de données, généralisation des services, alternatives écartées ;
+- [x] Note de design : modèle de données, généralisation des services, alternatives écartées ;
       diagramme de la base mis à jour.
-- [ ] Énumération `Nutriment` (protéines, glucides, lipides, fibres) : libellé, colonnes, maximum
+- [x] Énumération `Nutriment` (protéines, glucides, lipides, fibres) : libellé, colonnes, maximum
       plausible, champ de la table officielle.
-- [ ] Migration `reference_foods` : `carb`, `fat` et `fiber`, chacun `_per_100` et `_per_unit`,
+- [x] Migration `reference_foods` : `carb`, `fat` et `fiber`, chacun `_per_100` et `_per_unit`,
       `null` si inconnus ; annulation exacte.
-- [ ] `ReferenceFood` : lecture d'une valeur par nutriment et par unité, cuillères comprises.
-- [ ] Formulaire d'un aliment : trois valeurs pour 100 g et trois par portion, dans une section
+- [x] `ReferenceFood` : lecture d'une valeur par nutriment et par unité, cuillères comprises.
+- [x] Formulaire d'un aliment : trois valeurs pour 100 g et trois par portion, dans une section
       repliable ; remplies depuis la table officielle ; total de plus de 100 g pour 100 g refusé avec
       un message qui le chiffre.
-- [ ] Liste : colonnes affichées aussi dans « Ma table », sur grand écran ; `ListeAliments` lit les
+- [x] Liste : colonnes affichées aussi dans « Ma table », sur grand écran ; `ListeAliments` lit les
       deux tables de la même façon.
-- [ ] Table initiale et comptes existants complétés quand `Ciqual::correspondance()` est sûre, sans
+- [x] Table initiale et comptes existants complétés quand `Ciqual::correspondance()` est sûre, sans
       écraser une valeur ; commande relançable, qui annonce le nombre d'aliments complétés et restants.
-- [ ] Action « Proposer les valeurs manquantes » : l'assistant propose par lots, l'utilisateur corrige
+- [x] Action « Proposer les valeurs manquantes » : l'assistant propose par lots, l'utilisateur corrige
       puis accepte ligne par ligne ; assistant indisponible ou réponse invraisemblable : message clair,
       rien n'est enregistré.
-- [ ] Données de démonstration.
+- [x] Données de démonstration.
 
 **Tests.**
-- [ ] Migration des données : valeurs reprises, corrections conservées, relance sans effet.
-- [ ] Feature : saisie, remplissage officiel, valeurs impossibles refusées, valeur inconnue distincte de
+- [x] Migration des données : valeurs reprises, corrections conservées, relance sans effet.
+- [x] Feature : saisie, remplissage officiel, valeurs impossibles refusées, valeur inconnue distincte de
       zéro, isolation entre comptes.
-- [ ] Propositions de l'assistant : acceptées, corrigées, refusées, assistant absent.
+- [x] Propositions de l'assistant : acceptées, corrigées, refusées, assistant absent.
 
 **Documentation utilisateur.**
-- [ ] `doc/users/table-reference.md`.
+- [x] `doc/users/table-reference.md`.
 
 **Fin du lot.** La table de l'utilisateur porte les trois valeurs ; repas et tableau de bord sont
 inchangés. Livrable seul.
