@@ -1,22 +1,8 @@
 <?php
 
-use App\Providers\Filament\AppPanelProvider;
 use Laravel\Fortify\Features;
 
 return [
-
-    /*
-    |--------------------------------------------------------------------------
-    | Redirection après connexion
-    |--------------------------------------------------------------------------
-    |
-    | Chemin vers lequel Fortify redirige après une connexion ou une
-    | réinitialisation de mot de passe réussie. Appliqué à `fortify.home` par le
-    | fournisseur de services de la brique s'il n'a pas été fixé par ailleurs.
-    |
-    */
-
-    'home' => env('LARASKEL_USERS_HOME', '/app'),
 
     /*
     |--------------------------------------------------------------------------
@@ -30,9 +16,6 @@ return [
     |
     | - theme      : valeur de l'attribut `data-theme` posé sur `<html>` (thème
     |                daisyUI par exemple). `null` : aucun attribut.
-    | - brand_logo : chemin d'asset (`asset()`) affiché en en-tête des écrans.
-    |                `null` : nom de l'application en texte.
-    | - favicon    : chemin d'asset ; `null` : `favicon.ico` de l'application.
     |
     */
 
@@ -73,45 +56,9 @@ return [
     ],
 
     'theme' => env('LARASKEL_USERS_THEME'),
-    'brand_logo' => env('LARASKEL_USERS_BRAND_LOGO', 'images/logo-miam.svg'),
-    // Miam : assez grande pour l'écran d'accueil d'un téléphone ; iOS prend /apple-touch-icon.png
-    'favicon' => env('LARASKEL_USERS_FAVICON', '/images/icones/miam-192.png'),
 
-    // Miam : logo suivi du nom, et charte appliquée par resources/css/laraskel-users.css
+    // Miam : charte appliquée par resources/css/laraskel-users.css
     // (couleurs, polices et arrondis tirés de resources/css/charte.css).
-    'brand_with_name' => (bool) env('LARASKEL_USERS_BRAND_WITH_NAME', true),
     'stylesheets' => ['resources/css/laraskel-users.css'],
-
-    /*
-    |--------------------------------------------------------------------------
-    | Panel d'administration Filament
-    |--------------------------------------------------------------------------
-    |
-    | Le package fournit un panel d'administration monté par défaut sur `/admin`
-    | (gestion des comptes et des rôles).
-    |
-    | - default : ce panel est-il le panel Filament par défaut de l'application.
-    |             Mettre `false` dans une application qui déclare son propre
-    |             panel utilisateur métier comme panel par défaut.
-    | - path       : préfixe d'URL du panel.
-    | - brand_name : nom affiché dans l'en-tête du panel.
-    | - brand_logo / dark_brand_logo / favicon : chemins d'assets (`asset()`),
-    |                laissés à `null` pour utiliser le rendu texte par défaut.
-    | - primary_color : couleur primaire (hexadécimal). Dans Miam, le thème
-    |                (`vite_theme`) la remplace par celle de resources/css/charte.css.
-    | - vite_theme : thème Filament de l'application (point d'entrée Vite).
-    |
-    */
-
-    'admin_panel' => [
-        'default' => env('LARASKEL_USERS_ADMIN_PANEL_DEFAULT', false),
-        'path' => env('LARASKEL_USERS_ADMIN_PANEL_PATH', 'admin'),
-        'brand_name' => env('LARASKEL_USERS_ADMIN_BRAND_NAME', 'Miam... — administration'),
-        'brand_logo' => 'images/logo-miam.svg',
-        'dark_brand_logo' => null,
-        'favicon' => null,
-        'primary_color' => '#0369a1',
-        'vite_theme' => AppPanelProvider::THEME,
-    ],
 
 ];

@@ -14,6 +14,7 @@
         "flub78/laraskel-charts": "@dev",
         "flub78/laraskel-core": "@dev",
         "flub78/laraskel-llm": "@dev",
+        "flub78/laraskel-panel": "@dev",
         "flub78/laraskel-settings": "@dev",
         "flub78/laraskel-users": "@dev",
         "laravel/framework": "^13.17",

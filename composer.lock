@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a2eacfdeab3f344997a8d7327ed22439",
+    "content-hash": "0667f5cdd3b686c7a1f248672ec37cc1",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -1786,13 +1786,16 @@
             "dist": {
                 "type": "path",
                 "url": "../laraskel/packages/charts",
-                "reference": "c6782dc0d582ce41606221a5b4215758cd284ba6"
+                "reference": "3cfd0ea3236dbe4ec6046a63478c3cc1191450cc"
             },
             "require": {
                 "filament/filament": "^5.0",
                 "flub78/laraskel-core": "@dev",
                 "illuminate/support": "^13.0",
                 "php": "^8.3"
+            },
+            "suggest": {
+                "flub78/laraskel-panel": "Page de démonstration dans le panneau d'administration"
             },
             "type": "library",
             "extra": {
@@ -1869,7 +1872,7 @@
             "dist": {
                 "type": "path",
                 "url": "../laraskel/packages/llm",
-                "reference": "124e127ef5c08cd0fa28db0b2389c750a71548c9"
+                "reference": "6411feca1651ab633ee932ca099c18c54b722155"
             },
             "require": {
                 "flub78/laraskel-charts": "@dev",
@@ -1881,6 +1884,7 @@
                 "prism-php/prism": "^0.103"
             },
             "suggest": {
+                "flub78/laraskel-panel": "Écrans d'administration : coûts, journal des échanges, démonstration",
                 "flub78/laraskel-settings": "Régler le modèle, les tarifs, les plafonds et les limites depuis le panel d'administration"
             },
             "type": "library",
@@ -1913,17 +1917,62 @@
             }
         },
         {
+            "name": "flub78/laraskel-panel",
+            "version": "0.1.0",
+            "dist": {
+                "type": "path",
+                "url": "../laraskel/packages/panel",
+                "reference": "1f8643f54932b69a34dcd98218dd07d17cd16cb6"
+            },
+            "require": {
+                "filament/filament": "^5.0",
+                "flub78/laraskel-core": "@dev",
+                "illuminate/support": "^13.0",
+                "php": "^8.3"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Laraskel\\Panel\\PanelServiceProvider",
+                        "Laraskel\\Panel\\PanneauApplication",
+                        "Laraskel\\Panel\\PanneauAdministration"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Laraskel\\Panel\\": "src/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Laraskel — brique panneaux : panneaux Filament de l'application et de l'administration, accueil, recherche, et point d'ajout des écrans des autres briques.",
+            "keywords": [
+                "admin",
+                "filament",
+                "laraskel",
+                "laravel",
+                "panel"
+            ],
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
             "name": "flub78/laraskel-settings",
             "version": "0.1.0",
             "dist": {
                 "type": "path",
                 "url": "../laraskel/packages/settings",
-                "reference": "7eb97ce01098a1a2138f5b99297bd10d4305ee2b"
+                "reference": "5bcbd7be1bad2d9fe5b69b73eb7037a6ff36a804"
             },
             "require": {
                 "ext-intl": "*",
                 "filament/filament": "^5.0",
                 "flub78/laraskel-core": "@dev",
+                "flub78/laraskel-panel": "@dev",
                 "illuminate/console": "^13.0",
                 "illuminate/database": "^13.0",
                 "illuminate/support": "^13.0",
@@ -1965,11 +2014,12 @@
             "dist": {
                 "type": "path",
                 "url": "../laraskel/packages/users",
-                "reference": "ba34e851959bd6d88907e661fc56270db2b72527"
+                "reference": "738f4f4f3ad3bf26599be46a799a7a64caec69c9"
             },
             "require": {
                 "filament/filament": "^5.0",
                 "flub78/laraskel-core": "@dev",
+                "flub78/laraskel-panel": "@dev",
                 "illuminate/auth": "^13.0",
                 "illuminate/console": "^13.0",
                 "illuminate/database": "^13.0",
@@ -1983,8 +2033,7 @@
             "extra": {
                 "laravel": {
                     "providers": [
-                        "Laraskel\\Users\\UsersServiceProvider",
-                        "Laraskel\\Users\\Filament\\AdminPanelProvider"
+                        "Laraskel\\Users\\UsersServiceProvider"
                     ]
                 }
             },
@@ -1998,7 +2047,7 @@
             "license": [
                 "MIT"
             ],
-            "description": "Laraskel — brique authentification, profil, cycle de vie des comptes, rôles plats et panel d'administration pour les applications bâties sur Laraskel.",
+            "description": "Laraskel — brique authentification, profil, cycle de vie des comptes, rôles plats et écrans de gestion pour les applications bâties sur Laraskel.",
             "keywords": [
                 "authentication",
                 "authorization",
@@ -12977,6 +13026,7 @@
         "flub78/laraskel-core": 20,
         "flub78/laraskel-dev": 20,
         "flub78/laraskel-llm": 20,
+        "flub78/laraskel-panel": 20,
         "flub78/laraskel-settings": 20,
         "flub78/laraskel-users": 20
     },

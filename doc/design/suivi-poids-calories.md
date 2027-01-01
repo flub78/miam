@@ -439,12 +439,12 @@ leur surface, sans valeur propre :
 | Surface | Feuille | Branchement |
 |---|---|---|
 | Page d'accueil | `resources/css/app.css` | jetons Tailwind (`@theme inline`) tirés de la charte |
-| Panels Filament `/app` et `/admin` | `resources/css/filament/theme.css` | thème Filament commun : `viteTheme()` pour `/app`, `admin_panel.vite_theme` de laraskel-users pour `/admin` |
+| Panels Filament `/app` et `/admin` | `resources/css/filament/theme.css` | thème Filament commun : `viteTheme()` pour `/app`, `laraskel-panel.administration.vite_theme` pour `/admin` |
 | Connexion, mot de passe, profil (laraskel-users) | `resources/css/laraskel-users.css` | `laraskel-users.stylesheets` : chargée après la feuille intégrée, redéfinit ses variables `--lu-*` |
 | Icônes d'onglet et d'écran d'accueil des téléphones | `resources/views/partials/icones.blade.php`, `public/manifest.json` | images opaques tirées de `images/logo-miam.svg` ; celles de `charte-graphique/icons` ont un logo minuscule |
 
 Le logo est un fichier unique, `public/images/logo-miam.svg`, affiché avec le nom de
-l'application partout (`laraskel-users.brand_with_name`). Les polices sont déclarées dans
+l'application partout (`laraskel-panel.marque.avec_nom`). Les polices sont déclarées dans
 `vite.config.js` et chargées par `@fonts` (accueil, écrans laraskel-users) et par un
 *render hook* Filament (panels). Le mode sombre des panels garde le rendu Filament, avec
 la couleur principale de la charte.

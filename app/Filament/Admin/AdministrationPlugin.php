@@ -7,8 +7,8 @@ use Filament\Contracts\Plugin;
 use Filament\Panel;
 
 /**
- * Pages de Miam ajoutées au panel d'administration, fourni par laraskel-users
- * (tag `AdminPanelProvider::TAG_PLUGINS`).
+ * Pages de Miam ajoutées au panel d'administration, fourni par laraskel-panel
+ * (tag `PanneauAdministration::TAG_PLUGINS`).
  */
 class AdministrationPlugin implements Plugin
 {

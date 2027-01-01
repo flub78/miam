@@ -81,9 +81,15 @@ class TestEmailTest extends TestCase
             ->assertSet('resultat', null);
     }
 
+    /*
+     * Scénario: L'e-mail d'essai est réservé aux administrateurs
+     *   Étant donné un administrateur
+     *   Alors le menu de l'administration mène à la page d'envoi, avec destinataire, titre et corps
+     *   Mais un utilisateur ordinaire n'y a pas accès
+     */
     public function test_la_page_est_au_menu_de_l_administration_et_reservee_aux_administrateurs(): void
     {
-        $this->get('/admin')->assertOk()->assertSee('/admin/test-email');
+        $this->get('/admin/users')->assertOk()->assertSee('/admin/test-email');
         $this->get('/admin/test-email')->assertOk()->assertSee(['Destinataire', 'Titre', 'Corps']);
 
         $this->actingAs(User::factory()->create())->get('/admin/test-email')->assertForbidden();
