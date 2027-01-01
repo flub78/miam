@@ -23,7 +23,7 @@ class Tendance extends StatsOverviewWidget
      */
     public const JOURS_PENTE = 21;
 
-    protected static ?int $sort = 1;
+    protected static ?int $sort = 3;
 
     protected ?string $heading = 'Tendance';
 

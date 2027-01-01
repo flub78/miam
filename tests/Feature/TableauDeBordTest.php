@@ -9,6 +9,9 @@ use App\Filament\App\Resources\Meals\MealResource;
 use App\Filament\App\Resources\Meals\Pages\CreateMeal;
 use App\Filament\App\Resources\Meals\Pages\EditMeal;
 use App\Filament\App\Resources\WeighIns\Pages\ManageWeighIns;
+use App\Filament\App\Widgets\BudgetDuJour;
+use App\Filament\App\Widgets\CaloriesDeLaSemaine;
+use App\Filament\App\Widgets\Tendance;
 use App\Models\BodyMeasurement;
 use App\Models\Meal;
 use App\Models\User;
@@ -139,6 +142,26 @@ class TableauDeBordTest extends TestCase
     public function test_sans_repas_le_tableau_de_bord_n_en_presente_aucun(): void
     {
         $this->get('/app')->assertOk()->assertDontSee('Dernier repas');
+    }
+
+    /*
+     * Scénario: La journée et la semaine passent avant la tendance
+     *   Quand l'utilisateur ouvre le tableau de bord
+     *   Alors il y voit d'abord ses calories d'aujourd'hui
+     *   Et ensuite ses calories de la semaine
+     *   Et enfin la tendance de son poids
+     */
+    public function test_la_journee_et_la_semaine_precedent_la_tendance(): void
+    {
+        // Les widgets se chargent après la page : seuls leurs emplacements y figurent, pas leurs titres.
+        $page = html_entity_decode($this->get('/app')->assertOk()->getContent());
+        preg_match_all('/"name":"([^"]+)"/', $page, $composants);
+        $blocs = array_map(fn (string $nom): string => stripslashes($nom), $composants[1]);
+
+        $this->assertSame(
+            [BudgetDuJour::class, CaloriesDeLaSemaine::class, Tendance::class],
+            array_values(array_intersect($blocs, [BudgetDuJour::class, CaloriesDeLaSemaine::class, Tendance::class])),
+        );
     }
 
     public function test_une_saisie_refusee_reste_ouverte_avec_son_erreur(): void

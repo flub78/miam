@@ -18,7 +18,7 @@ use Livewire\Attributes\On;
  */
 class BudgetDuJour extends Widget
 {
-    protected static ?int $sort = 2;
+    protected static ?int $sort = 1;
 
     protected string $view = 'filament.app.widgets.budget-du-jour';
 
