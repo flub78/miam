@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0667f5cdd3b686c7a1f248672ec37cc1",
+    "content-hash": "348657df906557bb65b3af8b7f244b09",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -1911,6 +1911,51 @@
                 "laravel",
                 "llm",
                 "prism"
+            ],
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
+            "name": "flub78/laraskel-markdown",
+            "version": "0.1.0",
+            "dist": {
+                "type": "path",
+                "url": "../laraskel/packages/markdown",
+                "reference": "c709d1b9c9f28d9e454e27c2190319aea744e7a2"
+            },
+            "require": {
+                "filament/filament": "^5.0",
+                "flub78/laraskel-core": "@dev",
+                "illuminate/support": "^13.0",
+                "league/commonmark": "^2.8",
+                "php": "^8.3"
+            },
+            "suggest": {
+                "flub78/laraskel-panel": "Page de démonstration dans le panneau d'administration"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Laraskel\\Markdown\\MarkdownServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Laraskel\\Markdown\\": "src/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Laraskel — brique Markdown : textes affichés mis en forme, modifiables par ceux qui y ont droit.",
+            "keywords": [
+                "filament",
+                "laraskel",
+                "laravel",
+                "markdown"
             ],
             "transport-options": {
                 "relative": true
@@ -13026,6 +13071,7 @@
         "flub78/laraskel-core": 20,
         "flub78/laraskel-dev": 20,
         "flub78/laraskel-llm": 20,
+        "flub78/laraskel-markdown": 20,
         "flub78/laraskel-panel": 20,
         "flub78/laraskel-settings": 20,
         "flub78/laraskel-users": 20

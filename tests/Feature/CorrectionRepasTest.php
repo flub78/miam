@@ -94,6 +94,25 @@ class CorrectionRepasTest extends TestCase
         $this->assertSame(['Modifié : Riz maison, 200 g, 260 kcal, 5,4 g de protéines → Riz maison, 100 g, 130 kcal, 2,7 g de protéines.'], $correction->changements);
     }
 
+    /**
+     * Scénario: dans la discussion sur un repas, aucune image d'un autre site n'est chargée
+     * Étant donné une réponse de l'assistant qui cite une image d'un autre site
+     * Quand l'utilisateur la lit dans le formulaire du repas
+     * Alors l'image n'est pas chargée
+     * Et un lien permet de l'ouvrir volontairement
+     */
+    public function test_la_discussion_ne_charge_aucune_image_exterieure(): void
+    {
+        Prism::fake([StructuredResponseFake::make()->withUsage(new Usage(1, 1))->withStructured([
+            'reponse' => '**Noté** ![plat](https://ailleurs.test/p.png?kcal=545)', 'modifications' => [],
+        ])]);
+
+        $this->envoyer(Livewire::test(EditMeal::class, ['record' => $this->repas()->getKey()]), 'Merci')
+            ->assertSeeHtml('<strong>Noté</strong>')
+            ->assertDontSeeHtml('<img src="https://ailleurs.test')
+            ->assertSeeHtml('<a href="https://ailleurs.test/p.png?kcal=545" rel="noopener noreferrer">plat</a>');
+    }
+
     public function test_une_valeur_donnee_par_l_utilisateur_prime_sur_les_tables(): void
     {
         ReferenceFood::factory()->for($this->utilisateur)->create(['label' => 'Skyr', 'kcal_per_100' => 63, 'protein_per_100' => 11]);

@@ -231,7 +231,7 @@ Description fonctionnelle, sans schéma de base.
 
 ### 7.9 Habitudes et contexte
 
-- **FR-49** — L'utilisateur tient une **analyse des habitudes** (freins, leviers, hypothèses à tester, stratégies) sous forme de document éditable.
+- **FR-49** — L'utilisateur tient une **analyse des habitudes** (freins, leviers, hypothèses à tester, stratégies) sous forme de document éditable, présenté mis en forme et modifié sur demande. Ce document ne contient que du texte.
 - **FR-50** — L'application restitue, sur une période choisie, la **fréquence et l'impact calorique cumulé** des repas par tag de contexte, pour objectiver si un contexte social freine réellement la perte.
 - **FR-51** — L'application expose un **indicateur de régularité de saisie** et signale une baisse marquée de régularité (moins de pesées/repas que sur les périodes précédentes), hors périodes de suspension.
 

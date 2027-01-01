@@ -427,10 +427,11 @@ configuration : `laraskel/doc/users/assistant-llm.md`).
 - [x] Cas d'usage **dialogue de coaching** texte + image (FR-46) : `App\Assistant\Coaching`,
       page **Assistant** ; synthèse du suivi (`AssistantContext`) dans les consignes, derniers
       échanges repris dans le gabarit `coaching` (`MIAM_ASSISTANT_ECHANGES`) ; conversation
-      non conservée, photo effacée après l'envoi ; réponse en Markdown, HTML neutralisé.
+      non conservée, photo effacée après l'envoi ; réponse en Markdown, HTML neutralisé, images
+      d'autres sites remplacées par un lien (`laraskel-markdown`).
 - [x] Migration `habit_analyses` : `user_id` unique, `body` + `auditColumns()` ; page
-      **Mon profil → Analyse des habitudes** (éditeur Markdown, plan proposé au premier
-      accès, créée au premier enregistrement) ; transmise à l'assistant (FR-45, FR-49).
+      **Mon profil → Analyse des habitudes** (texte mis en forme, bouton Modifier et aperçu par
+      `laraskel-markdown` ; plan proposé au premier accès, créée au premier enregistrement) ; transmise à l'assistant (FR-45, FR-49).
 - [x] Migrations `weekly_menus` (`user_id`, `week_start` unique par utilisateur, `note`) et
       `menu_items` (`weekly_menu_id`, `day` 1 à 7, `moment`, `description`,
       `indicative_kcal`, `is_free_meal`) + `auditColumns()`.

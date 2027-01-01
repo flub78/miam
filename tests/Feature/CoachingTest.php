@@ -80,6 +80,26 @@ class CoachingTest extends TestCase
     }
 
     /**
+     * Scénario: une réponse de l'assistant ne charge aucune image d'un autre site
+     * Étant donné une réponse qui cite une image d'un autre site, avec une donnée dans son adresse
+     * Quand l'utilisateur la lit
+     * Alors l'image n'est pas chargée
+     * Et un lien permet de l'ouvrir volontairement
+     * Et le reste de la réponse est mis en forme
+     */
+    public function test_une_reponse_ne_charge_aucune_image_exterieure(): void
+    {
+        $this->simulerLeModele(['Voici **votre** ![courbe](https://ailleurs.test/p.png?poids=91)']);
+
+        Livewire::test(Assistant::class)
+            ->fillForm(['question' => 'Où en suis-je ?'])
+            ->call('envoyer')
+            ->assertSeeHtml('<strong>votre</strong>')
+            ->assertDontSeeHtml('<img src="https://ailleurs.test')
+            ->assertSeeHtml('<a href="https://ailleurs.test/p.png?poids=91" rel="noopener noreferrer">courbe</a>');
+    }
+
+    /**
      * Scénario: le coût d'une question à l'assistant est estimé
      * Étant donné le modèle de langage utilisé par Miam
      * Quand l'utilisateur pose une question à l'assistant

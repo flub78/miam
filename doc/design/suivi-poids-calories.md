@@ -43,6 +43,7 @@ code.
 | `laraskel-charts` | Courbes poids / IMC / calories, vue budget hebdomadaire (FR-28→FR-36) | **Disponible** (Laraskel `design/brique-graphiques.md`) |
 | `laraskel-llm` | Estimation calorique texte + photo, assistant de coaching (FR-15, FR-16, FR-44→FR-46) | **Disponible** (Laraskel `design/brique-llm.md`) |
 | `laraskel-settings` | Réglages de l'assistant modifiables par l'administrateur | **Disponible** (Laraskel `design/brique-configuration.md`) |
+| `laraskel-markdown` | Analyse des habitudes, réponses de l'assistant (FR-44, FR-49). Texte seul : `laraskel-media` n'est pas installée | **Consommée** (Laraskel `design/brique-markdown.md`) |
 | **stockage d'image** | Photo attachée à un repas (FR-19) — **pas** la médiathèque complète (PRD §5.2) | Sous-ensemble minimal, cf. §7 |
 
 ### 2.1 La brique utilisateurs/rôles
