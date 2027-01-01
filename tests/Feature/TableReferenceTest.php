@@ -343,6 +343,7 @@ class TableReferenceTest extends TestCase
         $lesDeux = ReferenceFood::factory()->for($utilisateur)->create(['label' => 'Miel', 'kcal_per_100' => 300, 'kcal_per_unit' => 30, 'unit_label' => '1 cc']);
 
         Livewire::test(ManageReferenceFoods::class)
+            ->set('activeTab', 'ma-table')
             ->filterTable('par_portion', true)
             ->assertCanSeeTableRecords([$parPortion, $lesDeux])
             ->assertCanNotSeeTableRecords([$pour100])
@@ -354,12 +355,12 @@ class TableReferenceTest extends TestCase
     /*
      * Scénario: Choisir la table affichée
      *   Étant donné un aliment dans ma table et un autre dans celle d'une autre personne
-     *   Quand j'ouvre la table de référence
-     *   Alors je ne vois que ma table
+     *   Quand je cherche un aliment sans rien choisir
+     *   Alors je vois ceux des deux tables, chacun avec la couleur et le nom de la sienne
+     *   Quand je choisis ma table
+     *   Alors je ne vois que mes aliments
      *   Quand je choisis la table officielle
      *   Alors je vois ses aliments, sans les miens
-     *   Quand je choisis les deux
-     *   Alors je vois les uns et les autres, chacun avec la couleur et le nom de sa table
      *   Mais jamais l'aliment de l'autre personne
      */
     public function test_l_utilisateur_affiche_sa_table_la_table_officielle_ou_les_deux(): void
@@ -373,20 +374,52 @@ class TableReferenceTest extends TestCase
 
         $page = Livewire::test(ManageReferenceFoods::class)
             ->searchTable('comte')
+            ->assertCanSeeTableRecords([$mien, $officiel], inOrder: true)
+            ->assertCanNotSeeTableRecords([$autre])
+            ->assertSee([OrigineAliment::Personnelle->classe(), OrigineAliment::Officielle->classe()])
+            ->assertTableColumnHasDescription('label', 'Ma table', $mien)
+            ->assertTableColumnHasDescription('label', 'Table officielle', $officiel);
+
+        $page->set('activeTab', 'ma-table')
             ->assertCanSeeTableRecords([$mien])
             ->assertCanNotSeeTableRecords([$officiel, $autre])
             ->assertDontSee(Ciqual::MENTION)
             ->set('activeTab', 'officielle')
             ->assertCanSeeTableRecords([$officiel])
             ->assertCanNotSeeTableRecords([$mien, $autre])
-            ->assertSee(Ciqual::MENTION)
-            ->set('activeTab', 'les-deux')
-            ->assertCanSeeTableRecords([$mien, $officiel])
-            ->assertCanNotSeeTableRecords([$autre])
-            ->assertSee([OrigineAliment::Personnelle->classe(), OrigineAliment::Officielle->classe()]);
+            ->assertSee(Ciqual::MENTION);
+    }
 
-        $page->assertTableColumnHasDescription('label', 'Ma table', $mien)
-            ->assertTableColumnHasDescription('label', 'Table officielle', $officiel);
+    /*
+     * Scénario: Chercher un aliment sans se soucier de son écriture
+     *   Étant donné une crêpe, un biscuit à la crêpe et des œufs dans ma table
+     *   Quand je cherche ma crêpe sans accent, au pluriel ou en majuscules
+     *   Alors je trouve d'abord ma crêpe, puis mon biscuit, puis les crêpes officielles avant les produits qui en contiennent
+     *   Et un pluriel trouve un aliment au singulier, et l'inverse
+     *   Mais un mot absent des deux tables ne trouve rien
+     */
+    public function test_la_recherche_ignore_accents_et_pluriels_et_commence_par_ma_table(): void
+    {
+        $utilisateur = User::factory()->create();
+        $this->actingAs($utilisateur);
+
+        foreach (['Biscuit à la crêpe', 'Crêpe de froment', 'Œufs du jardin'] as $nom) {
+            ReferenceFood::factory()->for($utilisateur)->create(['label' => $nom]);
+        }
+
+        $noms = fn (string $recherche, array $origines = [OrigineAliment::Personnelle, OrigineAliment::Officielle]): array => array_column(ListeAliments::page($origines, $recherche, parPage: 100)->items(), 'label');
+
+        foreach (['crepe', 'crêpes', 'CREPES'] as $recherche) {
+            $trouves = $noms($recherche);
+            $this->assertSame(['Crêpe de froment', 'Biscuit à la crêpe'], array_slice($trouves, 0, 2));
+            $this->assertStringStartsWith('Crêpe', $trouves[2]);
+            $this->assertGreaterThan(2, array_search('Biscuit apéritif, crêpe dentelle fourrée, préemballée', $trouves, true));
+        }
+
+        $this->assertSame(['Œufs du jardin'], $noms('oeuf', [OrigineAliment::Personnelle]));
+        $this->assertSame('Banane, chair sans peau, crue', $noms('bananes')[0]);
+        $this->assertContains('Riz blanc, cuit, sans sel ajouté', $noms('cuit, riz'));
+        $this->assertSame([], $noms('zzz'));
     }
 
     /*
@@ -402,7 +435,7 @@ class TableReferenceTest extends TestCase
         $mien = ReferenceFood::factory()->for($utilisateur)->create(['label' => 'Comté de Mamie', 'kcal_per_100' => 400]);
         $officiel = ListeAliments::page([OrigineAliment::Officielle], 'comté')->items()[0];
 
-        $page = Livewire::test(ManageReferenceFoods::class)->set('activeTab', 'les-deux')->searchTable('comté');
+        $page = Livewire::test(ManageReferenceFoods::class)->searchTable('comté');
 
         foreach (['edit', 'delete'] as $action) {
             $page->assertActionVisible(TestAction::make($action)->table($mien))

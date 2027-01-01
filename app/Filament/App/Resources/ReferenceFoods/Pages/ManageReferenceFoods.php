@@ -24,9 +24,9 @@ class ManageReferenceFoods extends ManageRecords
     public function getTabs(): array
     {
         return [
+            'les-deux' => Tab::make('Les deux'),
             'ma-table' => Tab::make('Ma table'),
             'officielle' => Tab::make('Table officielle'),
-            'les-deux' => Tab::make('Les deux'),
         ];
     }
 
@@ -39,8 +39,8 @@ class ManageReferenceFoods extends ManageRecords
     {
         return match ($this->activeTab) {
             'officielle' => [OrigineAliment::Officielle],
-            'les-deux' => [OrigineAliment::Personnelle, OrigineAliment::Officielle],
-            default => [OrigineAliment::Personnelle],
+            'ma-table' => [OrigineAliment::Personnelle],
+            default => [OrigineAliment::Personnelle, OrigineAliment::Officielle],
         };
     }
 

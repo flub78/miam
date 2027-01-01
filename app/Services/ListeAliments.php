@@ -31,13 +31,14 @@ final class ListeAliments
      */
     public static function page(array $origines, string $recherche = '', ?bool $parPortion = null, ?string $tri = null, bool $decroissant = false, int $page = 1, int $parPage = 10): LengthAwarePaginator
     {
-        $mots = preg_split('/\s+/', self::simplifier($recherche), flags: PREG_SPLIT_NO_EMPTY) ?: [];
+        $mots = preg_split('/[^a-z0-9%]+/', self::simplifier($recherche), flags: PREG_SPLIT_NO_EMPTY) ?: [];
 
         $aliments = self::lignes($origines)
-            ->filter(fn (array $ligne): bool => array_all($mots, fn (string $mot): bool => str_contains($ligne['cle'], $mot)))
+            ->filter(fn (array $ligne): bool => array_all($mots, fn (string $mot): bool => self::contient($ligne['cle'], $mot)))
             ->when($parPortion !== null, fn (Collection $lignes): Collection => $lignes->whereNotNull($parPortion ? 'kcal_per_unit' : 'kcal_per_100'));
 
-        $aliments = self::trier($aliments, in_array($tri, self::TRIS, true) ? $tri : 'label', $decroissant);
+        $tri = in_array($tri, self::TRIS, true) ? $tri : null;
+        $aliments = $tri === null && $mots !== [] ? self::classer($aliments, $recherche, $mots[0]) : self::trier($aliments, $tri ?? 'label', $decroissant);
         $parPage = max(1, $parPage);
         $page = max(1, min($page, (int) ceil($aliments->count() / $parPage)));
 
@@ -95,6 +96,33 @@ final class ListeAliments
         }
 
         return new Collection($lignes);
+    }
+
+    /**
+     * Le nom contient ce mot, même incomplet ; un pluriel trouve aussi le singulier.
+     */
+    private static function contient(string $nom, string $mot): bool
+    {
+        return str_contains($nom, $mot)
+            || (strlen($mot) > 3 && preg_match('/^[a-z]+[sx]$/', $mot) === 1 && preg_match('/\b'.substr($mot, 0, -1).'\b/', $nom) === 1);
+    }
+
+    /**
+     * Résultats d'une recherche : d'abord les aliments de l'utilisateur, ceux dont
+     * le nom commence par le mot cherché en tête, puis les officiels du plus
+     * proche au moins proche.
+     *
+     * @param  Collection<int, Ligne>  $lignes
+     * @return Collection<int, Ligne>
+     */
+    private static function classer(Collection $lignes, string $recherche, string $premierMot): Collection
+    {
+        $rangs = array_flip(array_column(Ciqual::chercher($recherche, PHP_INT_MAX), 'code'));
+        $rang = fn (array $ligne): int => $ligne['officiel'] === null
+            ? (preg_match('/^'.preg_quote(rtrim($premierMot, 'sx'), '/').'/', $ligne['cle']) === 1 ? -2 : -1)
+            : ($rangs[$ligne['officiel']['code']] ?? PHP_INT_MAX);
+
+        return $lignes->sort(fn (array $a, array $b): int => $rang($a) <=> $rang($b) ?: $a['cle'] <=> $b['cle']);
     }
 
     /**

@@ -596,7 +596,8 @@ CU-6 (croisement bilan / contexte).
 
 ### Hors lot — Table officielle dans la table de référence
 
-- [x] Onglets « Ma table », « Table officielle » et « Les deux », couleur selon l'origine (FR-79) ;
+- [x] Onglets « Les deux » (par défaut), « Ma table » et « Table officielle », couleur selon l'origine,
+      recherche commune sans accents ni pluriels (FR-79) ;
       tests ; `doc/users/table-reference.md`.
 
 ### Hors lot — À propos
