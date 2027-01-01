@@ -1,0 +1,45 @@
+name: Sécurité
+
+# Gabarit fourni par flub78/laraskel-dev (php artisan laraskel:outillage).
+# Cherche chaque semaine les failles connues des dépendances : une faille est souvent
+# publiée alors que le code n'a pas changé, donc sans que la CI ne tourne. Seuls les
+# fichiers de verrouillage sont lus : rien n'est installé, aucun secret n'est requis.
+#
+# GitHub ne lance la tâche planifiée que depuis la branche par défaut.
+
+on:
+  schedule:
+    - cron: '23 5 * * 1' # le lundi à 5 h 23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Failles connues des dépendances
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: none
+          tools: composer:v2
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      # un paquet abandonné est signalé, sans être une faille
+      - name: Dépendances PHP
+        run: composer audit --locked --abandoned=report
+
+      # contrôlées même si des failles PHP ont été trouvées
+      - name: Dépendances JavaScript
+        if: ${{ !cancelled() && hashFiles('package-lock.json') != '' }}
+        run: npm audit --package-lock-only

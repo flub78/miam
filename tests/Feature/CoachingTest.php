@@ -162,11 +162,19 @@ class CoachingTest extends TestCase
         $this->assertSame(0, EchangeLlm::query()->count());
     }
 
+    /**
+     * Scénario: Savoir que l'assistant prépare sa réponse
+     * Étant donné la page de l'assistant
+     * Quand l'utilisateur envoie sa question
+     * Alors le bouton d'envoi montre qu'un traitement est en cours
+     * Et un message annonce la réponse, le temps de l'attente seulement
+     */
     public function test_l_attente_de_la_reponse_est_visible(): void
     {
         $html = Livewire::test(Assistant::class)->assertSee('prépare sa réponse…')->html();
 
-        $this->assertMatchesRegularExpression('/<svg[^>]*wire:loading[^>]*wire:target="envoyer"/', $html, 'le bouton doit afficher son indicateur d\'attente');
+        // Filament montre l'indicateur du bouton quand il porte la classe « fi-loading »
+        $this->assertMatchesRegularExpression('/<button[^>]*wire:loading\.class[^>]*="fi-loading"[^>]*wire:target="envoyer"[^>]*>(?:(?!<\/button>).)*<svg[^>]*fi-loading-indicator/s', $html, 'le bouton doit afficher son indicateur d\'attente');
         $this->assertMatchesRegularExpression('/<span wire:loading wire:target="envoyer"/', $html, 'le message ne doit apparaître que pendant l\'envoi');
     }
 

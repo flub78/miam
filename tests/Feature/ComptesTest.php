@@ -101,9 +101,16 @@ class ComptesTest extends TestCase
         $this->assertSame([User::ROLE_PAR_DEFAUT], $utilisateur->getRoleNames()->all());
     }
 
+    /**
+     * Scénario: Un compte désactivé en cours de session est déconnecté
+     *   Étant donné une personne connectée, dont le compte vient d'être désactivé
+     *   Quand elle ouvre l'application
+     *   Alors elle est déconnectée et renvoyée à la connexion
+     */
     public function test_un_compte_desactive_deja_connecte_perd_l_acces_au_panel(): void
     {
-        $this->actingAs(User::factory()->inactive()->create())->get('/app')->assertForbidden();
+        $this->actingAs(User::factory()->inactive()->create())->get('/app')->assertRedirect('/login');
+        $this->assertGuest();
     }
 
     public function test_un_visiteur_est_renvoye_vers_l_ecran_de_connexion(): void
