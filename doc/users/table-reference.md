@@ -33,6 +33,10 @@ La recherche ne tient compte ni des accents, ni des majuscules, ni du pluriel, e
 est libre : « crepes » trouve « Crêpe de froment ». Vos aliments viennent en premier, puis les
 officiels, du plus proche au moins proche.
 
+L'onglet **Table officielle** montre aussi les **glucides**, **lipides** et **fibres**, sur une
+tablette ou un PC ; l'onglet **Les deux**, seulement sur un très grand écran. « — » veut dire
+« inconnu », pas zéro. Miam ne les suit pas encore dans vos repas.
+
 ## Corriger, ajouter ou supprimer un aliment
 
 - **Modifier** sur la ligne : corrigez le nom ou les valeurs ;
@@ -44,8 +48,8 @@ officiels, du plus proche au moins proche.
 
 ## Chercher dans la table officielle
 
-Miam contient aussi la table Ciqual 2025 de l'Anses : les calories et les protéines pour
-100 g de 3 300 aliments. Vous ne pouvez pas la modifier, et vos propres valeurs priment.
+Miam contient aussi la table Ciqual 2025 de l'Anses : calories, protéines, glucides, lipides et
+fibres pour 100 g de 3 300 aliments. Vous ne pouvez pas la modifier, et vos propres valeurs priment.
 
 - **Dans votre table** : **Ajouter un aliment** ou **Modifier**, puis cherchez dans **Remplir
   depuis la table officielle**. Les valeurs pour 100 g sont remplacées ; vérifiez, puis enregistrez ;

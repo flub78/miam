@@ -600,6 +600,12 @@ CU-6 (croisement bilan / contexte).
       recherche commune sans accents ni pluriels (FR-79) ;
       tests ; `doc/users/table-reference.md`.
 
+### Hors lot — Glucides, lipides et fibres
+
+- [x] Extrait Ciqual complété, colonnes dans la table officielle (FR-80) ; tests ;
+      `doc/users/table-reference.md`.
+- [ ] _(ultérieur)_ Valeurs dans la table de l'utilisateur, puis suivi dans les repas et les totaux.
+
 ### Hors lot — À propos
 
 - [x] Page « À propos » en fin de menu (FR-73) : phrase de synthèse, date et commit déployés

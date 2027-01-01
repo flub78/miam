@@ -7,7 +7,8 @@ use RuntimeException;
 
 /**
  * Table officielle de composition des aliments Ciqual 2025 (FR-71) : calories
- * et protéines pour 100 g, commune à tous les comptes et en lecture seule.
+ * et protéines pour 100 g, et si elles sont connues glucides, lipides et fibres
+ * (FR-80), commune à tous les comptes et en lecture seule.
  *
  * Source : Anses, table Ciqual 2025 (doi:10.5281/zenodo.17550133), licence
  * CC BY 4.0. `database/data/ciqual_2025.csv` en est un extrait,
@@ -18,8 +19,8 @@ use RuntimeException;
  * Un nom Ciqual commence par l'aliment, puis le précise (« Riz blanc, cuit, sans
  * sel ajouté ») : les mots avant la première virgule pèsent donc le plus.
  *
- * @phpstan-type Aliment array{code: string, nom: string, kcal: float, proteines: float}
- * @phpstan-type Indexe array{code: string, nom: string, kcal: float, proteines: float, tete: list<string>, mots: list<string>, taux: list<array{float, float}>}
+ * @phpstan-type Aliment array{code: string, nom: string, kcal: float, proteines: float, glucides: ?float, lipides: ?float, fibres: ?float}
+ * @phpstan-type Indexe array{code: string, nom: string, kcal: float, proteines: float, glucides: ?float, lipides: ?float, fibres: ?float, tete: list<string>, mots: list<string>, taux: list<array{float, float}>}
  */
 final class Ciqual
 {
@@ -342,7 +343,10 @@ final class Ciqual
      */
     private static function sansIndex(array $aliment): array
     {
-        return ['code' => $aliment['code'], 'nom' => $aliment['nom'], 'kcal' => $aliment['kcal'], 'proteines' => $aliment['proteines']];
+        return [
+            'code' => $aliment['code'], 'nom' => $aliment['nom'], 'kcal' => $aliment['kcal'], 'proteines' => $aliment['proteines'],
+            'glucides' => $aliment['glucides'], 'lipides' => $aliment['lipides'], 'fibres' => $aliment['fibres'],
+        ];
     }
 
     /**
@@ -365,10 +369,12 @@ final class Ciqual
         $aliments = [];
 
         while (is_array($ligne = fgetcsv($fichier, escape: ''))) {
-            [$code, $nom, $kcal, $proteines] = array_map(strval(...), $ligne);
+            [$code, $nom, $kcal, $proteines, $glucides, $lipides, $fibres] = array_map(strval(...), $ligne);
+            $connue = fn (string $valeur): ?float => $valeur === '' ? null : (float) $valeur;
             $utile = (string) preg_replace('/\bsans précision\b/iu', '', $nom); // « Tomate sans précision, crue » : une tomate crue
             $aliments[] = [
                 'code' => $code, 'nom' => $nom, 'kcal' => (float) $kcal, 'proteines' => (float) $proteines,
+                'glucides' => $connue($glucides), 'lipides' => $connue($lipides), 'fibres' => $connue($fibres),
                 'tete' => self::mots((string) preg_replace('/\(.*?\)|,.*$/u', '', $utile)),
                 'mots' => self::mots($utile),
                 'taux' => self::taux($nom),

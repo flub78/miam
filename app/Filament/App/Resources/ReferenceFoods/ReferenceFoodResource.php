@@ -168,13 +168,17 @@ class ReferenceFoodResource extends Resource
                     ->wrap(),
                 TextColumn::make('kcal_per_100')->label('kcal / 100 g')->numeric(0, ',', ' ')->placeholder('—')->sortable(),
                 TextColumn::make('protein_per_100')->label('Protéines / 100 g')->suffix(' g')->numeric(1, ',', ' ')->placeholder('—')->sortable()->visibleFrom('md'),
+                self::colonneOfficielle('carb_per_100', 'Glucides'),
+                self::colonneOfficielle('fat_per_100', 'Lipides'),
+                self::colonneOfficielle('fiber_per_100', 'Fibres'),
                 TextColumn::make('kcal_per_unit')
                     ->label('kcal / portion')
                     ->numeric(0, ',', ' ')
                     ->placeholder('—')
                     ->description(fn (ReferenceFood $aliment): ?string => $aliment->unit_label)
-                    ->sortable(),
-                TextColumn::make('protein_per_unit')->label('Protéines / portion')->suffix(' g')->numeric(1, ',', ' ')->placeholder('—')->sortable()->visibleFrom('md'),
+                    ->sortable()
+                    ->hidden(self::sansMaTable(...)),
+                TextColumn::make('protein_per_unit')->label('Protéines / portion')->suffix(' g')->numeric(1, ',', ' ')->placeholder('—')->sortable()->visibleFrom('md')->hidden(self::sansMaTable(...)),
             ])
             ->filters([
                 TernaryFilter::make('par_portion')
@@ -187,6 +191,30 @@ class ReferenceFoodResource extends Resource
                 EditAction::make()->visible(fn (ReferenceFood $record): bool => $record->exists)->button()->labeledFrom('2xl'),
                 DeleteAction::make()->visible(fn (ReferenceFood $record): bool => $record->exists)->button()->labeledFrom('2xl'),
             ]);
+    }
+
+    /**
+     * Valeur que seule la table officielle donne (FR-80). À côté des colonnes par
+     * portion de l'utilisateur, elle attend un grand écran.
+     */
+    private static function colonneOfficielle(string $nom, string $libelle): TextColumn
+    {
+        return TextColumn::make($nom)
+            ->label($libelle)
+            ->suffix(' g')
+            ->numeric(1, ',', ' ')
+            ->placeholder('—')
+            ->sortable()
+            ->visible(fn (ManageReferenceFoods $livewire): bool => in_array(OrigineAliment::Officielle, $livewire->origines(), true))
+            ->visibleFrom(fn (ManageReferenceFoods $livewire): string => self::sansMaTable($livewire) ? 'md' : '2xl');
+    }
+
+    /**
+     * Seule la table officielle est affichée : elle n'a pas de valeur par portion.
+     */
+    private static function sansMaTable(ManageReferenceFoods $livewire): bool
+    {
+        return ! in_array(OrigineAliment::Personnelle, $livewire->origines(), true);
     }
 
     public static function getPages(): array
