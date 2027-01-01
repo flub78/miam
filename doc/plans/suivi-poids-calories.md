@@ -594,6 +594,119 @@ CU-6 (croisement bilan / contexte).
 **Documentation utilisateur.**
 - [x] `doc/users/objectifs.md`, `repas.md`, `repas-photo.md`, `table-reference.md`, `bilan.md`, `menus.md`.
 
+### Lots 8 à 10 — Suivi des glucides, lipides et fibres
+
+**Objectif.** Suivre ces trois nutriments sans saisie supplémentaire, sans objectif à ce stade.
+
+Principes communs :
+
+- **Trois valeurs dès le départ** en base, même si seules les fibres sont mises en avant.
+- **Généraliser plutôt que recopier** : le calcul des protéines sert aux quatre nutriments. Les
+  services qui portent leur nom deviennent généraux, à comportement égal pour les protéines.
+- **Inconnu n'est pas zéro**, et chaque nutriment est jugé à part : un aliment peut avoir ses
+  fibres inconnues et ses glucides connus.
+- **Rien de dérivé en base** : ni total du repas, ni estimation d'un repas ancien.
+
+**Mesures préalables (2027-01-01).** Sur les 293 aliments de la table initiale, 244 ont une valeur
+pour 100 g ; 61 correspondent sûrement à un aliment officiel, 107 ont un nom approchant. Sur la base
+locale, 523 des 538 repas du compte principal n'ont qu'une description. Deux conséquences : la
+correspondance automatique ne suffit pas à remplir la table (d'où les propositions de l'assistant,
+lot 8), et la qualité de l'historique se vérifie avant de l'afficher (lot 10).
+
+### Lot 8 — Nutriments dans la table de l'utilisateur
+
+**Couvre.** FR-81, FR-82.
+
+- [ ] Note de design : modèle de données, généralisation des services, alternatives écartées ;
+      diagramme de la base mis à jour.
+- [ ] Énumération `Nutriment` (protéines, glucides, lipides, fibres) : libellé, colonnes, maximum
+      plausible, champ de la table officielle.
+- [ ] Migration `reference_foods` : `carb`, `fat` et `fiber`, chacun `_per_100` et `_per_unit`,
+      `null` si inconnus ; annulation exacte.
+- [ ] `ReferenceFood` : lecture d'une valeur par nutriment et par unité, cuillères comprises.
+- [ ] Formulaire d'un aliment : trois valeurs pour 100 g et trois par portion, dans une section
+      repliable ; remplies depuis la table officielle ; total de plus de 100 g pour 100 g refusé avec
+      un message qui le chiffre.
+- [ ] Liste : colonnes affichées aussi dans « Ma table », sur grand écran ; `ListeAliments` lit les
+      deux tables de la même façon.
+- [ ] Table initiale et comptes existants complétés quand `Ciqual::correspondance()` est sûre, sans
+      écraser une valeur ; commande relançable, qui annonce le nombre d'aliments complétés et restants.
+- [ ] Action « Proposer les valeurs manquantes » : l'assistant propose par lots, l'utilisateur corrige
+      puis accepte ligne par ligne ; assistant indisponible ou réponse invraisemblable : message clair,
+      rien n'est enregistré.
+- [ ] Données de démonstration.
+
+**Tests.**
+- [ ] Migration des données : valeurs reprises, corrections conservées, relance sans effet.
+- [ ] Feature : saisie, remplissage officiel, valeurs impossibles refusées, valeur inconnue distincte de
+      zéro, isolation entre comptes.
+- [ ] Propositions de l'assistant : acceptées, corrigées, refusées, assistant absent.
+
+**Documentation utilisateur.**
+- [ ] `doc/users/table-reference.md`.
+
+**Fin du lot.** La table de l'utilisateur porte les trois valeurs ; repas et tableau de bord sont
+inchangés. Livrable seul.
+
+### Lot 9 — Nutriments dans les repas
+
+**Couvre.** FR-83. **Dépend de** : lot 8.
+
+- [ ] Généraliser `ProteinEstimator` aux quatre nutriments, **sans changer les résultats des protéines** :
+      ses tests existants passent sans modification de leurs valeurs attendues.
+- [ ] Migration `meal_items` : `carb_g`, `fat_g`, `fiber_g`, `null` si inconnus. Aucune colonne sur
+      `meals` : les totaux sont calculés.
+- [ ] Formulaire d'un repas : valeurs calculées, affichées sous chaque aliment en une ligne ; recalcul au
+      changement de quantité, d'unité ou de nom ; totaux du repas et aliments aux valeurs inconnues.
+- [ ] Ajout depuis la table officielle : les trois valeurs suivent.
+- [ ] Assistant : estimation (texte, photo) et discussion sur un repas rendent aussi les trois valeurs ;
+      la table de l'utilisateur, puis la table officielle, priment. Contrôle de vraisemblance, et coût
+      par estimation comparé avant et après.
+- [ ] Apprentissage (`ReferenceFoodLearning`) : mêmes règles que les protéines ; une valeur proposée
+      d'après un nom approchant n'est pas apprise.
+- [ ] Carte du repas dans la liste : les trois totaux, sur une ligne.
+- [ ] Données de démonstration.
+
+**Tests.**
+- [ ] Non-régression des protéines sur les repas existants.
+- [ ] Feature : calcul à la saisie, quantité et unité, valeur inconnue nommée, correction d'un repas
+      ancien sans perte, estimation et discussion simulées, apprentissage.
+- [ ] Rendu vérifié sur smartphone : le formulaire ne demande aucune saisie de plus.
+
+**Documentation utilisateur.**
+- [ ] `doc/users/repas.md`, `repas-photo.md`.
+
+**Fin du lot.** Tout nouveau repas détaillé enregistre ses glucides, lipides et fibres. Livrable seul.
+
+### Lot 10 — Historique, tableau de bord et assistant
+
+**Couvre.** FR-84, FR-85, FR-45 (complété). **Dépend de** : lot 9.
+
+- [ ] **Vérifier d'abord l'estimation de l'historique** : pour chaque nutriment, part des repas estimables
+      et comparaison, sur les repas détaillés, entre l'estimation par la description et celle par les
+      aliments. Résultats consignés dans la note de design et **présentés à l'utilisateur**, qui décide
+      d'afficher ou non l'historique de chaque nutriment.
+- [ ] Valeur supposée des aliments non reconnus, par nutriment, d'après des apports courants sourcés ;
+      à défaut de source fiable, repas laissé inconnu.
+- [ ] Généraliser `ProteinIntake` : total du jour, moyenne des 7 derniers jours complets, part estimée,
+      jours incomplets, suspensions exclues ; lecture des repas une seule fois pour les quatre nutriments.
+- [ ] Widget « Glucides, lipides et fibres » : fibres en premier, total du jour et moyenne, part estimée,
+      trop peu de jours complets ; aucune couleur de jugement.
+- [ ] Contexte de l'assistant : moyennes et part estimée ; consigne de ne pas conclure sur des données
+      incomplètes ni d'annoncer un objectif que l'utilisateur n'a pas fixé.
+
+**Tests.**
+- [ ] Feature : repas détaillé, décrit, non reconnu ; un nutriment connu et l'autre non ; jour inachevé,
+      suspension, trop peu de jours ; rafraîchissement après un repas ; contexte transmis à l'assistant.
+- [ ] Temps d'affichage du tableau de bord comparé avant et après, avec l'historique complet.
+- [ ] Rendu vérifié sur PC et smartphone.
+
+**Documentation utilisateur.**
+- [ ] `doc/users/repas.md`, `assistant.md`.
+
+**Hors périmètre des lots 8 à 10.** Objectifs, bilan périodique, menus, import et export CSV. Un objectif
+de fibres est à reconsidérer après quelques semaines de suivi (PRD §9).
+
 ### Hors lot — Table officielle dans la table de référence
 
 - [x] Onglets « Les deux » (par défaut), « Ma table » et « Table officielle », couleur selon l'origine,
@@ -604,7 +717,8 @@ CU-6 (croisement bilan / contexte).
 
 - [x] Extrait Ciqual complété, colonnes dans la table officielle (FR-80) ; tests ;
       `doc/users/table-reference.md`.
-- [ ] _(ultérieur)_ Valeurs dans la table de l'utilisateur, puis suivi dans les repas et les totaux.
+
+Suite : lots 8 à 10.
 
 ### Hors lot — À propos
 
@@ -692,3 +806,6 @@ reprendre si d'autres personnes utilisent Miam, ou pour conserver l'historique c
 | 5 | Bilan, journal, régularité, import et export | Signalement connexion (léger) | **Fait** (2026-12-26) |
 | 6 | Mensurations : tour de taille, masse grasse, import et export | — | **Fait** (2026-12-27) |
 | 7 | Objectifs à deux niveaux, conseil de l'assistant | — | **Fait** (2026-12-27) |
+| 8 | Glucides, lipides et fibres : table de l'utilisateur | — | À faire |
+| 9 | Glucides, lipides et fibres : repas | — | À faire |
+| 10 | Glucides, lipides et fibres : historique, tableau de bord, assistant | — | À faire |

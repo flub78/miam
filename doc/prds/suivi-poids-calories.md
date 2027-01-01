@@ -102,6 +102,7 @@ visualisation graphique et l'interface LLM sont fournies par Laraskel. Ce PRD d�
 - Saisie et historique des repas, avec estimation calorique par l'assistant (texte et
   photo).
 - Table de référence calorique des aliments, enrichie au fil de l'eau.
+- Suivi des protéines, glucides, lipides et fibres.
 - Visualisations : poids, IMC, calories par jour ; vue budget hebdomadaire.
 - Bilan périodique avec rappel automatique et proposition d'ajustement.
 - Assistant de coaching contextuel + journal des points de suivi.
@@ -119,7 +120,7 @@ visualisation graphique et l'interface LLM sont fournies par Laraskel. Ce PRD d�
 - Sauvegarde/restauration hors-site (au-delà de ce que fournit Laraskel).
 - Médiathèque complète (seul l'attachement d'une photo à un repas est requis).
 - Application mobile native (le web responsive suffit).
-- Suivi de macronutriments détaillé autre que les protéines.
+- Objectifs de glucides, de lipides ou de fibres ; détail des sucres, des acides gras, du sel, des vitamines et des minéraux.
 - Connexion à des objets connectés (balance, montre).
 
 ## 6. Concepts du domaine
@@ -132,8 +133,8 @@ Description fonctionnelle, sans schéma de base.
 | **Objectif** | Poids cible (sans date impérative), rythme visé (kg/semaine), budget calorique quotidien (plafond) et calories visées, apport protéique cible et minimum, date cible indicative. Historisé : un changement d'objectif conserve l'ancienne valeur et sa date. |
 | **Pesée** | Une mesure de poids : date, poids en kg, note libre. Plusieurs par semaine, fréquence non imposée. |
 | **Mensuration** | Une mesure de tour de taille (cm) ou de masse grasse (%) : date, valeur, note libre. Indépendante des pesées, fréquence non imposée. |
-| **Repas** | Une prise alimentaire : date, moment (petit-déjeuner, déjeuner, collation, dîner, apéro, dessert…), description en texte libre, calories estimées, protéines optionnelles, note libre, tag de contexte optionnel, photo optionnelle. |
-| **Aliment de référence** | Une entrée de la table de référence calorique : libellé, valeur en kcal/100 g (ou 100 ml) **ou** kcal par cuillère/pièce/portion fixe. Sert à fiabiliser les estimations suivantes. |
+| **Repas** | Une prise alimentaire : date, moment (petit-déjeuner, déjeuner, collation, dîner, apéro, dessert…), description en texte libre, calories estimées, protéines optionnelles, glucides, lipides et fibres déduits des aliments, note libre, tag de contexte optionnel, photo optionnelle. |
+| **Aliment de référence** | Une entrée de la table de référence calorique : libellé, valeur en kcal/100 g (ou 100 ml) **ou** kcal par cuillère/pièce/portion fixe ; protéines, glucides, lipides et fibres s'ils sont connus. Sert à fiabiliser les estimations suivantes. |
 | **Bilan** | Un point périodique : date, pente de poids réelle observée, comparaison au rythme visé, décision (ajustement du budget, de l'estimation de maintenance, ou statu quo), texte de conclusion. Fixe la date du bilan suivant. |
 | **Entrée de journal de suivi** | Note datée de coaching/décision, la plus récente en premier ; inclut la régularité de saisie de la période. |
 | **Analyse des habitudes** | Document vivant : freins identifiés, leviers, hypothèses à tester, stratégies. |
@@ -183,6 +184,8 @@ Description fonctionnelle, sans schéma de base.
 - **FR-74** — En saisissant ou en corrigeant un repas, l'utilisateur **discute avec l'assistant de ce repas** pour en modifier les aliments, les quantités ou les valeurs. L'assistant voit les aliments et les photos du repas ; l'application applique et affiche chaque changement, recalcule les totaux et n'enregistre rien avant l'utilisateur. Une valeur donnée par l'utilisateur prime sur les tables. La discussion n'est pas conservée.
 - **FR-75** — Modifier la **quantité** d'un aliment recalcule ses calories et ses protéines en proportion, qu'elles soient proposées, saisies ou déjà enregistrées. Modifier son **unité** les recalcule aussi, à quantité égale : par conversion entre g, ml et cuillères ; vers ou depuis une pièce ou une portion, avec la valeur de la table de l'utilisateur. À défaut, les valeurs sont gardées et l'application invite à les vérifier. Vider l'une de ces valeurs rétablit sa **valeur par défaut** : celle de l'estimation, sinon celle des tables.
 - **FR-62** — L'utilisateur peut noter les **protéines** d'un repas, en grammes (facultatif).
+- **FR-83** — Les **glucides, lipides et fibres** de chaque aliment d'un repas sont calculés d'après sa quantité : table de l'utilisateur, puis table officielle, puis estimation de l'assistant. Ils suivent la quantité et l'unité comme les protéines (FR-75) et ne demandent **aucune saisie de plus** : pour les corriger, l'utilisateur corrige l'aliment dans sa table, ou le dit à l'assistant. Le repas affiche leurs totaux et nomme les aliments dont une valeur est inconnue.
+- **FR-84** — Les glucides, lipides et fibres des repas **déjà enregistrés** sont estimés comme leurs protéines (FR-72) : d'après leurs aliments, ou à défaut leur description. L'estimation ne modifie pas le repas, est signalée partout où elle compte, et laisse la valeur inconnue si trop peu d'aliments sont reconnus. Chaque nutriment est jugé à part.
 
 ### 7.5 Table de référence calorique
 
@@ -194,8 +197,10 @@ Description fonctionnelle, sans schéma de base.
 - **FR-70** — Chaque aliment porte aussi ses **protéines** (en grammes, pour 100 g ou par portion), facultatives : la table initiale en donne un ordre de grandeur, l'utilisateur les corrige, les repas les enrichissent comme les calories, et l'assistant les estime quand la table ne les a pas. Les protéines d'un repas sont la somme de celles de ses aliments ; s'il en manque une, l'application le dit et laisse saisir le total. À la saisie d'un aliment et de sa quantité, elles sont proposées d'après la table de l'utilisateur puis la table officielle, au besoin d'après un nom approchant, alors affiché ; une valeur saisie n'est pas remplacée par une proposition, et une valeur proposée d'après un autre aliment n'enrichit pas la table.
 - **FR-71** — L'application dispose de la **table officielle** de composition des aliments (Ciqual, Anses), commune à tous et non modifiable. L'utilisateur y cherche un aliment pour l'ajouter à un repas ou à sa table. L'assistant s'en sert pour un aliment absent de la table de l'utilisateur, si un aliment officiel y correspond sans ambiguïté, et le dit ; en cas de doute, son estimation est gardée. Les valeurs de l'utilisateur priment toujours.
 - **FR-79** — Dans la liste des aliments de référence, l'utilisateur choisit d'afficher **les deux tables** (par défaut), **la sienne ou la table officielle**. Une couleur et une mention écrite distinguent l'origine de chaque aliment ; recherche, tri et filtre portent sur les tables affichées. La recherche ignore accents, majuscules et pluriels, et présente d'abord les aliments de l'utilisateur, puis les officiels les plus proches. Les aliments officiels n'y sont pas modifiables.
-- **FR-80** — La table officielle indique aussi les **glucides, lipides et fibres** de ses aliments, pour 100 g. Une valeur que l'Anses ne donne pas est présentée comme inconnue, pas comme nulle. _(ultérieur)_ Les suivre dans la table de l'utilisateur, les repas et les totaux du jour.
+- **FR-80** — La table officielle indique aussi les **glucides, lipides et fibres** de ses aliments, pour 100 g. Une valeur que l'Anses ne donne pas est présentée comme inconnue, pas comme nulle.
 - **FR-72** — Les protéines d'un repas enregistré sans elles sont **estimées** d'après ses aliments, ou à défaut les aliments et quantités de sa description, avec la table de l'utilisateur puis la table officielle. L'estimation compte dans le total du jour, la moyenne, le bilan et ce qui est transmis à l'assistant, qui signalent qu'une part est estimée. Elle ne modifie pas le repas. Si trop peu d'aliments sont reconnus, le repas reste signalé sans protéines.
+- **FR-81** — Chaque aliment de la table de l'utilisateur porte aussi ses **glucides, lipides et fibres** (en grammes, pour 100 g ou par portion), facultatifs. L'utilisateur les consulte, les saisit et les corrige ; remplir un aliment depuis la table officielle les reprend. L'application refuse des valeurs impossibles (plus de 100 g de nutriments pour 100 g) et dit pourquoi. Une valeur inconnue est présentée comme telle, jamais comme nulle.
+- **FR-82** — Les aliments déjà présents dans la table sont **complétés** d'après la table officielle quand la correspondance est sûre, sans modifier une valeur existante. Pour les autres, l'utilisateur peut demander des **propositions à l'assistant** : il les voit, les corrige, et n'enregistre que celles qu'il accepte.
 - **FR-27** — La table est initialisée avec le contenu de `calories_reference.md` de `pdp`.
 
 ### 7.6 Visualisations
@@ -205,6 +210,7 @@ Description fonctionnelle, sans schéma de base.
 - **FR-30** — **Calories par jour** : barres de la somme des calories estimées par jour, colorées selon l'écart au budget (du vert près du budget au rouge près de la dépense de maintenance), avec lignes de repère « budget » et « maintenance ».
 - **FR-31** — **Vue budget hebdomadaire** : cumul des calories de la semaine face au budget hebdomadaire (somme des budgets quotidiens de la semaine), pour situer un écart ponctuel dans la semaine plutôt que dans la seule journée.
 - **FR-64** — **Calories de la semaine par moment** : pour chaque jour depuis lundi, le total réparti par moment de repas (petit-déjeuner, déjeuner, en-cas et desserts, dîner), aux mêmes couleurs que les repas de la liste.
+- **FR-85** — Le tableau de bord montre les **glucides, lipides et fibres** du jour et leur moyenne sur les 7 derniers jours complets ; les **fibres** y sont mises en avant. Il dit quand une part est estimée, et ne conclut pas s'il y a trop peu de jours complets. Sans objectif, ces chiffres sont donnés **sans jugement** : ni couleur d'alerte, ni mention de réussite ou d'échec.
 - **FR-32** — Toute création, modification ou suppression de pesée ou de repas met à jour les visualisations sans action de l'utilisateur.
 - **FR-77** — Le tableau de bord propose **en tête** les saisies les plus fréquentes : ajouter un repas, une pesée ou une mensuration. Une fois l'une d'elles enregistrée, d'où qu'elle ait été saisie, l'utilisateur revient au tableau de bord. Il y revient aussi après la correction d'un repas, d'une pesée ou d'une mensuration.
 - **FR-78** — Le tableau de bord rappelle le **dernier repas** en date (jour, heure, moment, description, calories) et permet de l'ouvrir pour le corriger.
@@ -226,7 +232,7 @@ Description fonctionnelle, sans schéma de base.
 ### 7.8 Assistant de coaching et journal de suivi
 
 - **FR-44** — L'utilisateur dialogue avec un assistant qui adopte une **posture de diététicien/nutritionniste** : analyses fondées sur des données établies (physiologie, littérature sur la perte de poids, apports de référence), et non sur des régimes à la mode. En cas de données insuffisantes, l'assistant le dit plutôt que d'extrapoler.
-- **FR-45** — L'assistant dispose des données de l'utilisateur **utiles à la demande**, et d'elles seules, parmi : profil, objectifs (et historique), pesées, mensurations (dernière valeur et évolution), repas, table de référence, analyse des habitudes, entrées de journal. Ce que l'application sait calculer (tendance, budget restant, totaux, calories d'un aliment connu) lui est donné calculé ou est calculé après sa réponse.
+- **FR-45** — L'assistant dispose des données de l'utilisateur **utiles à la demande**, et d'elles seules, parmi : profil, objectifs (et historique), pesées, mensurations (dernière valeur et évolution), repas, moyennes de protéines, glucides, lipides et fibres (avec la part estimée), table de référence, analyse des habitudes, entrées de journal. Ce que l'application sait calculer (tendance, budget restant, totaux, calories d'un aliment connu) lui est donné calculé ou est calculé après sa réponse.
 - **FR-46** — L'assistant peut recevoir texte et image (photo d'assiette).
 - **FR-47** — L'utilisateur tient un **journal de suivi** : entrées datées, la plus récente en premier, consignant décisions et ajustements. Une entrée peut être créée manuellement ou lors d'un bilan.
 - **FR-48** — Chaque entrée de journal note la **régularité de saisie** de la période (nombre de pesées et de repas enregistrés sur les 7 derniers jours).
@@ -313,6 +319,7 @@ Description fonctionnelle, sans schéma de base.
 - **Étalonnage** : `pdp` prévoit des pesées d'aliments ponctuelles pour étalonner les estimations. Faut-il un mode « repas pesé » explicite, ou l'utilisateur indique-t-il simplement les poids dans la description ? En cas d'écart, l'utilisateur pourra corriger les quantités et l'assistant ajustera la table de référence.
 - **Facteur d'activité** : correspondance entre le « niveau d'activité » déclaré (texte libre dans `pdp`) et un facteur chiffré — liste de niveaux prédéfinis à définir.
 - **Confidentialité** : les photos d'assiette et le contexte de santé sont des données sensibles. Un utilisateur aura la possibilité d'effacer toutes ses données.
+- **Objectif de fibres** : écarté au départ, à reconsidérer après quelques semaines de suivi, s'il sert à l'utilisateur et si les valeurs sont assez complètes.
 - **Multi-objectifs** : la v1 vise la perte de poids ; la stabilisation (maintien) après atteinte de la cible est-elle dans le périmètre v1 ou différée ? Le maintien sera couvert sur les mêmes principes. Éventuellement, les apports caloriques journaliers seront ajustés pour maintenir le poids cible, et l'utilisateur pourra continuer à saisir ses repas et pesées pour suivre sa régularité et son équilibre alimentaire.
 
 ## 10. Références
