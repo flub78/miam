@@ -131,4 +131,20 @@ class ComptesTest extends TestCase
         Notification::assertSentTo($utilisateur, ResetPassword::class);
         $this->assertSame(Password::RESET_THROTTLED, Password::sendResetLink(['email' => $utilisateur->email]));
     }
+
+    /*
+     * Scénario: Sans outils de développement, Miam n'en porte aucune trace
+     *   Étant donné Miam, installée sans les outils de développement
+     *   Quand sa base vient d'être créée
+     *   Alors elle a le rôle administrateur, mais pas de rôle développeur
+     *   Et aucune adresse ne permet de prendre ou de rendre un compte
+     */
+    public function test_sans_la_brique_developpeur_ni_role_ni_prise_de_compte(): void
+    {
+        $this->assertTrue(Role::query()->where('name', 'admin')->exists());
+        $this->assertFalse(Role::query()->where('name', 'developpeur')->exists());
+
+        $this->actingAs(User::factory()->admin()->create())->post('/laraskel/rendre-compte')->assertNotFound();
+        $this->get('/developpeur')->assertNotFound();
+    }
 }

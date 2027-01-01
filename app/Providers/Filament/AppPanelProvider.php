@@ -11,6 +11,7 @@ use Illuminate\Foundation\Vite;
 use Illuminate\Support\HtmlString;
 use Illuminate\View\View;
 use Laraskel\Panel\FournisseurPanneau;
+use Laraskel\Users\Filament\Pages\PageProfil;
 
 /**
  * Panel des utilisateurs de miam (`/app`), panel Filament par défaut.
@@ -36,9 +37,10 @@ class AppPanelProvider extends FournisseurPanneau
     {
         return $this->socle($panel, User::PANEL_UTILISATEUR)
             ->path('app')
-            // la recherche et l'entrée « Mon profil » de la brique ne sont pas proposées ici
+            // la recherche de la brique n'est pas proposée ici
             ->globalSearch(false)
-            ->userMenuItems(['profile' => fn (Action $action): Action => $action])
+            // « Mon profil » est déjà, dans ce menu, le groupe des données de suivi
+            ->userMenuItems(['profile' => fn (Action $action): Action => PageProfil::entreeDeMenu()($action)->label('Mon compte')])
             ->default()
             ->brandName('Miam...')
             ->brandLogo(fn (): View => view('filament.logo'))

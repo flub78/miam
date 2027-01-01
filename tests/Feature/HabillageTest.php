@@ -111,15 +111,16 @@ class HabillageTest extends TestCase
      * Scénario: Miam garde son propre accueil
      *   Étant donné un utilisateur de Miam
      *   Quand il ouvre son tableau de bord
-     *   Alors il n'y trouve ni recherche ni lien « Mon profil »
-     *   Mais la page « Mon profil » reste accessible à son adresse, et ramène à ce tableau de bord
+     *   Alors « Mon compte », dans le menu utilisateur, mène à son nom, son adresse e-mail et son mot de passe
+     *   Et cette page ramène à son tableau de bord
+     *   Mais aucune recherche n'est proposée
      *   Et aucun second accueil n'existe
      */
-    public function test_miam_garde_son_accueil_et_la_page_mon_profil(): void
+    public function test_miam_garde_son_accueil_et_mene_a_mon_compte(): void
     {
         $this->actingAs(User::factory()->create());
 
-        $this->get('/app')->assertOk()->assertDontSee('fi-global-search', false)->assertDontSee('href="'.url('/profile').'"', false);
+        $this->get('/app')->assertOk()->assertDontSee('fi-global-search', false)->assertSee('href="'.url('/profile').'"', false)->assertSee('Mon compte');
         $this->get('/profile')->assertOk()->assertSee('href="'.url('/app').'"', false);
         $this->get('/dashboard')->assertNotFound();
     }
