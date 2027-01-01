@@ -594,6 +594,12 @@ CU-6 (croisement bilan / contexte).
 **Documentation utilisateur.**
 - [x] `doc/users/objectifs.md`, `repas.md`, `repas-photo.md`, `table-reference.md`, `bilan.md`, `menus.md`.
 
+### Hors lot — Table officielle dans la table de référence
+
+- [x] Onglets « Les deux » (par défaut), « Ma table » et « Table officielle », couleur selon l'origine,
+      recherche commune sans accents ni pluriels (FR-79) ;
+      tests ; `doc/users/table-reference.md`.
+
 ### Hors lot — À propos
 
 - [x] Page « À propos » en fin de menu (FR-73) : phrase de synthèse, date et commit déployés

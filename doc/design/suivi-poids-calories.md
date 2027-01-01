@@ -237,6 +237,10 @@ Choix retenus au Lot 7 (objectifs à deux niveaux) :
   n'est retenu. Nouvelle édition : télécharger les XML `alim` et `compo`, puis
   `php artisan miam:extraire-ciqual <dossier>`. Écartés : une table en base (données fixes, versionnées avec le code) ;
   copier Ciqual dans chaque compte (3 300 lignes par personne) ; envoyer la liste au modèle (coût).
+- **Liste des deux tables (FR-79)** : `ListeAliments` réunit en mémoire la table de l'utilisateur
+  et Ciqual, puis cherche, trie et pagine ; le tableau Filament l'affiche par `records()`. Un aliment
+  officiel y est un `ReferenceFood` non enregistré, d'identifiant négatif. Écarté : garder une requête
+  SQL pour la seule table de l'utilisateur (deux recherches et deux tris à tenir identiques).
 - **Protéines estimées (FR-72)** : `ProteinEstimator` lit les lignes du repas, sinon sa description
   (« riz blanc (~150g), poire (1) »), et cherche chaque aliment dans la table de l'utilisateur
   puis dans Ciqual. Les calories notées servent de garde-fou : estimation réduite si les aliments

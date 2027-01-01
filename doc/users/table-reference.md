@@ -22,6 +22,17 @@ Menu **Alimentation → Table de référence**. La liste est triée par nom ; cl
 en-tête de colonne pour changer le tri. Tapez une partie du nom dans **Rechercher**. Le
 filtre **Type de valeur** affiche les aliments pour 100 g ou ceux par portion.
 
+Trois onglets choisissent les aliments affichés :
+
+- **Les deux**, à l'ouverture de la page : vos aliments en bleu, ceux de la table officielle en
+  violet ; l'origine est aussi écrite sous le nom ;
+- **Ma table** : les vôtres ;
+- **Table officielle** : ceux de la [table Ciqual](#chercher-dans-la-table-officielle), en lecture seule.
+
+La recherche ne tient compte ni des accents, ni des majuscules, ni du pluriel, et l'ordre des mots
+est libre : « crepes » trouve « Crêpe de froment ». Vos aliments viennent en premier, puis les
+officiels, du plus proche au moins proche.
+
 ## Corriger, ajouter ou supprimer un aliment
 
 - **Modifier** sur la ligne : corrigez le nom ou les valeurs ;
