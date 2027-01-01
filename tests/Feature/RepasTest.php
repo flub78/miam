@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\App\Resources\Meals\MealResource;
 use App\Filament\App\Resources\Meals\Pages\CreateMeal;
 use App\Filament\App\Resources\Meals\Pages\EditMeal;
 use App\Filament\App\Resources\Meals\Pages\ListMeals;
@@ -46,6 +47,21 @@ class RepasTest extends TestCase
         $this->utilisateur = User::factory()->avecTableReference()->create();
         Goal::factory()->for($this->utilisateur)->create(['effective_from' => '2026-11-01', 'daily_calorie_budget' => 1800]);
         $this->actingAs($this->utilisateur);
+    }
+
+    /*
+     * Scénario: Enregistrer un repas sans aller en bas du formulaire
+     *   Étant donné un repas déjà enregistré
+     *   Quand l'utilisateur le corrige, ou en saisit un nouveau
+     *   Alors les boutons du formulaire suivent l'écran pendant le défilement
+     */
+    public function test_les_boutons_du_formulaire_de_repas_restent_a_l_ecran(): void
+    {
+        $repas = Meal::factory()->for($this->utilisateur)->create();
+
+        foreach ([MealResource::getUrl('create'), MealResource::getUrl('edit', ['record' => $repas])] as $page) {
+            $this->get($page)->assertOk()->assertSee('fi-sticky', false);
+        }
     }
 
     public function test_un_repas_saisi_en_global_est_enregistre_pour_l_utilisateur(): void

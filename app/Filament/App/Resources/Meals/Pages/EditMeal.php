@@ -21,6 +21,11 @@ class EditMeal extends EditRecord
 
     protected static ?string $title = 'Corriger le repas';
 
+    /**
+     * Le formulaire est long : ses boutons restent visibles en bas de l'écran.
+     */
+    public static bool $formActionsAreSticky = true;
+
     protected function getHeaderActions(): array
     {
         return [

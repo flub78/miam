@@ -26,6 +26,11 @@ class CreateMeal extends CreateRecord
     protected static ?string $title = 'Nouveau repas';
 
     /**
+     * Le formulaire est long : ses boutons restent visibles en bas de l'écran.
+     */
+    public static bool $formActionsAreSticky = true;
+
+    /**
      * Reprise d'un repas du menu de la semaine (FR-55) : moment, description et
      * calories indicatives pré-remplis, à ajuster avant d'enregistrer. Un repas
      * de menu introuvable (supprimé, ou d'un autre utilisateur) est signalé.
