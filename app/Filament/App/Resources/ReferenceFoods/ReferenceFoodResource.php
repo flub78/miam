@@ -2,10 +2,12 @@
 
 namespace App\Filament\App\Resources\ReferenceFoods;
 
+use App\Enums\OrigineAliment;
 use App\Filament\App\Forms\ChoixCiqual;
 use App\Filament\App\Resources\ReferenceFoods\Pages\ManageReferenceFoods;
 use App\Models\ReferenceFood;
 use App\Services\Ciqual;
+use App\Services\ListeAliments;
 use App\Services\ReferenceFoodLearning;
 use BackedEnum;
 use Closure;
@@ -21,11 +23,13 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\LengthAwarePaginator;
 use UnitEnum;
 
 /**
  * Table de référence calorique de l'utilisateur connecté (FR-22, FR-26) :
- * consultation, correction, suppression, tri et recherche par libellé.
+ * consultation, correction, suppression, tri et recherche par libellé, avec la
+ * table officielle en lecture seule si l'utilisateur la demande (FR-79).
  * Amorcée à la création du compte (FR-27), enrichie par les repas (FR-23, FR-24).
  */
 class ReferenceFoodResource extends Resource
@@ -138,11 +142,30 @@ class ReferenceFoodResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->defaultSort('label')
-            ->emptyStateHeading('Table de référence vide')
-            ->emptyStateDescription('Ajoutez un aliment, ou enregistrez un repas avec des quantités : la table s\'enrichit d\'elle-même.')
+            ->records(fn (ManageReferenceFoods $livewire, ?array $filters, ?string $search, ?string $sortColumn, ?string $sortDirection, int|string $page, int|string $recordsPerPage): LengthAwarePaginator => ListeAliments::page(
+                $livewire->origines(),
+                (string) $search,
+                filled($filters['par_portion']['value'] ?? null) ? (bool) $filters['par_portion']['value'] : null,
+                $sortColumn,
+                $sortDirection === 'desc',
+                (int) $page,
+                (int) $recordsPerPage,
+            ))
+            ->recordClasses(fn (ReferenceFood $aliment): string => ListeAliments::origine($aliment)->classe())
+            ->description(fn (ManageReferenceFoods $livewire): ?string => in_array(OrigineAliment::Officielle, $livewire->origines(), true)
+                ? 'Table officielle : '.Ciqual::MENTION.', valeurs pour 100 g, non modifiable.'
+                : null)
+            ->emptyStateHeading(fn (ManageReferenceFoods $livewire): string => $livewire->estFiltree() ? 'Aucun aliment trouvé' : 'Table de référence vide')
+            ->emptyStateDescription(fn (ManageReferenceFoods $livewire): string => $livewire->estFiltree()
+                ? 'Essayez un nom plus court, un autre filtre, ou l\'onglet « Les deux ».'
+                : 'Ajoutez un aliment, ou enregistrez un repas avec des quantités : la table s\'enrichit d\'elle-même.')
             ->columns([
-                TextColumn::make('label')->label('Aliment')->searchable()->sortable()->wrap(),
+                TextColumn::make('label')
+                    ->label('Aliment')
+                    ->description(fn (ReferenceFood $aliment, ManageReferenceFoods $livewire): ?string => count($livewire->origines()) > 1 ? ListeAliments::origine($aliment)->libelle() : null)
+                    ->searchable()
+                    ->sortable()
+                    ->wrap(),
                 TextColumn::make('kcal_per_100')->label('kcal / 100 g')->numeric(0, ',', ' ')->placeholder('—')->sortable(),
                 TextColumn::make('protein_per_100')->label('Protéines / 100 g')->suffix(' g')->numeric(1, ',', ' ')->placeholder('—')->sortable()->visibleFrom('md'),
                 TextColumn::make('kcal_per_unit')
@@ -158,15 +181,11 @@ class ReferenceFoodResource extends Resource
                     ->label('Type de valeur')
                     ->placeholder('Toutes')
                     ->trueLabel('Par portion')
-                    ->falseLabel('Pour 100 g / 100 ml')
-                    ->queries(
-                        true: fn (Builder $query): Builder => $query->whereNotNull('kcal_per_unit'),
-                        false: fn (Builder $query): Builder => $query->whereNotNull('kcal_per_100'),
-                    ),
+                    ->falseLabel('Pour 100 g / 100 ml'),
             ])
             ->recordActions([
-                EditAction::make()->button()->labeledFrom('2xl'),
-                DeleteAction::make()->button()->labeledFrom('2xl'),
+                EditAction::make()->visible(fn (ReferenceFood $record): bool => $record->exists)->button()->labeledFrom('2xl'),
+                DeleteAction::make()->visible(fn (ReferenceFood $record): bool => $record->exists)->button()->labeledFrom('2xl'),
             ]);
     }
 

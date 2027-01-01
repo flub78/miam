@@ -179,6 +179,16 @@
     }
 }
 
+/* Ligne de tableau teintée, avec un liseré (voir App\Enums\OrigineAliment). */
+.miam-ligne.miam-ligne {
+    background: color-mix(in srgb, var(--miam-famille-vif) 12%, transparent);
+    box-shadow: inset 4px 0 0 var(--miam-famille-vif);
+
+    &:hover {
+        background: color-mix(in srgb, var(--miam-famille-vif) 20%, transparent);
+    }
+}
+
 /* Pastille pâle d'un chiffre, texte sombre dans les deux modes. */
 .miam-pastille {
     border-radius: 1.25rem;

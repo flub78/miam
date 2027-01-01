@@ -2,12 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Enums\OrigineAliment;
 use App\Filament\App\Resources\ReferenceFoods\Pages\ManageReferenceFoods;
 use App\Models\Meal;
 use App\Models\MealItem;
 use App\Models\ReferenceFood;
 use App\Models\User;
+use App\Services\Ciqual;
 use App\Services\InitialReferenceFoods;
+use App\Services\ListeAliments;
 use App\Services\ReferenceFoodLearning;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Auth;
@@ -346,6 +349,98 @@ class TableReferenceTest extends TestCase
             ->filterTable('par_portion', false)
             ->assertCanSeeTableRecords([$pour100, $lesDeux])
             ->assertCanNotSeeTableRecords([$parPortion]);
+    }
+
+    /*
+     * Scénario: Choisir la table affichée
+     *   Étant donné un aliment dans ma table et un autre dans celle d'une autre personne
+     *   Quand j'ouvre la table de référence
+     *   Alors je ne vois que ma table
+     *   Quand je choisis la table officielle
+     *   Alors je vois ses aliments, sans les miens
+     *   Quand je choisis les deux
+     *   Alors je vois les uns et les autres, chacun avec la couleur et le nom de sa table
+     *   Mais jamais l'aliment de l'autre personne
+     */
+    public function test_l_utilisateur_affiche_sa_table_la_table_officielle_ou_les_deux(): void
+    {
+        $utilisateur = User::factory()->create();
+        $this->actingAs($utilisateur);
+        $mien = ReferenceFood::factory()->for($utilisateur)->create(['label' => 'Comté de Mamie']);
+        $autre = ReferenceFood::factory()->create(['label' => 'Comté du voisin']);
+        $officiel = ListeAliments::page([OrigineAliment::Officielle], 'comté')->items()[0];
+        $this->assertSame('Comté', $officiel->label);
+
+        $page = Livewire::test(ManageReferenceFoods::class)
+            ->searchTable('comte')
+            ->assertCanSeeTableRecords([$mien])
+            ->assertCanNotSeeTableRecords([$officiel, $autre])
+            ->assertDontSee(Ciqual::MENTION)
+            ->set('activeTab', 'officielle')
+            ->assertCanSeeTableRecords([$officiel])
+            ->assertCanNotSeeTableRecords([$mien, $autre])
+            ->assertSee(Ciqual::MENTION)
+            ->set('activeTab', 'les-deux')
+            ->assertCanSeeTableRecords([$mien, $officiel])
+            ->assertCanNotSeeTableRecords([$autre])
+            ->assertSee([OrigineAliment::Personnelle->classe(), OrigineAliment::Officielle->classe()]);
+
+        $page->assertTableColumnHasDescription('label', 'Ma table', $mien)
+            ->assertTableColumnHasDescription('label', 'Table officielle', $officiel);
+    }
+
+    /*
+     * Scénario: La table officielle ne se modifie pas
+     *   Étant donné les deux tables affichées
+     *   Alors je peux corriger et supprimer mon aliment
+     *   Mais ni corriger ni supprimer un aliment officiel
+     */
+    public function test_un_aliment_officiel_ne_se_corrige_ni_ne_se_supprime(): void
+    {
+        $utilisateur = User::factory()->create();
+        $this->actingAs($utilisateur);
+        $mien = ReferenceFood::factory()->for($utilisateur)->create(['label' => 'Comté de Mamie', 'kcal_per_100' => 400]);
+        $officiel = ListeAliments::page([OrigineAliment::Officielle], 'comté')->items()[0];
+
+        $page = Livewire::test(ManageReferenceFoods::class)->set('activeTab', 'les-deux')->searchTable('comté');
+
+        foreach (['edit', 'delete'] as $action) {
+            $page->assertActionVisible(TestAction::make($action)->table($mien))
+                ->assertActionHidden(TestAction::make($action)->table($officiel));
+        }
+
+        $page->callAction(TestAction::make('edit')->table($mien), data: ['kcal_per_100' => 410])->assertHasNoFormErrors();
+        $this->assertSame('410.0', $mien->refresh()->kcal_per_100);
+        $this->assertSame(1, ReferenceFood::query()->count());
+    }
+
+    /*
+     * Scénario: Les deux tables se trient et se parcourent ensemble
+     *   Étant donné un aliment de ma table plus calorique que tous les autres, et un sans calories pour 100 g
+     *   Quand je trie les deux tables par calories décroissantes
+     *   Alors mon aliment vient en premier, suivi des aliments officiels
+     *   Et l'aliment sans valeur vient en dernier, dans un sens comme dans l'autre
+     *   Et une page au-delà de la dernière montre la dernière
+     */
+    public function test_les_deux_tables_se_trient_et_se_paginent_ensemble(): void
+    {
+        $utilisateur = User::factory()->create();
+        $this->actingAs($utilisateur);
+        ReferenceFood::factory()->for($utilisateur)->create(['label' => 'Le plus gras', 'kcal_per_100' => 9999]);
+        ReferenceFood::factory()->for($utilisateur)->parPiece()->create(['label' => 'Sans valeur']);
+        $toutes = [OrigineAliment::Personnelle, OrigineAliment::Officielle];
+
+        $premiers = ListeAliments::page($toutes, tri: 'kcal_per_100', decroissant: true)->items();
+        $this->assertSame('Le plus gras', $premiers[0]->label);
+        $this->assertSame(OrigineAliment::Officielle, ListeAliments::origine($premiers[1]));
+
+        foreach ([true, false] as $decroissant) {
+            $derniers = ListeAliments::page($toutes, tri: 'kcal_per_100', decroissant: $decroissant, page: 100000);
+            $this->assertSame('Sans valeur', collect($derniers->items())->last()->label);
+            $this->assertSame($derniers->lastPage(), $derniers->currentPage());
+        }
+
+        $this->assertSame(['Sans valeur'], array_column(ListeAliments::page($toutes, parPortion: true)->items(), 'label'));
     }
 
     public function test_une_entree_exige_une_valeur_et_un_libelle_unique_pour_l_utilisateur(): void

@@ -215,6 +215,16 @@ final class Ciqual
     }
 
     /**
+     * Tous les aliments, dans l'ordre du fichier.
+     *
+     * @return list<Aliment>
+     */
+    public static function tous(): array
+    {
+        return array_map(self::sansIndex(...), self::aliments());
+    }
+
+    /**
      * Éloignement entre les mots cherchés et un aliment : mots en trop, surtout
      * dans son nom principal ; cuit au lieu de cru, ou l'inverse.
      *
