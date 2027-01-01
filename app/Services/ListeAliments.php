@@ -18,11 +18,11 @@ use Illuminate\Support\Str;
  *
  * @phpstan-import-type Aliment from Ciqual
  *
- * @phpstan-type Ligne array{label: string, kcal_per_100: string|float|null, protein_per_100: string|float|null, kcal_per_unit: ?string, protein_per_unit: ?string, cle: string, entree: ?ReferenceFood, officiel: ?Aliment}
+ * @phpstan-type Ligne array{label: string, kcal_per_100: string|float|null, protein_per_100: string|float|null, carb_per_100: ?float, fat_per_100: ?float, fiber_per_100: ?float, kcal_per_unit: ?string, protein_per_unit: ?string, cle: string, entree: ?ReferenceFood, officiel: ?Aliment}
  */
 final class ListeAliments
 {
-    public const TRIS = ['label', 'kcal_per_100', 'protein_per_100', 'kcal_per_unit', 'protein_per_unit'];
+    public const TRIS = ['label', 'kcal_per_100', 'protein_per_100', 'carb_per_100', 'fat_per_100', 'fiber_per_100', 'kcal_per_unit', 'protein_per_unit'];
 
     /**
      * @param  list<OrigineAliment>  $origines
@@ -89,6 +89,7 @@ final class ListeAliments
             foreach (Ciqual::tous() as $aliment) {
                 $lignes[] = [
                     'label' => $aliment['nom'], 'kcal_per_100' => $aliment['kcal'], 'protein_per_100' => $aliment['proteines'],
+                    'carb_per_100' => $aliment['glucides'], 'fat_per_100' => $aliment['lipides'], 'fiber_per_100' => $aliment['fibres'],
                     'kcal_per_unit' => null, 'protein_per_unit' => null,
                     'cle' => self::simplifier($aliment['nom']), 'entree' => null, 'officiel' => $aliment,
                 ];
@@ -153,6 +154,9 @@ final class ListeAliments
             'label' => $aliment['nom'],
             'kcal_per_100' => $aliment['kcal'],
             'protein_per_100' => $aliment['proteines'],
+            'carb_per_100' => $aliment['glucides'],
+            'fat_per_100' => $aliment['lipides'],
+            'fiber_per_100' => $aliment['fibres'],
         ]);
     }
 

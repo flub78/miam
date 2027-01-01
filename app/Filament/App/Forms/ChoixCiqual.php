@@ -10,6 +10,8 @@ use Illuminate\Support\HtmlString;
 /**
  * Recherche d'un aliment dans la table officielle Ciqual (FR-71). La valeur du
  * champ est le code de l'aliment ; elle n'est pas enregistrée.
+ *
+ * @phpstan-import-type Aliment from Ciqual
  */
 final class ChoixCiqual
 {
@@ -38,7 +40,7 @@ final class ChoixCiqual
     }
 
     /**
-     * @param  array{code: string, nom: string, kcal: float, proteines: float}  $aliment
+     * @param  Aliment  $aliment
      */
     private static function libelle(array $aliment): string
     {

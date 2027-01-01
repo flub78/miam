@@ -231,7 +231,8 @@ Choix retenus au Lot 7 (objectifs à deux niveaux) :
   aliments connus sans protéines (liste plus longue pour un gain nul).
 - **Table officielle (FR-71)** : `App\Services\Ciqual` lit `database/data/ciqual_2025.csv`,
   extrait de la [table Ciqual 2025](https://doi.org/10.5281/zenodo.17550133) de l'Anses (CC BY 4.0 ;
-  calories et protéines, 3 300 aliments). Ordre des valeurs : table de l'utilisateur, Ciqual,
+  calories, protéines et, s'ils sont connus, glucides, lipides et fibres (FR-80), 3 300 aliments ;
+  une teneur « < 0,5 » compte pour zéro, un seuil plus élevé pour inconnue). Ordre des valeurs : table de l'utilisateur, Ciqual,
   modèle. Les calories et protéines estimées par le modèle doivent confirmer la correspondance
   (écart de 20 % au plus) ; si plusieurs aliments conviennent avec des protéines différentes, aucun
   n'est retenu. Nouvelle édition : télécharger les XML `alim` et `compo`, puis

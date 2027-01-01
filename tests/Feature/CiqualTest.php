@@ -65,7 +65,7 @@ class CiqualTest extends TestCase
 
     public function test_un_aliment_se_retrouve_par_son_code(): void
     {
-        $this->assertSame(['code' => '9811', 'nom' => 'Pâtes sèches, standard, cuites, sans sel ajouté', 'kcal' => 167.0, 'proteines' => 6.7], Ciqual::parCode('9811'));
+        $this->assertSame(['code' => '9811', 'nom' => 'Pâtes sèches, standard, cuites, sans sel ajouté', 'kcal' => 167.0, 'proteines' => 6.7, 'glucides' => 31.4, 'lipides' => 1.1, 'fibres' => 2.2], Ciqual::parCode('9811'));
         $this->assertNull(Ciqual::parCode('0'));
     }
 
@@ -79,6 +79,14 @@ class CiqualTest extends TestCase
         $this->assertSame('Comté', Ciqual::nomEnregistrable(Ciqual::chercher('comté')[0]));
     }
 
+    /*
+     * Scénario: Mettre à jour la table officielle
+     *   Étant donné les fichiers publiés par l'Anses
+     *   Quand l'administrateur en tire la table de l'application
+     *   Alors les aliments sans calories ou sans protéines, et ceux des bébés, sont omis
+     *   Et une trace ou une teneur sous un demi-gramme compte pour zéro
+     *   Mais une teneur absente, ou dont seul un seuil plus élevé est connu, reste inconnue
+     */
     public function test_l_extrait_se_regenere_depuis_les_fichiers_de_l_anses(): void
     {
         $dossier = sys_get_temp_dir().'/ciqual-'.uniqid();
@@ -91,11 +99,12 @@ class CiqualTest extends TestCase
             $teneur = fn (string $code, string $constituant, string $valeur): string => "<COMPO>\n<alim_code> {$code} </alim_code>\n<const_code> {$constituant} </const_code>\n<teneur> {$valeur} </teneur>\n</COMPO>\n";
             file_put_contents($dossier.'/alim_2030_01_01.xml', $aliment('2', 'Riz &amp; lait', '03').$aliment('1', 'Huile', '09').$aliment('3', 'Petit pot', '11').$aliment('4', 'Sans valeur', '03'));
             file_put_contents($dossier.'/compo_2030_01_01.xml', $teneur('2', '328', '120,44').$teneur('2', '25003', '3,25').$teneur('2', '400', '9')
-                .$teneur('1', '328', '900').$teneur('1', '25003', 'traces').$teneur('3', '328', '50').$teneur('3', '25003', '1').$teneur('4', '328', '-').$teneur('4', '25003', '1'));
+                .$teneur('1', '328', '900').$teneur('1', '25003', 'traces').$teneur('3', '328', '50').$teneur('3', '25003', '1').$teneur('4', '328', '-').$teneur('4', '25003', '1')
+                .$teneur('2', '31000', '22,16').$teneur('2', '40000', '&lt; 0,5').$teneur('2', '34100', '&lt; 3').$teneur('1', '31000', 'traces').$teneur('1', '40000', '99,9').$teneur('1', '34100', '-'));
 
             $this->artisan('miam:extraire-ciqual', ['dossier' => $dossier, '--sortie' => $dossier.'/extrait.csv'])->assertSuccessful();
 
-            $this->assertSame("code,nom,kcal_100,proteines_100\n1,Huile,900,0\n2,\"Riz & lait\",120.4,3.3\n", file_get_contents($dossier.'/extrait.csv'));
+            $this->assertSame("code,nom,kcal_100,proteines_100,glucides_100,lipides_100,fibres_100\n1,Huile,900,0,0,99.9,\n2,\"Riz & lait\",120.4,3.3,22.2,0,\n", file_get_contents($dossier.'/extrait.csv'));
         } finally {
             array_map(unlink(...), glob($dossier.'/*') ?: []);
             rmdir($dossier);

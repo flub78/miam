@@ -24,6 +24,9 @@ use Laraskel\Users\Models\Concerns\TracksAuthor;
  * @property ?string $kcal_per_unit
  * @property ?string $protein_per_unit grammes, `null` si inconnues
  * @property ?string $unit_label
+ * @property-read ?float $carb_per_100 grammes ; seulement pour un aliment officiel (FR-80), pas une colonne
+ * @property-read ?float $fat_per_100 idem
+ * @property-read ?float $fiber_per_100 idem
  */
 class ReferenceFood extends Model
 {

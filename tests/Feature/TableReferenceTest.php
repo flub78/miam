@@ -423,6 +423,41 @@ class TableReferenceTest extends TestCase
     }
 
     /*
+     * Scénario: Consulter les glucides, lipides et fibres de la table officielle
+     *   Étant donné la table officielle, qui ignore les fibres de certains aliments
+     *   Quand je l'affiche
+     *   Alors je vois les glucides, lipides et fibres d'un aliment, et je peux trier par fibres
+     *   Et une valeur inconnue se distingue de zéro
+     *   Mais ces colonnes n'encombrent pas ma propre table, qui n'a pas ces valeurs
+     */
+    public function test_la_table_officielle_donne_glucides_lipides_et_fibres(): void
+    {
+        $utilisateur = User::factory()->create();
+        $this->actingAs($utilisateur);
+        $mien = ReferenceFood::factory()->for($utilisateur)->create(['label' => 'Pâtes de Mamie']);
+        $pates = ListeAliments::page([OrigineAliment::Officielle], 'Pâtes sèches, standard, cuites')->items()[0];
+
+        $page = Livewire::test(ManageReferenceFoods::class)
+            ->set('activeTab', 'officielle')
+            ->searchTable('Pâtes sèches, standard, cuites')
+            ->assertTableColumnFormattedStateSet('carb_per_100', '31,4 g', $pates)
+            ->assertTableColumnFormattedStateSet('fat_per_100', '1,1 g', $pates)
+            ->assertTableColumnFormattedStateSet('fiber_per_100', '2,2 g', $pates)
+            ->assertTableColumnHidden('kcal_per_unit');
+
+        $page->set('activeTab', 'les-deux')->searchTable('pâtes')
+            ->assertTableColumnVisible('fiber_per_100')
+            ->assertTableColumnVisible('kcal_per_unit')
+            ->assertTableColumnStateSet('fiber_per_100', null, $mien);
+
+        $page->set('activeTab', 'ma-table')->assertCanSeeTableRecords([$mien])->assertTableColumnHidden('fiber_per_100');
+
+        $fibres = fn (int $numero): array => array_column(ListeAliments::page([OrigineAliment::Officielle], tri: 'fiber_per_100', page: $numero)->items(), 'fiber_per_100');
+        $this->assertSame(0.0, $fibres(1)[0]);
+        $this->assertNull(collect($fibres(100000))->last());
+    }
+
+    /*
      * Scénario: La table officielle ne se modifie pas
      *   Étant donné les deux tables affichées
      *   Alors je peux corriger et supprimer mon aliment
