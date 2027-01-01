@@ -235,6 +235,15 @@ Un module (package, classe, page, document) fait **une et une seule chose**. La 
 - Exemple : une médiathèque stocke et sert des fichiers ; elle ne sait pas qu'un éditeur de texte ou un assistant IA les utilise.
 - Avant de livrer un PRD, un design ou un module, relire chaque élément : « est-ce le rôle de ce module, ou celui d'un de ses clients ? »
 
+## Dépendances entre modules
+
+Une application n'installe que les modules utiles. Un module absent rend ses fonctionnalités indisponibles, rien de plus.
+
+- Chaque module documente ses dépendances dans son design et dans le guide du développeur : **obligatoires** (il ne fonctionne pas sans) et **facultatives** (elles ajoutent des fonctionnalités). Pour chaque facultative : ce qu'elle apporte, et ce qui se passe sans elle.
+- Une dépendance est facultative dès que le module garde un intérêt sans elle. Dans `composer.json` : `require` pour les obligatoires, `suggest` pour les facultatives, avec la fonctionnalité ajoutée.
+- Sans une dépendance facultative : aucune erreur, aucun bouton sans effet, aucune donnée perdue. Un test le vérifie.
+- Ne pas supposer qu'une application utilise un module parce qu'il existe ou qu'un autre module sait s'en servir.
+
 ## Contrôle de version (git)
 
 - AI agents may create commits, but must **never** run `git push` except if explicitly instructed. Pushing to the remote is the user's decision, taken explicitly for a given batch of work — a request to "implement", "do lot X" or "run the tests" is not a request to push.
