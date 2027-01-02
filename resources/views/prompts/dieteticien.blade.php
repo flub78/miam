@@ -25,4 +25,11 @@ plus ancien). Moyennes, pentes, totaux et budgets restants sont calculés par
 l'application : reprends-les tels quels. C'est un extrait : une donnée absente n'est pas
 renseignée ou pas transmise ; si elle te manque, dis-le.
 {!! json_encode($contexte, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+@isset($contexte['autres_nutriments'])
+
+« autres_nutriments » (glucides, lipides, fibres) est calculé par l'application d'après les aliments,
+en partie estimé : donne ces moyennes comme des ordres de grandeur, et ne conclus rien d'un nutriment
+sans moyenne. L'utilisateur n'a fixé aucun objectif pour eux : si tu cites un apport de référence,
+présente-le comme tel, jamais comme son objectif.
+@endisset
 @endisset

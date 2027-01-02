@@ -33,6 +33,7 @@ zéro.
   évolution sur 90 jours, sans leurs notes ;
 - votre budget restant du jour et de la semaine, vos calories des 14 derniers jours, et
   vos 12 derniers repas avec leurs aliments ;
+- vos moyennes de protéines, glucides, lipides et fibres sur 7 jours, avec la part estimée ;
 - les 5 dernières entrées de votre [journal de suivi](journal.md) ;
 - l'impact de vos [contextes](contexte.md), vos suspensions récentes, vos changements
   d'habitudes et votre [analyse des habitudes](habitudes.md).

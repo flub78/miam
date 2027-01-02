@@ -5,7 +5,7 @@ namespace App\Filament\App\Widgets;
 use App\Enums\NiveauObjectif;
 use App\Models\Goal;
 use App\Services\Nombre;
-use App\Services\ProteinIntake;
+use App\Services\NutrientIntake;
 use Carbon\CarbonImmutable;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -45,17 +45,17 @@ class Proteines extends StatsOverviewWidget
     {
         $aujourdhui = CarbonImmutable::today();
         $objectif = Goal::courant();
-        $proteines = ProteinIntake::utilisateurCourant($aujourdhui);
+        $proteines = NutrientIntake::utilisateurCourant($aujourdhui);
         $duJour = $proteines->duJour($aujourdhui);
         $recent = $proteines->moyenneRecente($aujourdhui);
-        $niveau = $recent['moyenne'] === null || $recent['complets'] < ProteinIntake::JOURS_POUR_JUGER
+        $niveau = $recent['moyenne'] === null || $recent['complets'] < NutrientIntake::JOURS_POUR_JUGER
             ? null
             : NiveauObjectif::proteines($recent['moyenne'], $objectif?->protein_target_g, $objectif?->protein_minimum_g);
 
         return [
             Stat::make('Aujourd\'hui', Nombre::entier((int) round($duJour['total'])).' g')
-                ->description(ProteinIntake::reserves($duJour) ?: 'Seule la moyenne se compare à l\'objectif.'),
-            Stat::make(sprintf('Moyenne sur %d jours', ProteinIntake::JOURS_MOYENNE), $recent['moyenne'] === null ? '—' : Nombre::entier($recent['moyenne']).' g/jour')
+                ->description(NutrientIntake::reserves($duJour) ?: 'Seule la moyenne se compare à l\'objectif.'),
+            Stat::make(sprintf('Moyenne sur %d jours', NutrientIntake::JOURS_MOYENNE), $recent['moyenne'] === null ? '—' : Nombre::entier($recent['moyenne']).' g/jour')
                 ->description(self::detail($recent, $objectif, $niveau))
                 ->color($niveau?->couleur() ?? 'gray'),
         ];
@@ -76,7 +76,7 @@ class Proteines extends StatsOverviewWidget
                 $objectif?->protein_target_g === null ? null : 'Visé : '.Nombre::entier($objectif->protein_target_g).' g',
                 $objectif?->protein_minimum_g === null ? null : 'minimum : '.Nombre::entier($objectif->protein_minimum_g).' g',
             ])).'.',
-            $recent['complets'] < ProteinIntake::JOURS_POUR_JUGER ? 'Trop peu de jours complets pour conclure ('.$recent['complets'].').' : null,
+            $recent['complets'] < NutrientIntake::JOURS_POUR_JUGER ? 'Trop peu de jours complets pour conclure ('.$recent['complets'].').' : null,
             $recent['estimes'] === 0 ? null : sprintf('%d jour(s) en partie estimé(s) d\'après les aliments.', $recent['estimes']),
             $recent['incomplets'] === 0 ? null : sprintf('%d jour(s) exclu(s) : un repas sans protéines, non estimable.', $recent['incomplets']),
         ]));

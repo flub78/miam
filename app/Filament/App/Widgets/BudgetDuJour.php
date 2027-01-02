@@ -4,7 +4,7 @@ namespace App\Filament\App\Widgets;
 
 use App\Models\Goal;
 use App\Services\DailyBalance;
-use App\Services\ProteinIntake;
+use App\Services\NutrientIntake;
 use Carbon\CarbonImmutable;
 use Filament\Widgets\Widget;
 use Laraskel\Charts\Widgets\Graphique;
@@ -18,7 +18,7 @@ use Livewire\Attributes\On;
  */
 class BudgetDuJour extends Widget
 {
-    protected static ?int $sort = 1;
+    protected static ?int $sort = 0;
 
     protected string $view = 'filament.app.widgets.budget-du-jour';
 
@@ -39,7 +39,7 @@ class BudgetDuJour extends Widget
         $visees = $bilan->viseesDuJour($aujourdhui);
         $calories = $bilan->caloriesDuJour($aujourdhui);
 
-        $proteines = $budget === null ? null : ProteinIntake::consommees($aujourdhui);
+        $proteines = $budget === null ? null : NutrientIntake::consommees($aujourdhui);
         $objectif = Goal::courant();
         // un minimum seul tient lieu de cible
         $cible = $objectif->protein_target_g ?? $objectif?->protein_minimum_g;
@@ -53,7 +53,7 @@ class BudgetDuJour extends Widget
             'cibleProteines' => $cible,
             'partProteines' => $proteines === null || $cible === null || $cible <= 0 ? 0 : min(100, (int) round(100 * $proteines['total'] / $cible)),
             'repereProteines' => $minimum === null || $cible === null || $cible <= 0 ? null : (int) round(360 * min(1, $minimum / $cible)),
-            'reservesProteines' => $proteines === null ? '' : ProteinIntake::reserves($proteines),
+            'reservesProteines' => $proteines === null ? '' : NutrientIntake::reserves($proteines),
             'restant' => $bilan->restantDuJour($aujourdhui),
             'part' => $budget === null || $budget <= 0 ? 0 : min(100, (int) round(100 * $calories / $budget)),
             'repere' => $visees === null || $budget === null || $budget <= 0 ? null : (int) round(360 * min(1, $visees / $budget)),

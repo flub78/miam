@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Nutriment;
 use App\Models\Meal;
 use App\Models\ReferenceFood;
 use App\Models\SuspensionPeriod;
@@ -11,14 +12,14 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 
 /**
- * Protéines consommées (FR-68) : total d'un jour et moyenne d'une période.
+ * Un nutriment consommé (FR-68, FR-85) : total d'un jour et moyenne d'une période.
  *
- * Seule la moyenne se compare à l'objectif. Les protéines d'un repas enregistré
- * sans elles sont estimées d'après ses aliments ({@see NutrientEstimator}, FR-72)
- * et comptées à part. Un jour dont un repas ne peut pas l'être est « incomplet » :
+ * Seule la moyenne se compare à un objectif. La valeur d'un repas enregistré
+ * sans elle est estimée d'après ses aliments ({@see NutrientEstimator}, FR-72, FR-84)
+ * et comptée à part. Un jour dont un repas ne peut pas l'être est « incomplet » :
  * il est exclu de la moyenne, qu'il baisserait à tort. Les jours de suspension sont ignorés (FR-61).
  */
-final class ProteinIntake
+final class NutrientIntake
 {
     /**
      * Jours terminés sur lesquels porte la moyenne affichée.
@@ -36,35 +37,89 @@ final class ProteinIntake
     public const COLONNES = ['id', 'user_id', 'eaten_at', 'description', 'estimated_kcal', 'protein_g'];
 
     /**
-     * @var array<string, array{total: float, estimes: int, incomplets: int}> date Y-m-d => protéines, repas estimés et repas sans protéines
+     * @var array<string, array{total: float, estimes: int, incomplets: int}> date Y-m-d => grammes, repas estimés et repas sans valeur
      */
     private array $parJour;
 
     /**
      * @param  Collection<int, Meal>  $repas
      * @param  Collection<int, SuspensionPeriod>  $suspensions
-     * @param  ?NutrientEstimator  $estimateur  sans lui, un repas sans protéines n'est pas estimé
+     * @param  ?NutrientEstimator  $estimateur  celui du même nutriment ; sans lui, un repas sans valeur n'est pas estimé
      */
-    public function __construct(Collection $repas, Collection $suspensions, ?NutrientEstimator $estimateur = null)
+    public function __construct(Collection $repas, Collection $suspensions, ?NutrientEstimator $estimateur = null, private readonly Nutriment $nutriment = Nutriment::Proteines)
     {
-        if ($estimateur !== null) {
-            (new EloquentCollection($repas->whereNull('protein_g')))->loadMissing('items');
-        }
+        // seules les protéines ont un total sur le repas ; les autres se lisent dans ses aliments
+        $aDetailler = $nutriment === Nutriment::Proteines ? ($estimateur === null ? new Collection : $repas->whereNull('protein_g')) : $repas;
+        (new EloquentCollection($aDetailler))->loadMissing('items');
 
         $this->parJour = $repas
             ->reject(fn (Meal $unRepas): bool => $suspensions->contains(fn (SuspensionPeriod $suspension): bool => $suspension->couvre($unRepas->eaten_at)))
             ->groupBy(fn (Meal $unRepas): string => $unRepas->eaten_at->toDateString())
             ->map(function (Collection $duJour) use ($estimateur): array {
-                $sansProteines = $duJour->whereNull('protein_g');
-                $estimations = $sansProteines->map(fn (Meal $unRepas): ?float => $estimateur?->estimer($unRepas))->whereNotNull();
+                $total = 0.0;
+                $estimes = 0;
+                $incomplets = 0;
 
-                return [
-                    'total' => (float) $duJour->sum(fn (Meal $unRepas): float => (float) $unRepas->protein_g) + (float) $estimations->sum(),
-                    'estimes' => $estimations->count(),
-                    'incomplets' => $sansProteines->count() - $estimations->count(),
-                ];
+                foreach ($duJour as $unRepas) {
+                    $note = $this->note($unRepas);
+                    $estime = $note === null ? $estimateur?->estimer($unRepas) : null;
+                    $estimes += $estime === null ? 0 : 1;
+                    $incomplets += $note === null && $estime === null ? 1 : 0;
+                    $total += $note ?? $estime ?? $this->auMoins($unRepas);
+                }
+
+                return ['total' => round($total, 1), 'estimes' => $estimes, 'incomplets' => $incomplets];
             })
             ->all();
+    }
+
+    /**
+     * Valeur notée du repas, `null` si elle manque, fût-ce pour un seul aliment.
+     */
+    private function note(Meal $repas): ?float
+    {
+        if ($this->nutriment === Nutriment::Proteines) {
+            return $repas->protein_g === null ? null : (float) $repas->protein_g;
+        }
+
+        $champ = $this->nutriment->champ();
+
+        return $repas->items->isEmpty() || $repas->items->contains($champ, null) ? null : (float) $repas->items->sum($champ);
+    }
+
+    /**
+     * Ce qu'apportent les seuls aliments connus d'un repas incomplet : un minimum,
+     * qui compte dans le total du jour mais jamais dans une moyenne.
+     */
+    private function auMoins(Meal $repas): float
+    {
+        return $this->nutriment === Nutriment::Proteines ? 0.0 : (float) $repas->items->sum($this->nutriment->champ());
+    }
+
+    /**
+     * Chaque nutriment de l'utilisateur connecté : le jour, suspension ou non, et la
+     * période de la moyenne. Les repas et la table ne sont lus qu'une fois.
+     *
+     * @return array<value-of<Nutriment>, array{jour: array{total: float, estimes: int, incomplets: int}, periode: self}>
+     */
+    public static function parNutriment(CarbonInterface $aujourdhui): array
+    {
+        $jour = CarbonImmutable::parse($aujourdhui->toDateString());
+        $repas = Meal::query()->with('items')->whereBetween('eaten_at', [$jour->subDays(self::JOURS_MOYENNE), $jour->endOfDay()])->get(self::COLONNES);
+        $duJour = $repas->filter(fn (Meal $unRepas): bool => $unRepas->eaten_at->isSameDay($jour));
+        $suspensions = SuspensionPeriod::query()->get();
+        $table = ReferenceFood::query()->get();
+        $apports = [];
+
+        foreach (Nutriment::cases() as $nutriment) {
+            $estimateur = new NutrientEstimator($table, $nutriment);
+            $apports[$nutriment->value] = [
+                'jour' => (new self($duJour, new Collection, $estimateur, $nutriment))->duJour($jour),
+                'periode' => new self($repas, $suspensions, $estimateur, $nutriment),
+            ];
+        }
+
+        return $apports;
     }
 
     /**
@@ -84,7 +139,7 @@ final class ProteinIntake
     }
 
     /**
-     * @return array{total: float, estimes: int, incomplets: int} protéines du jour, nombre de repas estimés et de repas sans protéines
+     * @return array{total: float, estimes: int, incomplets: int} grammes du jour, nombre de repas estimés et de repas sans valeur
      */
     public function duJour(CarbonInterface $jour): array
     {

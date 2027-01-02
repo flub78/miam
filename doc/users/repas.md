@@ -140,6 +140,14 @@ Sur le **Tableau de bord** seulement :
   minimum. Incomplet, il n'indique pas un échec : seule la moyenne compte ;
 - **Protéines**, si vous avez un objectif : le total du jour et la moyenne des 7 derniers jours
   terminés, avec la mention « Objectif atteint » ou « Sous votre minimum », et ce qui est estimé ;
+- **Nutriments d'aujourd'hui** : le total du jour des fibres, protéines, glucides et lipides, et leur
+  moyenne sur les 7 derniers jours terminés. Ce ne sont pas des objectifs : aucun jugement n'est porté.
+  - « ≈ » : une partie est estimée, d'après la description d'un repas non détaillé ou d'un aliment
+    sans valeur ;
+  - « ≥ » : un minimum, car des valeurs manquent ; « Inconnu » : aucune n'est connue. Les fibres y
+    sont plus souvent que le reste, car Miam ne les devine pas pour un aliment qu'il ne reconnaît pas ;
+  - la moyenne n'apparaît qu'à partir de 4 jours complets. Pour y arriver plus vite, détaillez vos
+    repas et [complétez votre table](table-reference.md#renseigner-les-glucides-lipides-et-fibres) ;
 - **Calories de la semaine** : une ligne par jour depuis lundi, découpée par moment de repas.
 
 La liste des repas est groupée par jour, le plus récent en premier, avec le total du

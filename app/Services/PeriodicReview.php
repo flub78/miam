@@ -132,7 +132,7 @@ final class PeriodicReview
             ? $tendance->pente($this->debut, $this->fin)
             : null;
         $this->consommationMoyenne = $this->consommation($this->debut);
-        $this->proteines = (new ProteinIntake($repas->reject(fn (Meal $unRepas): bool => $unRepas->eaten_at->lt($this->debut) || $tendance->estSuspendu($unRepas->eaten_at)), new Collection, $estimateur))
+        $this->proteines = (new NutrientIntake($repas->reject(fn (Meal $unRepas): bool => $unRepas->eaten_at->lt($this->debut) || $tendance->estSuspendu($unRepas->eaten_at)), new Collection, $estimateur))
             ->moyenne($this->debut, $this->fin->subDay());
         $this->debutMaintenance = $this->fin->subDays(self::JOURS_MAINTENANCE)->max($tendance->premierJour() ?? $this->fin);
         $this->penteIndicative = $this->pente === null && $this->joursDeSuivi($this->debutMaintenance) >= self::JOURS_MINIMUM && $this->peseesSuffisantes($this->debutMaintenance)
@@ -151,7 +151,7 @@ final class PeriodicReview
         return $objectif === null ? null : new self(
             $objectif,
             new WeightTrend(WeighIn::query()->get(), SuspensionPeriod::query()->get()),
-            Meal::query()->get([...ProteinIntake::COLONNES, 'context_tag'])->toBase(),
+            Meal::query()->get([...NutrientIntake::COLONNES, 'context_tag'])->toBase(),
             Review::dernier()?->reviewed_on,
             $intervalle,
             $aujourdhui,
@@ -263,7 +263,7 @@ final class PeriodicReview
             return $constats;
         }
 
-        if ($this->proteines['moyenne'] === null || $this->proteines['complets'] < ProteinIntake::JOURS_POUR_JUGER) {
+        if ($this->proteines['moyenne'] === null || $this->proteines['complets'] < NutrientIntake::JOURS_POUR_JUGER) {
             $constats[] = 'Protéines : trop peu de jours où les protéines de tous les repas sont notées ou estimables pour conclure ('.$this->proteines['complets'].').';
 
             return $constats;
