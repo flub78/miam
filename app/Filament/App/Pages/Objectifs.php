@@ -14,6 +14,7 @@ use App\Services\WeightTrend;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
@@ -34,16 +35,25 @@ use Livewire\Attributes\Locked;
 use UnitEnum;
 
 /**
- * Objectifs (FR-6 à FR-10) : le budget calorique proposé et son calcul
- * détaillé, la saisie de l'objectif (valeur proposée acceptée ou valeurs
- * manuelles, au besoin sur conseil de l'assistant, FR-69) et l'historique. Chaque enregistrement crée un nouvel objectif,
- * l'ancien reste consultable (FR-9).
+ * Objectifs (FR-6 à FR-10) : d'abord le but (poids cible, rythme) et le budget
+ * calculé qui en découle, puis les valeurs quotidiennes, saisies ou remplies par
+ * ce calcul ou par l'assistant (FR-69), enfin l'historique. Chaque enregistrement
+ * crée un nouvel objectif ; l'ancien reste consultable jusqu'à sa suppression (FR-9).
  *
  * @property-read Schema $form
  */
 class Objectifs extends Page implements HasTable
 {
     use InteractsWithTable;
+
+    /**
+     * Valeurs que l'assistant peut déconseiller de fixer.
+     */
+    private const LIBELLES_FACULTATIFS = [
+        'calorie_target_kcal' => 'calories visées',
+        'protein_target_g' => 'apport protéique cible',
+        'protein_minimum_g' => 'protéines minimum',
+    ];
 
     protected static ?string $slug = 'objectifs';
 
@@ -63,19 +73,30 @@ class Objectifs extends Page implements HasTable
     public ?array $data = [];
 
     /**
-     * Dernier conseil de l'assistant (FR-69), à reprendre ou non.
+     * Dernier conseil de l'assistant (FR-69), déjà reporté dans les champs : ses
+     * raisons, et ce que les champs contenaient avant lui.
      *
-     * @var array{valeurs: array<string, ?int>, explication: string, avertissement: ?string, mention: string}|null
+     * @var array{raisons: string, mention: string, avant: array<string, mixed>}|null
      */
     #[Locked]
     public ?array $conseil = null;
 
     public function mount(): void
     {
+        $this->form->fill($this->valeursDeDepart());
+    }
+
+    /**
+     * Valeurs de l'objectif en vigueur, à défaut le rythme habituel et son budget.
+     *
+     * @return array<string, mixed>
+     */
+    private function valeursDeDepart(): array
+    {
         $courant = Goal::courant();
         $rythme = $courant !== null ? (float) $courant->target_rate_kg_per_week : CalorieBudget::RYTHME_PAR_DEFAUT;
 
-        $this->form->fill([
+        return [
             'effective_from' => now()->toDateString(),
             'target_weight_kg' => $courant?->target_weight_kg,
             'target_rate_kg_per_week' => $rythme,
@@ -83,7 +104,7 @@ class Objectifs extends Page implements HasTable
             'calorie_target_kcal' => $courant?->calorie_target_kcal,
             'protein_target_g' => $courant?->protein_target_g,
             'protein_minimum_g' => $courant?->protein_minimum_g,
-        ]);
+        ];
     }
 
     public function form(Schema $schema): Schema
@@ -91,10 +112,10 @@ class Objectifs extends Page implements HasTable
         return $schema
             ->statePath('data')
             ->components([
-                Section::make('Budget calorique proposé')
+                Section::make('1. Votre but')
                     ->key('proposition')
-                    ->description('Estimation de départ (Mifflin-St Jeor × niveau d\'activité − déficit du rythme visé), à ajuster sur vos données réelles lors des bilans.')
-                    ->columns(4)
+                    ->description('Dites où vous voulez aller : le budget en découle. Estimation de départ (Mifflin-St Jeor × niveau d\'activité − déficit du rythme visé), à ajuster sur vos données réelles lors des bilans.')
+                    ->columns(['default' => 2, 'lg' => 4])
                     ->afterHeader([
                         Action::make('oublierMaintenance')
                             ->label('Revenir à l\'estimation théorique')
@@ -106,14 +127,30 @@ class Objectifs extends Page implements HasTable
                                 TrackingSettings::courants()->fill(['estimated_maintenance_kcal' => null])->save();
                                 Notification::make()->success()->title('Estimation théorique rétablie')->send();
                             }),
-                        Action::make('utiliserBudgetPropose')
-                            ->label('Utiliser ce budget')
-                            ->disabled(fn (): bool => $this->propositionCourante() === null)
-                            ->action(function (Set $set): void {
-                                $set('daily_calorie_budget', $this->propositionCourante()?->budget);
-                            }),
                     ])
                     ->schema([
+                        TextInput::make('target_weight_kg')
+                            ->label('Poids cible')
+                            ->suffix('kg')
+                            ->columnSpan(['default' => 2])
+                            ->numeric()
+                            ->minValue(30)
+                            ->maxValue(300)
+                            ->step(0.1)
+                            ->required()
+                            ->validationMessages(['required' => 'Indiquez votre poids cible, en kg.']),
+                        TextInput::make('target_rate_kg_per_week')
+                            ->label('Rythme visé')
+                            ->suffix('kg / semaine')
+                            ->columnSpan(['default' => 2])
+                            ->helperText('Perte hebdomadaire visée ; 0 pour maintenir votre poids. Laissez vide pour que l\'assistant en propose un.')
+                            ->numeric()
+                            ->minValue(0)
+                            ->maxValue(ConseilObjectifs::RYTHME_MAX)
+                            ->step(0.05)
+                            ->required()
+                            ->live(debounce: 500)
+                            ->validationMessages(['required' => 'Indiquez votre rythme visé, 0 pour maintenir votre poids.', 'max' => 'Un rythme de plus de 1,5 kg par semaine n\'est pas raisonnable sans suivi médical.']),
                         TextEntry::make('metabolisme')
                             ->label('Métabolisme de base')
                             ->state(fn (): string => $this->kcal($this->propositionCourante()?->metabolismeDeBase)),
@@ -125,7 +162,7 @@ class Objectifs extends Page implements HasTable
                             ->label('Déficit (rythme visé)')
                             ->state(fn (): string => $this->kcal($this->propositionCourante()?->deficit, signe: '− ')),
                         TextEntry::make('budget')
-                            ->label('Budget proposé')
+                            ->label('Budget calculé')
                             ->weight('bold')
                             ->state(fn (): string => $this->kcal($this->propositionCourante()?->budget))
                             ->helperText(fn (): ?string => $this->propositionCourante()?->plancherApplique
@@ -138,36 +175,16 @@ class Objectifs extends Page implements HasTable
                             ->visible(fn (): bool => $this->erreurCalcul() !== null)
                             ->state(fn (): ?string => $this->erreurCalcul()),
                     ]),
-                Section::make('Conseil de l\'assistant')
-                    ->key('conseil')
-                    ->visible(fn (): bool => $this->conseil !== null)
-                    ->columns(['default' => 2, 'lg' => 4])
-                    ->afterHeader([
-                        Action::make('utiliserConseil')
-                            ->label('Utiliser ces valeurs')
-                            ->action(function (Set $set): void {
-                                foreach ($this->conseil['valeurs'] ?? [] as $champ => $valeur) {
-                                    $set($champ, $valeur);
-                                }
-
-                                Notification::make()->success()->title('Valeurs reprises')->body('Modifiez-les au besoin, puis enregistrez l\'objectif.')->send();
-                            }),
-                    ])
-                    ->schema([
-                        TextEntry::make('conseilBudget')->label('Budget (plafond)')->state(fn (): string => $this->conseille('daily_calorie_budget', 'kcal')),
-                        TextEntry::make('conseilVisees')->label('Calories visées')->state(fn (): string => $this->conseille('calorie_target_kcal', 'kcal')),
-                        TextEntry::make('conseilProteines')->label('Protéines visées')->state(fn (): string => $this->conseille('protein_target_g', 'g')),
-                        TextEntry::make('conseilMinimum')->label('Protéines minimum')->state(fn (): string => $this->conseille('protein_minimum_g', 'g')),
-                        TextEntry::make('conseilExplication')
-                            ->hiddenLabel()
-                            ->columnSpanFull()
-                            ->state(fn (): string => trim(($this->conseil['explication'] ?? '').' '.($this->conseil['avertissement'] ?? '')))
-                            ->helperText(fn (): ?string => $this->conseil['mention'] ?? null),
-                    ]),
-                Section::make('Nouvel objectif')
+                Section::make('2. Vos valeurs quotidiennes')
                     ->key('objectif')
-                    ->description('Acceptez le budget proposé, demandez conseil à l\'assistant ou saisissez vos propres valeurs. Enregistrer crée un nouvel objectif ; le précédent reste dans l\'historique.')
+                    ->description('Saisissez vos valeurs, ou faites-les remplir par le calcul ou par l\'assistant. Rien n\'est enregistré avant « Enregistrer l\'objectif » ; l\'objectif précédent reste dans l\'historique.')
                     ->afterHeader([
+                        Action::make('utiliserBudgetPropose')
+                            ->label('Utiliser le budget calculé')
+                            ->disabled(fn (): bool => $this->propositionCourante() === null)
+                            ->action(function (Set $set): void {
+                                $set('daily_calorie_budget', $this->propositionCourante()?->budget);
+                            }),
                         Action::make('demanderConseil')
                             ->label('Demander conseil à l\'assistant')
                             ->icon(Heroicon::OutlinedSparkles)
@@ -175,26 +192,27 @@ class Objectifs extends Page implements HasTable
                     ])
                     ->columns(2)
                     ->schema([
-                        TextInput::make('target_weight_kg')
-                            ->label('Poids cible')
-                            ->suffix('kg')
-                            ->numeric()
-                            ->minValue(30)
-                            ->maxValue(300)
-                            ->step(0.1)
-                            ->required()
-                            ->validationMessages(['required' => 'Indiquez votre poids cible, en kg.']),
-                        TextInput::make('target_rate_kg_per_week')
-                            ->label('Rythme visé')
-                            ->suffix('kg / semaine')
-                            ->helperText('Perte hebdomadaire visée ; 0 pour maintenir votre poids.')
-                            ->numeric()
-                            ->minValue(0)
-                            ->maxValue(1.5)
-                            ->step(0.05)
-                            ->required()
-                            ->live(onBlur: true)
-                            ->validationMessages(['max' => 'Un rythme de plus de 1,5 kg par semaine n\'est pas raisonnable sans suivi médical.']),
+                        Section::make('Conseil de l\'assistant')
+                            ->key('conseil')
+                            ->description('Ses valeurs sont dans les champs ci-dessous : gardez-les, modifiez-les ou revenez aux vôtres.')
+                            ->visible(fn (): bool => $this->conseil !== null)
+                            ->columnSpanFull()
+                            ->afterHeader([
+                                Action::make('revenirAMesValeurs')
+                                    ->label('Revenir à mes valeurs')
+                                    ->color('gray')
+                                    ->action(function (): void {
+                                        $this->data = [...$this->data ?? [], ...$this->conseil['avant'] ?? []];
+                                        $this->conseil = null;
+                                        Notification::make()->success()->title('Vos valeurs sont rétablies')->send();
+                                    }),
+                            ])
+                            ->schema([
+                                TextEntry::make('conseilRaisons')
+                                    ->hiddenLabel()
+                                    ->state(fn (): string => $this->conseil['raisons'] ?? '')
+                                    ->helperText(fn (): ?string => $this->conseil['mention'] ?? null),
+                            ]),
                         TextInput::make('daily_calorie_budget')
                             ->label('Budget calorique quotidien')
                             ->suffix('kcal')
@@ -204,7 +222,7 @@ class Objectifs extends Page implements HasTable
                             ->minValue(ConseilObjectifs::KCAL_MIN)
                             ->maxValue(ConseilObjectifs::KCAL_MAX)
                             ->required()
-                            ->validationMessages(['required' => 'Indiquez votre budget quotidien, ou cliquez sur « Utiliser ce budget ».']),
+                            ->validationMessages(['required' => 'Indiquez votre budget quotidien, ou cliquez sur « Utiliser le budget calculé ».']),
                         TextInput::make('calorie_target_kcal')
                             ->label('Calories visées')
                             ->suffix('kcal')
@@ -247,19 +265,66 @@ class Objectifs extends Page implements HasTable
             ->emptyStateDescription('Votre premier objectif apparaîtra ici ; chaque changement ajoute une ligne.')
             ->columns([
                 TextColumn::make('effective_from')->label('Depuis le')->date('d/m/Y'),
-                TextColumn::make('target_weight_kg')->label('Poids cible')->suffix(' kg')->numeric(1, ',', ' '),
+                TextColumn::make('target_weight_kg')->label('Cible')->suffix(' kg')->numeric(1, ',', ' '),
                 TextColumn::make('target_rate_kg_per_week')->label('Rythme')->suffix(' kg/sem.')->numeric(2, ',', ' ')->visibleFrom('md'),
                 TextColumn::make('daily_calorie_budget')->label('Budget')->suffix(' kcal')->numeric(0, ',', ' '),
                 TextColumn::make('calorie_target_kcal')->label('Visé')->suffix(' kcal')->numeric(0, ',', ' ')->placeholder('—')->visibleFrom('md'),
                 TextColumn::make('protein_target_g')->label('Protéines')->suffix(' g')->placeholder('—')->visibleFrom('md'),
-                TextColumn::make('protein_minimum_g')->label('Protéines min.')->suffix(' g')->placeholder('—')->visibleFrom('md'),
+                TextColumn::make('protein_minimum_g')->label('Prot. min.')->suffix(' g')->placeholder('—')->visibleFrom('md'),
                 TextColumn::make('indicative_target_date')
-                    ->label('Date cible indicative')
+                    ->label('Date indicative')
                     ->visibleFrom('md')
                     ->date('d/m/Y')
                     ->placeholder('—')
                     ->tooltip('Calculée à partir du rythme visé ; non contractuelle.'),
+            ])
+            ->recordActions([
+                DeleteAction::make()
+                    ->iconButton()
+                    ->tooltip('Supprimer')
+                    ->modalHeading('Supprimer cet objectif ?')
+                    ->modalDescription(fn (Goal $record): string => self::effetDeLaSuppression($record))
+                    ->using(fn (Goal $record): bool => $this->supprimer($record))
+                    ->successNotificationTitle('Objectif supprimé'),
             ]);
+    }
+
+    /**
+     * Ce que change la suppression : l'objectif précédent reprend, et les jours
+     * passés se comparent à l'objectif restant.
+     */
+    private static function effetDeLaSuppression(Goal $objectif): string
+    {
+        $courant = Goal::courant();
+        $suivant = Goal::query()->whereKeyNot($objectif->id)->latest('effective_from')->latest('id')->first();
+
+        return match (true) {
+            $suivant === null => 'C\'est votre seul objectif : sans lui, Miam n\'affiche plus de budget, jusqu\'à ce que vous en enregistriez un autre.',
+            $courant?->is($objectif) === true => sprintf('C\'est votre objectif en vigueur : celui du %s (%s kcal) reprendra.', $suivant->effective_from->format('d/m/Y'), Nombre::entier($suivant->daily_calorie_budget)),
+            default => 'Votre objectif en vigueur ne change pas.',
+        }.' Les jours passés qui dépendaient de cet objectif seront comparés à un autre, ou à aucun s\'il n\'en reste pas. Cette suppression est définitive.';
+    }
+
+    /**
+     * Supprime l'objectif. Le formulaire suit l'objectif en vigueur s'il n'a pas
+     * été modifié ; une saisie en cours est gardée.
+     */
+    private function supprimer(Goal $objectif): bool
+    {
+        $intact = true;
+
+        foreach ($this->valeursDeDepart() as $champ => $valeur) {
+            $saisi = $this->data[$champ] ?? null;
+            $intact = $intact && ($champ === 'effective_from' || (is_numeric($saisi) ? (float) $saisi : null) === (is_numeric($valeur) ? (float) $valeur : null));
+        }
+
+        $supprime = (bool) $objectif->delete();
+
+        if ($supprime && $intact) {
+            $this->form->fill($this->valeursDeDepart());
+        }
+
+        return $supprime;
     }
 
     public function enregistrer(): void
@@ -284,29 +349,34 @@ class Objectifs extends Page implements HasTable
                 : 'Date cible indicative, non contractuelle : '.$objectif->indicative_target_date->format('d/m/Y').'.')
             ->send();
 
+        $this->conseil = null;
         $this->resetTable();
     }
 
     /**
-     * Demande à l'assistant des valeurs pour le poids cible et le rythme saisis
-     * (FR-69). Assistant indisponible : message explicite, la saisie à la main
-     * reste possible.
+     * Fait remplir les valeurs par l'assistant, pour le poids cible saisi (FR-69) ;
+     * il propose aussi le rythme si ce champ est vide. Assistant indisponible :
+     * message explicite, et la saisie reste inchangée.
      */
     private function demanderConseil(): void
     {
         $poidsCible = $this->data['target_weight_kg'] ?? null;
-        $rythme = $this->data['target_rate_kg_per_week'] ?? null;
+        $rythme = $this->rythmeSaisi();
 
         try {
-            if (! is_numeric($poidsCible) || ! is_numeric($rythme)) {
-                throw new EchecLlm('Indiquez d\'abord votre poids cible et votre rythme visé : le conseil en dépend.');
+            if (! is_numeric($poidsCible)) {
+                throw new EchecLlm('Indiquez d\'abord votre poids cible : le conseil en dépend. Le rythme visé peut rester vide, l\'assistant en proposera un.');
+            }
+
+            if ($rythme !== null && ($rythme < 0 || $rythme > ConseilObjectifs::RYTHME_MAX)) {
+                throw new EchecLlm('Corrigez d\'abord votre rythme visé : de 0 à '.Nombre::decimal(ConseilObjectifs::RYTHME_MAX).' kg par semaine, ou rien pour que l\'assistant en propose un.');
             }
 
             $conseil = app(ConseilObjectifs::class)->conseiller(
                 Auth::user() ?? throw new EchecLlm('Session expirée : reconnectez-vous pour utiliser l\'assistant.'),
                 (float) $poidsCible,
-                (float) $rythme,
-                $this->propositionCourante(),
+                $rythme,
+                $this->proposition($rythme ?? 0.0),
             );
         } catch (EchecLlm $echec) {
             Notification::make()
@@ -319,16 +389,32 @@ class Objectifs extends Page implements HasTable
             return;
         }
 
-        $this->conseil = (array) $conseil;
+        $avant = array_intersect_key($this->data ?? [], $conseil->valeurs);
+        $vides = array_keys(array_filter($conseil->valeurs, fn (int|float|null $valeur, string $champ): bool => $valeur === null && is_numeric($avant[$champ] ?? null), ARRAY_FILTER_USE_BOTH));
 
-        Notification::make()->success()->title('Conseil reçu')->body('Il est affiché au-dessus de votre objectif. Rien n\'est enregistré.')->send();
+        $this->data = [...$this->data ?? [], ...$conseil->valeurs];
+        $this->conseil = [
+            'raisons' => implode(' ', array_filter([
+                $conseil->explication,
+                $conseil->avertissement,
+                $vides === [] ? null : 'Non conseillé, champ vidé : '.implode(', ', array_map(fn (string $champ): string => self::LIBELLES_FACULTATIFS[$champ], $vides)).'.',
+            ])),
+            'mention' => $conseil->mention,
+            'avant' => $avant,
+        ];
+        $this->resetErrorBag();
+
+        Notification::make()->success()->title('Conseil reçu')->body('Les champs sont remplis, modifiez-les au besoin. Rien n\'est enregistré.')->send();
     }
 
-    private function conseille(string $champ, string $unite): string
+    /**
+     * Rythme du formulaire, `null` s'il est vide.
+     */
+    private function rythmeSaisi(): ?float
     {
-        $valeur = $this->conseil['valeurs'][$champ] ?? null;
+        $rythme = $this->data['target_rate_kg_per_week'] ?? null;
 
-        return $valeur === null ? 'non conseillé' : Nombre::entier($valeur).' '.$unite;
+        return is_numeric($rythme) ? (float) $rythme : null;
     }
 
     /**
@@ -348,21 +434,23 @@ class Objectifs extends Page implements HasTable
      */
     public function propositionCourante(): ?DetailBudget
     {
-        return $this->proposition((float) ($this->data['target_rate_kg_per_week'] ?? CalorieBudget::RYTHME_PAR_DEFAUT));
+        $rythme = $this->rythmeSaisi();
+
+        return $rythme === null ? null : $this->proposition($rythme);
     }
 
     /**
-     * Ce qui empêche le calcul (profil incomplet, aucun poids connu), `null` sinon.
+     * Ce qui empêche le calcul (profil incomplet, aucun poids connu, rythme vide), `null` sinon.
      */
     public function erreurCalcul(): ?string
     {
         try {
-            $this->calculer((float) ($this->data['target_rate_kg_per_week'] ?? CalorieBudget::RYTHME_PAR_DEFAUT));
+            $this->calculer($this->rythmeSaisi() ?? 0.0);
         } catch (DonneesInsuffisantes $exception) {
             return $exception->getMessage();
         }
 
-        return null;
+        return $this->rythmeSaisi() === null ? 'Indiquez votre rythme visé pour calculer un budget, ou demandez conseil à l\'assistant, qui en proposera un.' : null;
     }
 
     private function proposition(float $rythme): ?DetailBudget

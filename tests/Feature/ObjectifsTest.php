@@ -9,6 +9,7 @@ use App\Models\Goal;
 use App\Models\Profile;
 use App\Models\User;
 use App\Models\WeighIn;
+use App\Services\DailyBalance;
 use Filament\Actions\Testing\TestAction;
 use Filament\Tables\Columns\Column;
 use Illuminate\Support\Carbon;
@@ -17,7 +18,9 @@ use Tests\TestCase;
 
 /**
  * Objectifs : budget proposé et détail (FR-6, FR-7), saisie (FR-8),
- * historisation (FR-9), date cible indicative (FR-10), isolation (FR-5).
+ * historisation et suppression (FR-9), date cible indicative (FR-10), isolation (FR-5).
+ *
+ * @feature Objectifs
  */
 class ObjectifsTest extends TestCase
 {
@@ -51,6 +54,13 @@ class ObjectifsTest extends TestCase
             ->assertSee(['1 762 kcal', '2 422 kcal', '− 550 kcal', '1 870 kcal']);
     }
 
+    /*
+     * Scénario: Le budget calculé suit le rythme visé
+     *   Étant donné un profil complet et une pesée
+     *   Quand je change le rythme visé
+     *   Alors le déficit et le budget calculé changent
+     *   Et je peux reporter ce budget dans mes valeurs quotidiennes
+     */
     public function test_le_budget_propose_suit_le_rythme_saisi_et_peut_etre_repris(): void
     {
         $this->actingAs($this->utilisateurAvecProfil());
@@ -58,7 +68,7 @@ class ObjectifsTest extends TestCase
         Livewire::test(Objectifs::class)
             ->fillForm(['target_rate_kg_per_week' => 0.25, 'daily_calorie_budget' => 1500])
             ->assertSee('− 275 kcal')
-            ->callAction(TestAction::make('utiliserBudgetPropose')->schemaComponent('proposition'))
+            ->callAction(TestAction::make('utiliserBudgetPropose')->schemaComponent('objectif'))
             ->assertSchemaStateSet(['daily_calorie_budget' => 2150]);
     }
 
@@ -133,6 +143,102 @@ class ObjectifsTest extends TestCase
             ->assertSchemaStateSet(['daily_calorie_budget' => 1850]);
     }
 
+    /*
+     * Scénario: Sans rythme visé, aucun budget n'est calculé
+     *   Étant donné un profil complet et une pesée
+     *   Quand je vide le rythme visé
+     *   Alors la page me demande un rythme, au lieu de calculer comme pour un maintien du poids
+     */
+    public function test_sans_rythme_vise_aucun_budget_n_est_calcule(): void
+    {
+        $this->actingAs($this->utilisateurAvecProfil());
+
+        Livewire::test(Objectifs::class)
+            ->fillForm(['target_rate_kg_per_week' => ''])
+            ->assertSee('Indiquez votre rythme visé pour calculer un budget')
+            ->assertDontSee('2 422 kcal')
+            ->assertActionDisabled(TestAction::make('utiliserBudgetPropose')->schemaComponent('objectif'));
+    }
+
+    /*
+     * Scénario: Supprimer l'objectif en vigueur rétablit le précédent
+     *   Étant donné deux objectifs, et des jours passés comparés à chacun
+     *   Quand je supprime le plus récent
+     *   Alors on m'annonce d'abord que le précédent reprendra
+     *   Et le précédent est en vigueur, et le formulaire le reprend
+     */
+    public function test_supprimer_l_objectif_en_vigueur_retablit_le_precedent(): void
+    {
+        $utilisateur = $this->utilisateurAvecProfil();
+        $this->actingAs($utilisateur);
+        $ancien = Goal::factory()->for($utilisateur)->create(['effective_from' => '2026-10-01', 'daily_calorie_budget' => 2000]);
+        $errone = Goal::factory()->for($utilisateur)->create(['effective_from' => '2026-11-20', 'daily_calorie_budget' => 1550]);
+
+        Livewire::test(Objectifs::class)
+            ->assertSchemaStateSet(['daily_calorie_budget' => 1550])
+            ->mountAction(TestAction::make('delete')->table($errone))
+            ->assertMountedActionModalSee(['celui du 01/10/2026', 'reprendra'])
+            ->callMountedAction()
+            ->assertNotified('Objectif supprimé')
+            ->assertCanNotSeeTableRecords([$errone])
+            ->assertSchemaStateSet(['daily_calorie_budget' => 2000]);
+
+        $this->assertTrue(Goal::courant()?->is($ancien));
+        $this->assertSame(2000, DailyBalance::utilisateurCourant()->budgetDuJour(Carbon::parse('2026-11-21')));
+    }
+
+    /*
+     * Scénario: Supprimer un ancien objectif ne touche pas à ma saisie
+     *   Étant donné deux objectifs et un nouveau budget en cours de saisie
+     *   Quand je supprime l'ancien
+     *   Alors on me dit que l'objectif en vigueur ne change pas
+     *   Et ma saisie est gardée
+     */
+    public function test_supprimer_un_ancien_objectif_garde_la_saisie(): void
+    {
+        $utilisateur = $this->utilisateurAvecProfil();
+        $this->actingAs($utilisateur);
+        $ancien = Goal::factory()->for($utilisateur)->create(['effective_from' => '2026-10-01']);
+        $courant = Goal::factory()->for($utilisateur)->create(['effective_from' => '2026-11-20']);
+
+        Livewire::test(Objectifs::class)
+            ->fillForm(['daily_calorie_budget' => 1777])
+            ->mountAction(TestAction::make('delete')->table($ancien))
+            ->assertMountedActionModalSee('Votre objectif en vigueur ne change pas.')
+            ->callMountedAction()
+            ->assertSchemaStateSet(['daily_calorie_budget' => 1777]);
+
+        $this->assertSame([$courant->id], Goal::query()->pluck('id')->all());
+    }
+
+    /*
+     * Scénario: Supprimer son seul objectif
+     *   Étant donné un seul objectif
+     *   Quand je le supprime
+     *   Alors on m'annonce qu'il n'y aura plus de budget
+     *   Et le tableau de bord s'affiche sans objectif
+     */
+    public function test_supprimer_son_seul_objectif_est_possible(): void
+    {
+        $utilisateur = $this->utilisateurAvecProfil();
+        $this->actingAs($utilisateur);
+        $seul = Goal::factory()->for($utilisateur)->create(['effective_from' => '2026-10-01']);
+
+        Livewire::test(Objectifs::class)
+            ->mountAction(TestAction::make('delete')->table($seul))
+            ->assertMountedActionModalSee('votre seul objectif')
+            ->callMountedAction()
+            ->assertSee('Aucun objectif enregistré');
+
+        $this->assertNull(Goal::courant());
+        $this->get('/app')->assertOk();
+    }
+
+    /*
+     * Scénario: Un profil incomplet est signalé
+     *   Étant donné un profil sans sexe ni niveau d'activité
+     *   Alors la page dit quoi compléter, et aucun budget calculé ne peut être repris
+     */
     public function test_un_profil_incomplet_est_signale_au_lieu_du_budget(): void
     {
         $utilisateur = User::factory()->create();
@@ -143,7 +249,7 @@ class ObjectifsTest extends TestCase
         Livewire::test(Objectifs::class)
             ->assertSee('renseignez dans « Mon profil » votre sexe, niveau d&#039;activité physique', escape: false)
             ->assertSchemaStateSet(['daily_calorie_budget' => null])
-            ->assertActionDisabled(TestAction::make('utiliserBudgetPropose')->schemaComponent('proposition'));
+            ->assertActionDisabled(TestAction::make('utiliserBudgetPropose')->schemaComponent('objectif'));
     }
 
     public function test_sans_aucun_poids_connu_la_page_demande_une_pesee(): void
