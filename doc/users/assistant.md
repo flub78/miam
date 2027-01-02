@@ -18,8 +18,23 @@ Menu **Assistant** :
    ensuite sous votre question ; posez la suivante, l'assistant tient compte de la
    conversation en cours.
 
-**Nouvelle conversation** (en haut de la page) efface les échanges pour repartir de
-zéro.
+**Nouvelle conversation** (en haut de la page) repart de zéro ; la précédente est gardée.
+
+## Retrouver ou supprimer une conversation
+
+Chaque conversation est gardée sur votre compte, avec pour titre votre première question. Dans
+Miam, personne d'autre ne la voit, pas même l'administrateur.
+
+- **Reprendre** : les 5 dernières sont proposées sous la question ; **Mes conversations** les
+  montre toutes. Ouvrez-en une et posez la suite.
+- **Renommer** : le crayon, dans **Mes conversations**.
+- **Supprimer** : la corbeille pour une conversation, **Tout supprimer** pour toutes. C'est
+  définitif. Les sauvegardes de la base faites sur le serveur avant la suppression peuvent encore
+  la contenir, jusqu'à leur remplacement.
+- Supprimer votre compte efface aussi vos conversations.
+
+L'assistant ne se souvient pas d'une conversation à l'autre : pour qu'il tienne compte d'une
+décision, notez-la dans votre [journal de suivi](journal.md).
 
 ## Ce que l'assistant sait de vous
 
@@ -53,8 +68,8 @@ Plus ces données sont à jour, plus ses réponses sont pertinentes.
 - Ses réponses sont produites par un modèle de langage : elles peuvent contenir des
   erreurs. Une mention le rappelle sous chaque réponse, et vous avertit si une réponse
   trop longue a été coupée : demandez alors la suite.
-- La conversation **n'est pas conservée** : elle disparaît quand vous quittez la page.
-  La photo jointe est effacée dès que l'assistant a répondu.
+- La photo jointe est effacée dès que l'assistant a répondu : une conversation reprise indique
+  seulement « Photo jointe ».
 - S'il est indisponible (réseau, service, assistant non configuré sur le serveur), un
   message en donne la raison ; votre question et votre photo restent jointes pour
   réessayer.

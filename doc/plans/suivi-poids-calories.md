@@ -791,6 +791,14 @@ Suite : lots 8 à 10.
 - [x] Suppression d'un objectif, effet annoncé avant de confirmer (FR-9) ; tests.
 - [x] `doc/users/objectifs.md` ; rendu vérifié dans un navigateur, sur PC et smartphone.
 
+### Hors lot — Conversations avec l'assistant
+
+- [x] Tables `conversations` et `conversation_messages`, échanges gardés par la page **Assistant**,
+      reprise d'une conversation (FR-86) ; tests.
+- [x] Page **Mes conversations** : recherche, titre, suppression d'une ou de toutes ; tests.
+- [x] Texte des réponses absent du journal technique lu par l'administrateur ; test.
+- [x] `doc/users/assistant.md`, schéma de données ; rendu vérifié dans un navigateur, PC et smartphone.
+
 ### Plus tard — Sauvegarde hors du serveur (idée, non planifiée)
 
 Hors périmètre du [PRD](../prds/suivi-poids-calories.md). L'export individuel suffit pour un

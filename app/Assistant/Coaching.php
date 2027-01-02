@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Support\Str;
 use Laraskel\Llm\Assistant;
 use Laraskel\Llm\EchecLlm;
+use Laraskel\Llm\Models\EchangeLlm;
 use Laraskel\Llm\ReponseLlm;
 
 /**
@@ -57,7 +58,13 @@ final class Coaching
             $requete->image($cheminPhoto);
         }
 
-        return $requete->executer();
+        $reponse = $requete->executer();
+
+        // le journal technique, lisible par l'administrateur, ne garde pas le texte des
+        // conversations : il resterait après leur suppression (FR-86)
+        EchangeLlm::query()->whereKey($reponse->echangeId)->update(['extrait_reponse' => null]);
+
+        return $reponse;
     }
 
     /**
