@@ -23,10 +23,12 @@ package "Briques Laraskel (packages Composer)" {
   component "laraskel-users\n(Fortify, spatie/permission,\npanel d'administration)" as users
   component "laraskel-charts\n(widgets graphiques Filament / Chart.js)" as dataviz
   component "laraskel-llm\n(Prism : appels, gabarits,\njournal, couts)" as bridge
+  component "laraskel-scan\n(lecture de codes-barres\net QR codes)" as scan
   component "laraskel-settings\n(reglages YAML, valeurs en base,\npage Configuration)" as settings
 }
 
 cloud "Fournisseur LLM" as llm
+cloud "Open Food Facts" as off
 database "Disque prive\n(photos de repas)" as disk
 
 user --> app
@@ -38,6 +40,8 @@ app ..> core
 app ..> users
 adminpanel ..> users
 adminpanel ..> settings
+app ..> scan
+app --> off : numero du produit inconnu
 viz ..> dataviz
 capture ..> ctx
 ctx ..> bridge

@@ -32,4 +32,22 @@ return [
         'disque_photos' => env('MIAM_ASSISTANT_DISQUE_PHOTOS', 'local'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Produits du commerce (FR-87)
+    |--------------------------------------------------------------------------
+    |
+    | Base interrogée quand un code-barres scanné est inconnu. Seul le numéro du
+    | produit est envoyé. `agent` est le nom sous lequel Miam se présente : Open
+    | Food Facts souhaite « Application/version (contact) » ; par défaut, aucun
+    | contact n'est donné.
+    |
+    */
+
+    'produits' => [
+        'adresse' => env('MIAM_PRODUITS_ADRESSE', 'https://world.openfoodfacts.org'),
+        'agent' => env('MIAM_PRODUITS_AGENT', 'ApplicationWeb/1.0'),
+        'delai_secondes' => (int) env('MIAM_PRODUITS_DELAI', 8),
+    ],
+
 ];

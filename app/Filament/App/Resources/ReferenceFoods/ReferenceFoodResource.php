@@ -6,8 +6,10 @@ use App\Enums\Nutriment;
 use App\Enums\OrigineAliment;
 use App\Filament\App\Forms\ChoixCiqual;
 use App\Filament\App\Resources\ReferenceFoods\Pages\ManageReferenceFoods;
+use App\Models\FoodBarcode;
 use App\Models\ReferenceFood;
 use App\Services\Ciqual;
+use App\Services\CodeProduit;
 use App\Services\ListeAliments;
 use App\Services\Nombre;
 use App\Services\ReferenceFoodLearning;
@@ -15,8 +17,10 @@ use BackedEnum;
 use Closure;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -27,6 +31,7 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Arr;
 use UnitEnum;
 
 /**
@@ -57,104 +62,156 @@ class ReferenceFoodResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
-        $auMoinsUneValeur = fn (Get $get): bool => blank($get('kcal_per_100')) && blank($get('kcal_per_unit'));
-
         return $schema
             ->columns(['default' => 1, 'md' => 2])
-            ->components([
-                ChoixCiqual::make()
-                    ->label('Remplir depuis la table officielle (facultatif)')
-                    ->dehydrated(false)
-                    ->live()
-                    ->afterStateUpdated(function (mixed $state, Get $get, Set $set): void {
-                        $aliment = Ciqual::parCode((string) $state);
+            ->components([...self::champs(), self::champCodes()]);
+    }
 
-                        if ($aliment === null) {
-                            return;
+    /**
+     * Champs d'un aliment, partagés avec l'ajout d'un produit scanné.
+     *
+     * @return list<Component>
+     */
+    public static function champs(): array
+    {
+        $auMoinsUneValeur = fn (Get $get): bool => blank($get('kcal_per_100')) && blank($get('kcal_per_unit'));
+
+        return [
+            ChoixCiqual::make()
+                ->label('Remplir depuis la table officielle (facultatif)')
+                ->dehydrated(false)
+                ->live()
+                ->afterStateUpdated(function (mixed $state, Get $get, Set $set): void {
+                    $aliment = Ciqual::parCode((string) $state);
+
+                    if ($aliment === null) {
+                        return;
+                    }
+
+                    $set('kcal_per_100', $aliment['kcal']);
+                    $set('protein_per_100', $aliment['proteines']);
+
+                    foreach (Nutriment::deduits() as $nutriment) {
+                        $set($nutriment->pour100(), $aliment[$nutriment->cleOfficielle()]);
+                    }
+
+                    if (blank($get('label'))) {
+                        $set('label', Ciqual::nomEnregistrable($aliment));
+                    }
+                })
+                ->columnSpanFull(),
+            TextInput::make('label')
+                ->label('Aliment')
+                ->required()
+                ->maxLength(150)
+                ->rules([
+                    fn (?ReferenceFood $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
+                        $doublon = ReferenceFood::query()
+                            ->where('normalized_label', ReferenceFood::normaliser((string) $value))
+                            ->when($record !== null, fn (Builder $query): Builder => $query->whereKeyNot($record?->getKey()))
+                            ->value('label');
+
+                        if ($doublon !== null) {
+                            $fail(sprintf('« %s » est déjà dans votre table (les majuscules et les espaces ne comptent pas) : corrigez l\'entrée existante plutôt que d\'en créer une seconde.', $doublon));
+                        }
+                    },
+                ])
+                ->columnSpanFull(),
+            TextInput::make('kcal_per_100')
+                ->label('Calories pour 100 g ou 100 ml')
+                ->suffix('kcal')
+                ->numeric()
+                ->minValue(0)
+                ->maxValue(ReferenceFoodLearning::MAXIMUM_POUR_100)
+                ->step(0.1)
+                ->required($auMoinsUneValeur)
+                ->validationMessages([
+                    'required' => 'Indiquez au moins une valeur : pour 100 g / 100 ml, ou par pièce ou portion.',
+                ]),
+            TextInput::make('protein_per_100')
+                ->label('Protéines pour 100 g ou 100 ml')
+                ->suffix('g')
+                ->numeric()
+                ->minValue(0)
+                ->maxValue(ReferenceFoodLearning::PROTEINES_MAXIMUM_POUR_100)
+                ->step(0.1)
+                ->rules([self::totalPossible(Nutriment::Proteines)]),
+            TextInput::make('kcal_per_unit')
+                ->label('Calories par pièce ou portion')
+                ->suffix('kcal')
+                ->numeric()
+                ->minValue(0)
+                ->maxValue(ReferenceFoodLearning::MAXIMUM_PAR_PORTION)
+                ->step(0.1)
+                ->live(onBlur: true),
+            TextInput::make('protein_per_unit')
+                ->label('Protéines par pièce ou portion')
+                ->suffix('g')
+                ->numeric()
+                ->minValue(0)
+                ->maxValue(ReferenceFoodLearning::PROTEINES_MAXIMUM_PAR_PORTION)
+                ->step(0.1),
+            TextInput::make('unit_label')
+                ->label('Portion de référence')
+                ->placeholder('Ex. : 1 pot, 1 cs, 1 part (~75 g)')
+                ->maxLength(60)
+                ->requiredWith('kcal_per_unit,protein_per_unit,carb_per_unit,fat_per_unit,fiber_per_unit')
+                ->validationMessages([
+                    'required_with' => 'Précisez la portion à laquelle correspond la valeur par pièce (ex. : 1 pot).',
+                ]),
+            Section::make('Glucides, lipides et fibres')
+                ->description('Facultatif. Laissez vide une valeur que vous ne connaissez pas : elle ne compte pas pour zéro.')
+                ->collapsible()
+                ->collapsed(fn (?ReferenceFood $record): bool => $record === null)
+                ->columns(['default' => 1, 'md' => 3])
+                ->columnSpanFull()
+                ->schema([
+                    ...array_map(fn (Nutriment $nutriment): TextInput => self::champNutriment($nutriment->pour100(), $nutriment->libelle().' pour 100 g ou 100 ml', ReferenceFoodLearning::PROTEINES_MAXIMUM_POUR_100)->rules([self::totalPossible($nutriment)]), Nutriment::deduits()),
+                    ...array_map(fn (Nutriment $nutriment): TextInput => self::champNutriment($nutriment->parPortion(), $nutriment->libelle().' par pièce ou portion', ReferenceFoodLearning::PROTEINES_MAXIMUM_PAR_PORTION), Nutriment::deduits()),
+                ]),
+        ];
+    }
+
+    /**
+     * Codes-barres associés à l'aliment (FR-87), ajoutés en scannant ou ici ; en retirer
+     * un corrige une mauvaise association.
+     */
+    private static function champCodes(): TagsInput
+    {
+        return TagsInput::make('codes')
+            ->label('Codes-barres')
+            ->placeholder('Ajouter un code')
+            ->helperText('Facultatif : pour retrouver l\'aliment en scannant son emballage.')
+            ->columnSpanFull()
+            ->dehydrated(false)
+            ->afterStateHydrated(fn (TagsInput $component, ?ReferenceFood $record) => $component->state($record?->barcodes()->orderBy('id')->pluck('code')->all() ?? []))
+            ->rules([
+                fn (?ReferenceFood $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
+                    foreach (Arr::wrap($value) as $texte) {
+                        $code = CodeProduit::lire((string) $texte);
+
+                        if ($code === null) {
+                            $fail(sprintf('« %s » n\'est pas un code-barres valide : recopiez les 8, 12 ou 13 chiffres sous les barres.', $texte));
+
+                            continue;
                         }
 
-                        $set('kcal_per_100', $aliment['kcal']);
-                        $set('protein_per_100', $aliment['proteines']);
+                        $autre = FoodBarcode::aliment($code);
 
-                        foreach (Nutriment::deduits() as $nutriment) {
-                            $set($nutriment->pour100(), $aliment[$nutriment->cleOfficielle()]);
+                        if ($autre !== null && ! $autre->is($record)) {
+                            $fail(sprintf('Le code %s est déjà celui de « %s » : retirez-le d\'abord de cet aliment.', $code, $autre->label));
                         }
+                    }
+                },
+            ])
+            ->saveRelationshipsUsing(function (ReferenceFood $record, ?array $state): void {
+                $codes = array_values(array_unique(array_filter(array_map(fn (mixed $texte): ?string => CodeProduit::lire((string) $texte), $state ?? []))));
+                $record->barcodes()->whereNotIn('code', $codes)->delete();
 
-                        if (blank($get('label'))) {
-                            $set('label', Ciqual::nomEnregistrable($aliment));
-                        }
-                    })
-                    ->columnSpanFull(),
-                TextInput::make('label')
-                    ->label('Aliment')
-                    ->required()
-                    ->maxLength(150)
-                    ->rules([
-                        fn (?ReferenceFood $record): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
-                            $doublon = ReferenceFood::query()
-                                ->where('normalized_label', ReferenceFood::normaliser((string) $value))
-                                ->when($record !== null, fn (Builder $query): Builder => $query->whereKeyNot($record?->getKey()))
-                                ->value('label');
-
-                            if ($doublon !== null) {
-                                $fail(sprintf('« %s » est déjà dans votre table (les majuscules et les espaces ne comptent pas) : corrigez l\'entrée existante plutôt que d\'en créer une seconde.', $doublon));
-                            }
-                        },
-                    ])
-                    ->columnSpanFull(),
-                TextInput::make('kcal_per_100')
-                    ->label('Calories pour 100 g ou 100 ml')
-                    ->suffix('kcal')
-                    ->numeric()
-                    ->minValue(0)
-                    ->maxValue(ReferenceFoodLearning::MAXIMUM_POUR_100)
-                    ->step(0.1)
-                    ->required($auMoinsUneValeur)
-                    ->validationMessages([
-                        'required' => 'Indiquez au moins une valeur : pour 100 g / 100 ml, ou par pièce ou portion.',
-                    ]),
-                TextInput::make('protein_per_100')
-                    ->label('Protéines pour 100 g ou 100 ml')
-                    ->suffix('g')
-                    ->numeric()
-                    ->minValue(0)
-                    ->maxValue(ReferenceFoodLearning::PROTEINES_MAXIMUM_POUR_100)
-                    ->step(0.1)
-                    ->rules([self::totalPossible(Nutriment::Proteines)]),
-                TextInput::make('kcal_per_unit')
-                    ->label('Calories par pièce ou portion')
-                    ->suffix('kcal')
-                    ->numeric()
-                    ->minValue(0)
-                    ->maxValue(ReferenceFoodLearning::MAXIMUM_PAR_PORTION)
-                    ->step(0.1)
-                    ->live(onBlur: true),
-                TextInput::make('protein_per_unit')
-                    ->label('Protéines par pièce ou portion')
-                    ->suffix('g')
-                    ->numeric()
-                    ->minValue(0)
-                    ->maxValue(ReferenceFoodLearning::PROTEINES_MAXIMUM_PAR_PORTION)
-                    ->step(0.1),
-                TextInput::make('unit_label')
-                    ->label('Portion de référence')
-                    ->placeholder('Ex. : 1 pot, 1 cs, 1 part (~75 g)')
-                    ->maxLength(60)
-                    ->requiredWith('kcal_per_unit,protein_per_unit,carb_per_unit,fat_per_unit,fiber_per_unit')
-                    ->validationMessages([
-                        'required_with' => 'Précisez la portion à laquelle correspond la valeur par pièce (ex. : 1 pot).',
-                    ]),
-                Section::make('Glucides, lipides et fibres')
-                    ->description('Facultatif. Laissez vide une valeur que vous ne connaissez pas : elle ne compte pas pour zéro.')
-                    ->collapsible()
-                    ->collapsed(fn (?ReferenceFood $record): bool => $record === null)
-                    ->columns(['default' => 1, 'md' => 3])
-                    ->columnSpanFull()
-                    ->schema([
-                        ...array_map(fn (Nutriment $nutriment): TextInput => self::champNutriment($nutriment->pour100(), $nutriment->libelle().' pour 100 g ou 100 ml', ReferenceFoodLearning::PROTEINES_MAXIMUM_POUR_100)->rules([self::totalPossible($nutriment)]), Nutriment::deduits()),
-                        ...array_map(fn (Nutriment $nutriment): TextInput => self::champNutriment($nutriment->parPortion(), $nutriment->libelle().' par pièce ou portion', ReferenceFoodLearning::PROTEINES_MAXIMUM_PAR_PORTION), Nutriment::deduits()),
-                    ]),
-            ]);
+                foreach ($codes as $code) {
+                    $record->barcodes()->firstOrCreate(['code' => $code]);
+                }
+            });
     }
 
     private static function champNutriment(string $nom, string $libelle, int $maximum): TextInput

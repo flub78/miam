@@ -585,7 +585,7 @@ CU-6 (croisement bilan / contexte).
       référence, estimation de l'assistant, protéines initiales remplacées si la correspondance est sûre.
 - [x] Protéines estimées des repas enregistrés sans elles (FR-72, `NutrientEstimator`) : encart,
       bilan et contexte de l'assistant ; proposées à la saisie d'un aliment, recalculées avec la quantité.
-- [ ] _(ultérieur)_ Produits de marque par code-barres (Open Food Facts).
+- [x] Produits de marque par code-barres (Open Food Facts) : voir [Scan d'un produit](#hors-lot--scan-dun-produit).
 
 **Tests.**
 - [x] Feature : saisie et cohérence, conseil (reprise, refus, assistant absent), couleurs et
@@ -798,6 +798,16 @@ Suite : lots 8 à 10.
 - [x] Page **Mes conversations** : recherche, titre, suppression d'une ou de toutes ; tests.
 - [x] Texte des réponses absent du journal technique lu par l'administrateur ; test.
 - [x] `doc/users/assistant.md`, schéma de données ; rendu vérifié dans un navigateur, PC et smartphone.
+
+### Hors lot — Scan d'un produit
+
+- [x] Brique `laraskel-scan` dans Laraskel : appareil photo, code-barres et QR code, saisie à la main.
+- [x] Numéro de produit reconnu et vérifié (`CodeProduit`), table `food_barcodes` ; tests.
+- [x] Recherche dans Open Food Facts, valeurs à vérifier, service en panne (FR-88) ; tests.
+- [x] Bouton **Scanner un produit** dans un repas et dans la table, codes dans la fiche d'un aliment ; tests.
+- [x] `doc/users/repas.md`, `doc/users/table-reference.md`, schéma de données ; rendu vérifié dans un
+      navigateur avec un appareil photo simulé.
+- [ ] Essai sur un vrai téléphone, avec de vrais emballages.
 
 ### Plus tard — Sauvegarde hors du serveur (idée, non planifiée)
 

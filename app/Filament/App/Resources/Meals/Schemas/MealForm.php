@@ -6,6 +6,7 @@ use App\Assistant\CorrectionRepas;
 use App\Assistant\Estimation;
 use App\Assistant\EstimationRepas;
 use App\Enums\Nutriment;
+use App\Filament\App\Actions\ScanAliment;
 use App\Filament\App\Forms\BoutonPhoto;
 use App\Filament\App\Forms\ChoixCiqual;
 use App\Filament\App\Resources\Meals\Pages\CreateMeal;
@@ -225,6 +226,7 @@ class MealForm
                                     ->columnSpanFull(),
                             ]),
                         Actions::make([
+                            ScanAliment::scanner(fn (ReferenceFood $aliment, Get $schemaGet, Set $schemaSet) => self::ajouterDeLaTable($aliment, $schemaGet, $schemaSet)),
                             Action::make('ciqual')
                                 ->label('Ajouter depuis la table officielle')
                                 ->icon(Heroicon::OutlinedMagnifyingGlass)
@@ -242,7 +244,12 @@ class MealForm
                                         ->required(),
                                 ])
                                 ->action(fn (array $data, Get $schemaGet, Set $schemaSet) => self::ajouterDepuisCiqual($data, $schemaGet, $schemaSet)),
-                        ])->key('table-officielle'),
+                        ])
+                            ->key('table-officielle')
+                            // ouverte par le scan d'un code inconnu ; sans bouton à elle
+                            ->registerActions([
+                                ScanAliment::nouveau(fn (ReferenceFood $aliment, Get $schemaGet, Set $schemaSet) => self::ajouterDeLaTable($aliment, $schemaGet, $schemaSet)),
+                            ]),
                     ]),
                 Section::make('Corriger avec l\'assistant')
                     ->description('Dites ce qui ne va pas : « ce n\'est pas du poulet mais de la dinde », « j\'ai laissé la moitié du riz », « il manque une cuillère d\'huile ». L\'assistant modifie les aliments ci-dessus ; rien n\'est définitif avant l\'enregistrement du repas. La discussion n\'est pas conservée.')
@@ -614,6 +621,24 @@ class MealForm
             ...$nutriments,
         ])]);
         self::reporterLeTotal($get, $set);
+    }
+
+    /**
+     * Ajoute au repas un aliment de la table de l'utilisateur, scanné (FR-87). Ses
+     * valeurs sont calculées quand la quantité est saisie.
+     */
+    private static function ajouterDeLaTable(ReferenceFood $aliment, Get $get, Set $set): void
+    {
+        $set('items', [...($get('items') ?? []), (string) Str::uuid() => [
+            'label' => $aliment->label,
+            'quantity' => null,
+            'unit' => $aliment->kcal_per_100 === null ? ($aliment->cuillere() ?? 'portion') : 'g',
+            'kcal' => null,
+            'protein_g' => null,
+        ]]);
+        self::reporterLeTotal($get, $set);
+
+        Notification::make()->success()->title('Aliment ajouté au repas')->body(sprintf('Indiquez la quantité de « %s ».', $aliment->label))->send();
     }
 
     /**

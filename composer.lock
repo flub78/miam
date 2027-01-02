@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "348657df906557bb65b3af8b7f244b09",
+    "content-hash": "bef1e70b111cd4e36fa1f81edaccb8a6",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -1927,7 +1927,7 @@
             "dist": {
                 "type": "path",
                 "url": "../laraskel/packages/markdown",
-                "reference": "c709d1b9c9f28d9e454e27c2190319aea744e7a2"
+                "reference": "0e3658ffb091c299ce5b2b003fb03b385e7f9307"
             },
             "require": {
                 "filament/filament": "^5.0",
@@ -1937,6 +1937,7 @@
                 "php": "^8.3"
             },
             "suggest": {
+                "flub78/laraskel-media": "Images dans les textes : les charger, les choisir, les afficher",
                 "flub78/laraskel-panel": "Page de démonstration dans le panneau d'administration"
             },
             "type": "library",
@@ -2011,6 +2012,52 @@
             }
         },
         {
+            "name": "flub78/laraskel-scan",
+            "version": "0.1.0",
+            "dist": {
+                "type": "path",
+                "url": "../laraskel/packages/scan",
+                "reference": "d679213322cd9673f8d4463bcde1a6de60e3f68f"
+            },
+            "require": {
+                "filament/filament": "^5.0",
+                "flub78/laraskel-core": "@dev",
+                "illuminate/support": "^13.0",
+                "php": "^8.3"
+            },
+            "suggest": {
+                "flub78/laraskel-panel": "Page de démonstration dans le panneau d'administration"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Laraskel\\Scan\\ScanServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Laraskel\\Scan\\": "src/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Laraskel — brique lecture de codes : lit un code-barres ou un QR code avec l'appareil photo et rend son texte.",
+            "keywords": [
+                "barcode",
+                "filament",
+                "laraskel",
+                "laravel",
+                "qrcode",
+                "scan"
+            ],
+            "transport-options": {
+                "relative": true
+            }
+        },
+        {
             "name": "flub78/laraskel-settings",
             "version": "0.1.0",
             "dist": {
@@ -2064,7 +2111,7 @@
             "dist": {
                 "type": "path",
                 "url": "../laraskel/packages/users",
-                "reference": "738f4f4f3ad3bf26599be46a799a7a64caec69c9"
+                "reference": "5fba3bdc69fc26e0a74a931f67540bc5e8500bfc"
             },
             "require": {
                 "filament/filament": "^5.0",
@@ -2078,6 +2125,9 @@
                 "laravel/fortify": "^1.39",
                 "php": "^8.3",
                 "spatie/laravel-permission": "^8.3"
+            },
+            "suggest": {
+                "flub78/laraskel-export": "Exporter la liste des utilisateurs en CSV, Excel et PDF"
             },
             "type": "library",
             "extra": {
@@ -13427,6 +13477,7 @@
         "flub78/laraskel-llm": 20,
         "flub78/laraskel-markdown": 20,
         "flub78/laraskel-panel": 20,
+        "flub78/laraskel-scan": 20,
         "flub78/laraskel-settings": 20,
         "flub78/laraskel-users": 20
     },

@@ -16,6 +16,7 @@
         "flub78/laraskel-llm": "@dev",
         "flub78/laraskel-markdown": "@dev",
         "flub78/laraskel-panel": "@dev",
+        "flub78/laraskel-scan": "@dev",
         "flub78/laraskel-settings": "@dev",
         "flub78/laraskel-users": "@dev",
         "laravel/framework": "^13.17",

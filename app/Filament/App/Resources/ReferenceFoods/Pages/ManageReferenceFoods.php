@@ -3,10 +3,12 @@
 namespace App\Filament\App\Resources\ReferenceFoods\Pages;
 
 use App\Enums\OrigineAliment;
+use App\Filament\App\Actions\ScanAliment;
 use App\Filament\App\Resources\ReferenceFoods\Actions\ProposerNutriments;
 use App\Filament\App\Resources\ReferenceFoods\ReferenceFoodResource;
 use App\Models\ReferenceFood;
 use App\Services\ListeAliments;
+use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ManageRecords;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -71,9 +73,18 @@ class ManageReferenceFoods extends ManageRecords
         return filled($this->getTableSearch()) || filled($this->tableFilters['par_portion']['value'] ?? null);
     }
 
+    /**
+     * Ouverte par le scan d'un code inconnu ; sans bouton à elle.
+     */
+    public function produitScanneAction(): Action
+    {
+        return ScanAliment::nouveau(fn () => null);
+    }
+
     protected function getHeaderActions(): array
     {
         return [
+            ScanAliment::scanner(fn (ReferenceFood $aliment) => $this->replaceMountedAction('edit', [], ['table' => true, 'recordKey' => (string) $aliment->id])),
             ProposerNutriments::make(),
             CreateAction::make()->label('Ajouter un aliment')->createAnother(false),
         ];

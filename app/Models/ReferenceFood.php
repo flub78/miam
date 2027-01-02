@@ -83,6 +83,16 @@ class ReferenceFood extends Model
     }
 
     /**
+     * Codes-barres des produits du commerce qui sont cet aliment (FR-87).
+     *
+     * @return HasMany<FoodBarcode, $this>
+     */
+    public function barcodes(): HasMany
+    {
+        return $this->hasMany(FoodBarcode::class);
+    }
+
+    /**
      * Forme normalisée d'un libellé, pour reconnaître un aliment quelle que soit
      * la casse ou les espaces saisis.
      */
