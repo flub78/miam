@@ -576,7 +576,7 @@ CU-6 (croisement bilan / contexte).
 - [x] Migration `goals` : `calorie_target_kcal`, `protein_minimum_g` ; formulaire et historique.
 - [x] Conseil de l'assistant (`ConseilObjectifs`), repris ou non par l'utilisateur.
 - [x] Calories visées dans l'anneau du jour, la semaine et le graphique des calories.
-- [x] Encart « Protéines » du tableau de bord (`ProteinIntake`).
+- [x] Encart « Protéines » du tableau de bord (`NutrientIntake`).
 - [x] Bilan : commentaires, calories visées qui suivent le budget.
 - [x] Assistant et menus : les deux niveaux transmis, contrôle des jours du menu.
 - [x] Protéines dans la table de référence (table initiale et comptes existants complétés),
@@ -683,29 +683,29 @@ inchangés. Livrable seul.
 
 **Couvre.** FR-84, FR-85, FR-45 (complété). **Dépend de** : lot 9.
 
-- [ ] **Vérifier d'abord l'estimation de l'historique** : pour chaque nutriment, part des repas estimables
-      et comparaison, sur les repas détaillés, entre l'estimation par la description et celle par les
-      aliments. Résultats consignés dans la note de design et **présentés à l'utilisateur**, qui décide
+- [x] **Vérifier d'abord l'estimation de l'historique** : pour chaque nutriment, part des repas estimables
+      et comparaison de l'énergie des nutriments aux calories notées (aucun repas détaillé n'avait de
+      description exploitable). Résultats consignés dans la note de design et **présentés à l'utilisateur**, qui décide
       d'afficher ou non l'historique de chaque nutriment.
-- [ ] Valeur supposée des aliments non reconnus, par nutriment, d'après des apports courants sourcés ;
+- [x] Valeur supposée des aliments non reconnus, par nutriment, d'après des apports courants sourcés ;
       à défaut de source fiable, repas laissé inconnu.
-- [ ] Généraliser `ProteinIntake` : total du jour, moyenne des 7 derniers jours complets, part estimée,
+- [x] Généraliser `NutrientIntake` : total du jour, moyenne des 7 derniers jours complets, part estimée,
       jours incomplets, suspensions exclues ; lecture des repas une seule fois pour les quatre nutriments.
-- [ ] Widget « Glucides, lipides et fibres » : fibres en premier, total du jour et moyenne, part estimée,
+- [x] Widget « Glucides, lipides et fibres » : fibres en premier, total du jour et moyenne, part estimée,
       trop peu de jours complets ; aucune couleur de jugement.
-- [ ] **Totaux du jour des quatre nutriments** (protéines, glucides, lipides, fibres) visibles ensemble sur le
+- [x] **Totaux du jour des quatre nutriments** (protéines, glucides, lipides, fibres) visibles ensemble sur le
       tableau de bord.
-- [ ] Contexte de l'assistant : moyennes et part estimée ; consigne de ne pas conclure sur des données
+- [x] Contexte de l'assistant : moyennes et part estimée ; consigne de ne pas conclure sur des données
       incomplètes ni d'annoncer un objectif que l'utilisateur n'a pas fixé.
 
 **Tests.**
-- [ ] Feature : repas détaillé, décrit, non reconnu ; un nutriment connu et l'autre non ; jour inachevé,
+- [x] Feature : repas détaillé, décrit, non reconnu ; un nutriment connu et l'autre non ; jour inachevé,
       suspension, trop peu de jours ; rafraîchissement après un repas ; contexte transmis à l'assistant.
-- [ ] Temps d'affichage du tableau de bord comparé avant et après, avec l'historique complet.
-- [ ] Rendu vérifié sur PC et smartphone.
+- [x] Temps d'affichage du tableau de bord comparé avant et après, avec l'historique complet.
+- [x] Rendu vérifié sur PC et smartphone.
 
 **Documentation utilisateur.**
-- [ ] `doc/users/repas.md`, `assistant.md`.
+- [x] `doc/users/repas.md`, `assistant.md`.
 
 **Hors périmètre des lots 8 à 10.** Objectifs, bilan périodique, menus, import et export CSV. Un objectif
 de fibres est à reconsidérer après quelques semaines de suivi (PRD §9).

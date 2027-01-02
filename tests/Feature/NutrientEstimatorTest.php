@@ -8,7 +8,7 @@ use App\Models\MealItem;
 use App\Models\ReferenceFood;
 use App\Models\User;
 use App\Services\NutrientEstimator;
-use App\Services\ProteinIntake;
+use App\Services\NutrientIntake;
 use Carbon\CarbonImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -113,7 +113,7 @@ class NutrientEstimatorTest extends TestCase
         Meal::factory()->for($this->utilisateur)->create(['eaten_at' => '2026-12-19 20:00', 'protein_g' => 40]);
         $this->repas('repas chez des amis', 900, '2026-12-18 20:00');
 
-        $proteines = ProteinIntake::utilisateurCourant(CarbonImmutable::today());
+        $proteines = NutrientIntake::utilisateurCourant(CarbonImmutable::today());
 
         $this->assertSame(['total' => 50.0, 'estimes' => 1, 'incomplets' => 0], $proteines->duJour(CarbonImmutable::parse('2026-12-19')));
         $this->assertSame(['moyenne' => 50, 'complets' => 1, 'estimes' => 1, 'incomplets' => 1], $proteines->moyenneRecente(CarbonImmutable::today()));

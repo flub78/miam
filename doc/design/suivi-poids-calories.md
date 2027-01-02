@@ -153,7 +153,7 @@ matérialisée.
 | Masse grasse et ses zones (FR-66) | `Mensurations`, `CourbeMasseGrasse`, `ZoneMasseGrasse` | mensurations, pesées, sexe, âge |
 | Budget calorique initial : Mifflin-St Jeor × facteur d'activité − déficit (FR-6, FR-7) | `CalorieBudget` | profil, rythme visé |
 | Budget restant du jour (FR-17), budget hebdomadaire (FR-31) | `DailyBalance` | objectif courant, repas de la période |
-| Protéines du jour et moyenne des jours complets (FR-68) | `ProteinIntake`, `NutrientEstimator` | repas, suspensions, tables d'aliments |
+| Nutriments du jour et moyenne des jours complets (FR-68, FR-85) | `NutrientIntake`, `NutrientEstimator` | repas, suspensions, tables d'aliments |
 | Position d'une moyenne entre valeur visée et limite (FR-67, FR-68) | `NiveauObjectif` | objectif de l'utilisateur |
 | Régularité de saisie, détection de baisse (FR-51) | `LoggingRegularity` | pesées, repas, suspensions |
 | Pente réelle et visée, ajustement, maintenance observée (FR-38 à FR-40) | `PeriodicReview` | objectif, pesées, repas, suspensions |
@@ -261,6 +261,14 @@ Choix retenus au Lot 7 (objectifs à deux niveaux) :
   part. Les valeurs de l'assistant sont écartées si elles contredisent les calories
   (`CoherenceNutriments`). Écartés : des colonnes de total sur `meals` (à tenir à jour, et fausses dès
   qu'un aliment est inconnu) ; trois champs de saisie de plus par aliment (formulaire trop long).
+- **Historique des nutriments (FR-84)** : mesuré le 2027-01-02 sur 538 repas réels (123 jours), dont
+  15 détaillés. Sans valeur supposée pour les aliments non reconnus, un tiers des repas sont
+  estimables, et 2 ou 3 jours complets ; avec elle, deux tiers, et 24 ou 25 jours. L'énergie des nutriments
+  estimés retombe à 20 % près sur les calories notées dans 94 % des cas (contrôle indirect). Valeur
+  supposée retenue pour les glucides (47 % de l'énergie) et les lipides (34 %), d'après
+  [INCA 3](https://vie-publique.fr/files/rapport/pdf/174000565.pdf) (Anses, 2017, § 5.2). Écartée
+  pour les fibres : la moyenne passait de 14 à 31 g par jour selon l'hypothèse, signe qu'elle
+  refléterait la supposition plus que les repas.
 - **Protéines estimées (FR-72)** : `NutrientEstimator` lit les lignes du repas, sinon sa description
   (« riz blanc (~150g), poire (1) »), et cherche chaque aliment dans la table de l'utilisateur
   puis dans Ciqual. Les calories notées servent de garde-fou : estimation réduite si les aliments
@@ -512,3 +520,5 @@ avec les prérequis Laraskel de chaque lot) découle des dépendances entre briq
    proposition de menus.
 5. **Bilan périodique, vues de contexte, import** — s'appuient sur les données
    accumulées aux lots précédents.
+6. **Glucides, lipides et fibres** (lots 8 à 10) — table de référence, puis repas, puis
+   tableau de bord : chaque étape lit les valeurs de la précédente.

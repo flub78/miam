@@ -2,6 +2,7 @@
 
 namespace App\Assistant;
 
+use App\Enums\Nutriment;
 use App\Enums\TypeMesure;
 use App\Filament\App\Widgets\Tendance;
 use App\Models\AcquiredHabitChange;
@@ -18,7 +19,7 @@ use App\Services\ContextImpact;
 use App\Services\DailyBalance;
 use App\Services\Mensurations;
 use App\Services\NutrientEstimator;
-use App\Services\ProteinIntake;
+use App\Services\NutrientIntake;
 use App\Services\WeightTrend;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
@@ -119,6 +120,7 @@ final readonly class AssistantContext
             'mensurations' => $this->mensurations($utilisateur),
             'calories' => $this->calories($utilisateur),
             'proteines' => $this->proteines($utilisateur),
+            'autres_nutriments' => $this->autresNutriments($utilisateur),
             'impact_des_contextes' => $this->contextes($utilisateur),
             'derniers_repas' => $this->derniersRepas($utilisateur),
             'suspensions' => $this->suspensions($utilisateur),
@@ -383,27 +385,70 @@ final readonly class AssistantContext
     }
 
     /**
-     * Protéines moyennes des derniers jours complets, calculées par {@see ProteinIntake}.
+     * Protéines moyennes des derniers jours complets, calculées par {@see NutrientIntake}.
      *
      * @return array<string, mixed>
      */
     private function proteines(User $utilisateur): array
     {
-        $aujourdhui = CarbonImmutable::today();
-        $recent = (new ProteinIntake(
-            $utilisateur->meals()
-                ->withoutGlobalScope('utilisateur_courant')
-                ->whereBetween('eaten_at', [$aujourdhui->subDays(ProteinIntake::JOURS_MOYENNE), $aujourdhui])
-                ->get(ProteinIntake::COLONNES),
-            $utilisateur->suspensionPeriods()->withoutGlobalScope('utilisateur_courant')->get(),
-            NutrientEstimator::pourUtilisateur($utilisateur),
-        ))->moyenneRecente($aujourdhui);
+        $recent = $this->apportsRecents($utilisateur, [Nutriment::Proteines])[Nutriment::Proteines->value];
 
-        return $recent['moyenne'] === null ? [] : [
-            'moyenne_g_par_jour_sur_'.ProteinIntake::JOURS_MOYENNE.'_jours' => $recent['moyenne'],
+        return $recent['moyenne'] === null ? [] : self::decrireLApport($recent);
+    }
+
+    /**
+     * Glucides, lipides et fibres, de même (FR-85) ; sans assez de jours complets,
+     * leur nombre est donné sans moyenne, pour que l'assistant ne conclue pas.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function autresNutriments(User $utilisateur): array
+    {
+        $apports = [];
+
+        foreach ($this->apportsRecents($utilisateur, Nutriment::deduits()) as $nutriment => $recent) {
+            if ($recent['complets'] + $recent['incomplets'] > 0) {
+                $apports[Nutriment::from($nutriment)->cleOfficielle()] = $recent['complets'] < NutrientIntake::JOURS_POUR_JUGER
+                    ? ['moyenne' => 'inconnue : trop peu de jours complets', 'jours_complets' => $recent['complets']]
+                    : self::decrireLApport($recent);
+            }
+        }
+
+        return $apports;
+    }
+
+    /**
+     * @param  array{moyenne: ?int, complets: int, estimes: int, incomplets: int}  $recent
+     * @return array<string, mixed>
+     */
+    private static function decrireLApport(array $recent): array
+    {
+        return [
+            'moyenne_g_par_jour_sur_'.NutrientIntake::JOURS_MOYENNE.'_jours' => $recent['moyenne'],
             'jours_complets' => $recent['complets'],
             'dont_jours_en_partie_estimes' => $recent['estimes'],
         ];
+    }
+
+    /**
+     * @param  non-empty-list<Nutriment>  $nutriments
+     * @return array<value-of<Nutriment>, array{moyenne: ?int, complets: int, estimes: int, incomplets: int}>
+     */
+    private function apportsRecents(User $utilisateur, array $nutriments): array
+    {
+        $aujourdhui = CarbonImmutable::today();
+        $repas = $utilisateur->meals()
+            ->withoutGlobalScope('utilisateur_courant')
+            ->whereBetween('eaten_at', [$aujourdhui->subDays(NutrientIntake::JOURS_MOYENNE), $aujourdhui])
+            ->get(NutrientIntake::COLONNES);
+        $suspensions = $utilisateur->suspensionPeriods()->withoutGlobalScope('utilisateur_courant')->get();
+        $apports = [];
+
+        foreach ($nutriments as $nutriment) {
+            $apports[$nutriment->value] = (new NutrientIntake($repas, $suspensions, NutrientEstimator::pourUtilisateur($utilisateur, $nutriment), $nutriment))->moyenneRecente($aujourdhui);
+        }
+
+        return $apports;
     }
 
     /**

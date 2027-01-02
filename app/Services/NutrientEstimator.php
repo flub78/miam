@@ -33,11 +33,17 @@ final class NutrientEstimator
     public const PART_RECONNUE = 0.5;
 
     /**
-     * Protéines supposées des aliments non reconnus, en g par kcal : 16 % de
-     * l'énergie, un ordre de grandeur de l'alimentation courante. Les autres
-     * nutriments n'en ont pas : un aliment non reconnu laisse le repas inconnu.
+     * Valeur supposée des aliments non reconnus, en g par kcal. Protéines : 16 % de
+     * l'énergie, un ordre de grandeur de l'alimentation courante. Glucides et lipides :
+     * 47 % et 34 % de l'énergie, moyenne des adultes de l'étude INCA 3 (Anses, 2017, § 5.2).
+     * Les fibres n'en ont pas, trop variables d'un aliment à l'autre : un aliment non
+     * reconnu laisse alors le repas inconnu.
      */
-    public const DENSITE_PAR_DEFAUT = 0.04;
+    public const DENSITES = [
+        Nutriment::Proteines->value => 0.04,
+        Nutriment::Glucides->value => 0.47 / 4,
+        Nutriment::Lipides->value => 0.34 / 9,
+    ];
 
     /**
      * Grammes ou millilitres par unité de mesure écrite dans une description.
@@ -89,9 +95,9 @@ final class NutrientEstimator
         $this->index = $index;
     }
 
-    public static function pourUtilisateur(User $utilisateur): self
+    public static function pourUtilisateur(User $utilisateur, Nutriment $nutriment = Nutriment::Proteines): self
     {
-        return new self(ReferenceFood::query()->withoutGlobalScope('utilisateur_courant')->where('user_id', $utilisateur->id)->get());
+        return new self(ReferenceFood::query()->withoutGlobalScope('utilisateur_courant')->where('user_id', $utilisateur->id)->get(), $nutriment);
     }
 
     /**
@@ -155,11 +161,13 @@ final class NutrientEstimator
 
         $reste = count($reconnus) < count($apports) ? $kcalDuRepas - $kcal : 0;
 
-        if ($reste > 0 && $this->nutriment !== Nutriment::Proteines) {
+        $densite = self::DENSITES[$this->nutriment->value] ?? null;
+
+        if ($reste > 0 && $densite === null) {
             return null;
         }
 
-        return round($grammes + $reste * self::DENSITE_PAR_DEFAUT, 1);
+        return round($grammes + $reste * (float) $densite, 1);
     }
 
     /**
