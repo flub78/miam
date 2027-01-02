@@ -385,15 +385,19 @@ rendre au modèle le repas entier (il pourrait altérer ou oublier des lignes) ;
 Le **dialogue de coaching** (`Coaching`, page **Assistant**) envoie à chaque question
 la synthèse du suivi dans les consignes système et les derniers échanges dans le
 message (la brique n'envoie qu'un message par appel ; `miam.assistant.echanges` les
-borne). La conversation vit dans la page, sans table : ce sont des données de santé,
-et les décisions à garder vont au journal de suivi (FR-47). Sans modèle branché, les
+borne). Chaque échange réussi est gardé (FR-86 ; `Conversation`, `ConversationMessage`), photo
+exceptée ; la page `Conversations` les liste, renomme et supprime. Ce sont des données de santé :
+suppression réelle, en cascade depuis le compte et la conversation, et `Coaching` vide l'extrait de
+réponse du journal technique de la brique, que l'administrateur peut lire. Coûts et jetons y
+restent. Les conversations passées n'alimentent pas le contexte des nouvelles : les décisions à
+garder vont au journal de suivi (FR-47). Sans modèle branché, les
 cas d'usage refusent la demande (`ModeleBranche`).
 
 **Photos privées** (FR-5) : le navigateur peut substituer un chemin texte à l'état d'un
 champ de fichier. Les champs photo activent `preventFilePathTampering()` de Filament,
 limité au dossier de l'utilisateur (`PhotoPrivee`) ; le même contrôle précède tout envoi
 à l'assistant, et le modèle `Meal` refuse une photo hors du dossier de son propriétaire.
-La conversation de coaching est une propriété Livewire verrouillée, chaque message repris
+Les messages affichés sont une propriété Livewire verrouillée, chaque message repris
 est tronqué (`miam.assistant.longueur_message` ; le dernier garde son début et sa fin,
 `longueur_dernier_message`), et les appels sont limités par
 utilisateur dans la brique (`LARASKEL_LLM_LIMITE_MINUTE` / `_JOUR`).
@@ -419,8 +423,7 @@ le budget et l'apprentissage du Lot 3) ; laisser au seul modèle l'usage de la t
 référence (rien ne garantit qu'il la respecte) ; transmettre la table entière avec ses
 valeurs (les deux tiers du contexte, pour des aliments rarement mangés) ; ne demander au
 modèle que l'identification (les aliments inconnus, majoritaires, resteraient sans
-calories) ; analyser sans modèle une description en texte libre (fragile, gain faible) ; conserver les conversations en base
-(données de santé à protéger et à effacer, sans besoin exprimé) ; faire évoluer la
+calories) ; analyser sans modèle une description en texte libre (fragile, gain faible) ; faire évoluer la
 brique pour un dialogue multi-messages natif (le gabarit suffit à ce volume) ; créer le
 repas réel directement depuis le menu, sans formulaire (pas d'ajustement possible, et
 la logique d'enregistrement du Lot 3 serait dupliquée) ; ajouter la proposition de

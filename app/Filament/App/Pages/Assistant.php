@@ -4,6 +4,8 @@ namespace App\Filament\App\Pages;
 
 use App\Assistant\Coaching;
 use App\Filament\App\Forms\BoutonPhoto;
+use App\Models\Conversation;
+use App\Models\ConversationMessage;
 use App\Models\User;
 use App\Services\PhotoPrivee;
 use BackedEnum;
@@ -14,9 +16,11 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Laraskel\Llm\EchecLlm;
+use Laraskel\Llm\ReponseLlm;
 use Livewire\Attributes\Locked;
 
 /**
@@ -24,10 +28,10 @@ use Livewire\Attributes\Locked;
  * avec une photo facultative ; l'assistant connaît le contexte de
  * l'utilisateur (FR-45).
  *
- * La conversation vit dans la page, le temps de la visite : elle n'est pas
- * enregistrée en base (données de santé ; les décisions se consignent dans le
- * journal de suivi) et n'est pas modifiable depuis le navigateur. La photo
- * jointe est effacée après une réponse ; après un échec, elle reste jointe
+ * Chaque échange réussi est gardé dans une {@see Conversation} de l'utilisateur
+ * (FR-86), qu'il poursuit en la rouvrant et gère dans la page {@see Conversations}.
+ * Les messages ne sont pas modifiables depuis le navigateur. La photo
+ * jointe n'est pas gardée : elle est effacée après une réponse ; après un échec, elle reste jointe
  * pour réessayer, et les restes d'une visite abandonnée sont effacés à la
  * suivante.
  *
@@ -55,6 +59,12 @@ class Assistant extends Page
     #[Locked]
     public array $messages = [];
 
+    /**
+     * Conversation affichée, `null` tant qu'aucun échange n'a eu lieu.
+     */
+    #[Locked]
+    public ?int $conversationId = null;
+
     /** @var array<string, mixed>|null */
     public ?array $data = [];
 
@@ -62,6 +72,48 @@ class Assistant extends Page
     {
         self::effacerPhotos();
         $this->form->fill();
+
+        if (request()->query('conversation') !== null) {
+            $this->ouvrir(Conversation::query()->find(request()->integer('conversation')));
+        }
+    }
+
+    public static function urlDe(Conversation $conversation): string
+    {
+        return self::getUrl(['conversation' => $conversation->id]);
+    }
+
+    /**
+     * Affiche une conversation gardée ; `null` si elle n'existe pas ou plus, ou
+     * appartient à un autre, ce que le message ne distingue pas.
+     */
+    private function ouvrir(?Conversation $conversation): void
+    {
+        if ($conversation === null) {
+            Notification::make()->warning()->title('Conversation introuvable')->body('Elle a peut-être été supprimée. Vous pouvez en commencer une nouvelle.')->send();
+
+            return;
+        }
+
+        $this->conversationId = $conversation->id;
+        $this->messages = array_values($conversation->messages->map(fn (ConversationMessage $message): array => [
+            'role' => $message->role, 'texte' => $message->body, 'photo' => $message->had_photo, 'mention' => $message->notice,
+        ])->all());
+    }
+
+    public function getSubheading(): ?string
+    {
+        return $this->conversationId === null ? null : Conversation::query()->find($this->conversationId)?->title;
+    }
+
+    /**
+     * Dernières conversations, proposées tant qu'aucune n'est ouverte.
+     *
+     * @return Collection<int, Conversation>
+     */
+    public function recentes(): Collection
+    {
+        return Conversation::query()->latest('updated_at')->latest('id')->limit(5)->get();
     }
 
     /**
@@ -119,6 +171,14 @@ class Assistant extends Page
                 throw new EchecLlm('Session expirée : reconnectez-vous pour dialoguer avec l\'assistant.');
             }
 
+            // supprimée depuis un autre onglet : ne pas la recréer sans le dire
+            if ($this->conversationId !== null && Conversation::query()->whereKey($this->conversationId)->doesntExist()) {
+                $this->conversationId = null;
+                $this->messages = [];
+
+                throw new EchecLlm('Cette conversation a été supprimée. Envoyez à nouveau votre question pour en commencer une autre.');
+            }
+
             // la règle du champ l'a déjà vérifié ; jamais de fichier d'autrui, même par un autre chemin
             if ($photo !== null && ! PhotoPrivee::estDans($photo, self::dossierPhotos())) {
                 throw new EchecLlm('Photo non reconnue : retirez-la et joignez-la à nouveau.');
@@ -140,9 +200,27 @@ class Assistant extends Page
             Storage::disk(self::disquePhotos())->delete($photo);
         }
 
-        $this->messages[] = ['role' => 'utilisateur', 'texte' => trim((string) $etat['question']), 'photo' => $photo !== null, 'mention' => null];
+        $question = trim((string) $etat['question']);
+        $this->garder($question, $photo !== null, $reponse);
+        $this->messages[] = ['role' => 'utilisateur', 'texte' => $question, 'photo' => $photo !== null, 'mention' => null];
         $this->messages[] = ['role' => 'assistant', 'texte' => $reponse->texte, 'photo' => false, 'mention' => $reponse->mentionTransparence()];
         $this->form->fill();
+    }
+
+    /**
+     * Garde l'échange dans la conversation ouverte, ou en commence une, que l'adresse
+     * de la page désigne alors : recharger la page la retrouve.
+     */
+    private function garder(string $question, bool $photo, ReponseLlm $reponse): void
+    {
+        $conversation = $this->conversationId === null ? null : Conversation::query()->find($this->conversationId);
+        $conversation ??= Conversation::create(['title' => Conversation::titrePour($question)]);
+        $conversation->ajouterEchange($question, $photo, $reponse->texte, $reponse->mentionTransparence());
+
+        if ($this->conversationId !== $conversation->id) {
+            $this->conversationId = $conversation->id;
+            $this->js('history.replaceState(history.state, "", '.json_encode(self::urlDe($conversation)).')');
+        }
     }
 
     /**
@@ -163,16 +241,16 @@ class Assistant extends Page
         return [
             Action::make('nouvelleConversation')
                 ->label('Nouvelle conversation')
-                ->icon(Heroicon::OutlinedArrowPath)
+                ->icon(Heroicon::OutlinedPlus)
                 ->color('gray')
-                ->visible(fn (): bool => $this->messages !== [])
-                ->requiresConfirmation()
-                ->modalDescription('La conversation en cours est effacée ; elle n\'est enregistrée nulle part.')
-                ->action(function (): void {
-                    $this->messages = [];
-                    self::effacerPhotos();
-                    $this->form->fill();
-                }),
+                ->visible(fn (): bool => $this->conversationId !== null)
+                ->url(self::getUrl()),
+            Action::make('mesConversations')
+                ->label('Mes conversations')
+                ->icon(Heroicon::OutlinedClock)
+                ->color('gray')
+                ->visible(fn (): bool => Conversation::query()->exists())
+                ->url(Conversations::getUrl()),
         ];
     }
 }

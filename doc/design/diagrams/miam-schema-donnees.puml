@@ -128,6 +128,17 @@ class HabitAnalysis {
   body
 }
 
+class Conversation {
+  title
+}
+
+class ConversationMessage {
+  role
+  body
+  had_photo
+  notice
+}
+
 class WeeklyMenu {
   week_start
   note
@@ -175,6 +186,7 @@ User "1" -- "0..*" ReferenceFood
 User "1" -- "0..*" Review
 User "1" -- "0..*" JournalEntry
 User "1" -- "1" HabitAnalysis
+User "1" -- "0..*" Conversation
 User "1" -- "0..*" WeeklyMenu
 User "1" -- "0..*" SuspensionPeriod
 User "1" -- "0..*" ImportBatch
@@ -182,6 +194,7 @@ User "1" -- "0..*" ImportBatch
 Meal "1" -- "0..*" MealItem
 MealItem "0..*" -- "0..1" ReferenceFood
 WeeklyMenu "1" -- "1..*" MenuItem
+Conversation "1" -- "1..*" ConversationMessage
 Review "1" -- "0..1" JournalEntry : consigne
 ImportBatch "1" -- "0..*" ImportRejection
 

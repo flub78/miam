@@ -3,8 +3,8 @@
         <p class="text-sm text-gray-600 dark:text-gray-400">
             L'assistant répond comme un diététicien : il s'appuie sur votre profil, vos objectifs,
             vos pesées, vos repas et votre table de référence, et dit quand les données ne suffisent
-            pas. Il ne remplace pas un avis médical. La conversation n'est pas conservée : elle
-            disparaît quand vous quittez la page.
+            pas. Il ne remplace pas un avis médical. Vos conversations sont gardées sur
+            votre compte ; personne d'autre ne les voit dans Miam, et vous pouvez les supprimer.
         </p>
     </x-filament::section>
 
@@ -40,4 +40,17 @@
             </p>
         </div>
     </form>
+
+    @if ($conversationId === null && ($recentes = $this->recentes())->isNotEmpty())
+        <x-filament::section heading="Reprendre une conversation">
+            <ul class="grid gap-y-2 text-sm">
+                @foreach ($recentes as $conversation)
+                    <li class="flex flex-wrap items-baseline justify-between gap-x-4">
+                        <x-filament::link :href="\App\Filament\App\Pages\Assistant::urlDe($conversation)">{{ $conversation->title }}</x-filament::link>
+                        <span class="text-xs text-gray-500 dark:text-gray-400">{{ $conversation->updated_at->format('d/m/Y H:i') }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        </x-filament::section>
+    @endif
 </x-filament-panels::page>

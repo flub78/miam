@@ -24,6 +24,8 @@ use Tests\TestCase;
 /**
  * Dialogue de coaching (FR-44 à FR-46), fournisseur simulé par
  * `Prism::fake()` : aucun appel réseau.
+ *
+ * @feature Assistant
  */
 class CoachingTest extends TestCase
 {
@@ -187,15 +189,23 @@ class CoachingTest extends TestCase
         $this->assertSame(0, EchangeLlm::query()->count());
     }
 
-    public function test_une_nouvelle_conversation_efface_les_echanges(): void
+    /*
+     * Scénario: Une nouvelle conversation repart de zéro sans perdre l'ancienne
+     *   Étant donné une conversation commencée
+     *   Quand je demande une nouvelle conversation
+     *   Alors la page n'affiche plus les échanges
+     *   Mais l'ancienne conversation est gardée, et proposée à la reprise
+     */
+    public function test_une_nouvelle_conversation_garde_l_ancienne(): void
     {
         $this->simulerLeModele(['Réponse.']);
 
         Livewire::test(Assistant::class)
             ->fillForm(['question' => 'Question'])
             ->call('envoyer')
-            ->callAction('nouvelleConversation')
-            ->assertSet('messages', []);
+            ->assertActionHasUrl('nouvelleConversation', Assistant::getUrl());
+
+        Livewire::test(Assistant::class)->assertSet('messages', [])->assertSee(['Reprendre une conversation', 'Question']);
     }
 
     public function test_la_conversation_n_est_pas_modifiable_depuis_le_navigateur(): void

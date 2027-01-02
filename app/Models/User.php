@@ -128,6 +128,14 @@ class User extends BaseUser
     }
 
     /**
+     * @return HasMany<Conversation, $this>
+     */
+    public function conversations(): HasMany
+    {
+        return $this->hasMany(Conversation::class);
+    }
+
+    /**
      * @return HasMany<WeeklyMenu, $this>
      */
     public function weeklyMenus(): HasMany
