@@ -2,19 +2,19 @@
 
 Menu **Suivi → Objectifs**.
 
-## Lire le budget proposé
+## Lire le budget calculé
 
-En haut de la page, Miam calcule un budget calorique quotidien à partir de votre profil
-et de votre dernière pesée (à défaut, du poids de départ du profil) :
+Sous votre poids cible et votre rythme visé, Miam calcule un budget calorique quotidien à partir de
+votre profil et de votre dernière pesée (à défaut, du poids de départ du profil) :
 
 | Ligne | Calcul |
 |---|---|
 | Métabolisme de base | formule de Mifflin-St Jeor : poids, taille, âge, sexe |
 | Maintenance estimée | métabolisme de base × facteur de votre niveau d'activité |
 | Déficit | rythme visé (kg/semaine) × 7 700 kcal ÷ 7 jours |
-| Budget proposé | maintenance − déficit, arrondi à 10 kcal |
+| Budget calculé | maintenance − déficit, arrondi à 10 kcal |
 
-Le budget proposé ne descend jamais sous **1 200 kcal** (femme) ou **1 500 kcal**
+Le budget calculé ne descend jamais sous **1 200 kcal** (femme) ou **1 500 kcal**
 (homme) : la mention « relevé au minimum conseillé » l'indique.
 
 C'est une **estimation de départ** : les [bilans](bilan.md) l'ajustent sur votre évolution
@@ -27,10 +27,10 @@ départ).
 
 ## Fixer ou changer son objectif
 
-1. Saisissez le **poids cible** et le **rythme visé** (0 pour maintenir son poids,
-   1,5 kg/semaine au plus). Le budget proposé se recalcule quand vous quittez le champ
-   du rythme.
-2. **Utiliser ce budget** recopie le budget proposé ; vous pouvez aussi saisir le vôtre.
+1. **Votre but** : saisissez le **poids cible** et le **rythme visé** (0 pour maintenir son
+   poids, 1,5 kg/semaine au plus). Le budget calculé, juste dessous, suit le rythme.
+2. **Vos valeurs quotidiennes** : **Utiliser le budget calculé** le reporte dans le champ ;
+   vous pouvez aussi saisir le vôtre ou [demander conseil](#demander-conseil-à-lassistant).
 3. Au besoin, fixez des **objectifs à deux niveaux** (voir ci-dessous).
 4. **Enregistrer l'objectif**.
 
@@ -52,11 +52,12 @@ sur une journée.
 
 ## Demander conseil à l'assistant
 
-1. Saisissez votre poids cible et votre rythme visé.
+1. Saisissez votre poids cible. Laissez le rythme visé **vide** si vous voulez que l'assistant en
+   propose un ; sinon, il respecte le vôtre.
 2. **Demander conseil à l'assistant**. Il s'appuie sur votre profil, vos pesées et vos repas.
-3. Lisez les valeurs conseillées et leurs raisons, puis **Utiliser ces valeurs** pour les
-   recopier, ou ignorez-les.
-4. Modifiez ce que vous voulez, puis **Enregistrer l'objectif**. Rien n'est enregistré avant.
+3. Ses valeurs remplissent les champs et ses raisons s'affichent au-dessus. Modifiez ce que vous
+   voulez, ou **Revenir à mes valeurs** pour retrouver votre saisie.
+4. **Enregistrer l'objectif**. Rien n'est enregistré avant.
 
 ## Consulter l'historique
 
@@ -64,3 +65,13 @@ Chaque enregistrement crée un nouvel objectif, en vigueur à partir de la date 
 les précédents restent dans le tableau **Historique des objectifs**, le plus récent en
 premier. Un objectif enregistré ne se modifie pas : pour changer, enregistrez-en un
 nouveau.
+
+## Supprimer un objectif
+
+Dans l'historique, la corbeille au bout de la ligne voulue. La confirmation dit ce qui change :
+
+- si c'est l'objectif en vigueur, le précédent reprend ; si c'est le seul, Miam n'affiche plus de
+  budget jusqu'au prochain ;
+- les jours passés qui en dépendaient sont comparés à l'objectif d'avant, ou à aucun.
+
+La suppression est définitive.

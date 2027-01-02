@@ -89,7 +89,8 @@ Décisions de modélisation :
   l'utilisateur courant ; l'administrateur n'y échappe pas (FR-5).
 - **Objectif historisé** (`goals`). Un changement d'objectif crée une **nouvelle ligne**
   (`effective_from` + valeurs) ; l'objectif courant est la ligne la plus récente. Pas de
-  mise à jour en place, pas de table d'historique séparée (FR-9).
+  mise à jour en place, pas de table d'historique séparée (FR-9). Une ligne se supprime
+  vraiment : aucune autre ne la référence, et budgets et bilans se relisent dans celles qui restent.
 - **Repas et lignes de repas.** `Meal` porte l'estimation totale et les métadonnées
   (moment, tag de contexte, note, photos) ; `MealItem` porte le détail aliment /
   quantité / kcal issu de l'assistant, corrigé par l'utilisateur avant enregistrement
@@ -281,8 +282,9 @@ Choix retenus au Lot 7 (objectifs à deux niveaux) :
   exact : une approximation fausserait le budget. Une proposition approchante n'est pas apprise ;
   elle se reconnaît à sa valeur, recalculée à l'enregistrement. Écarté : une colonne « estimé »
   sur les lignes (un schéma de plus pour ce seul usage).
-- **Conseil** : l'assistant propose dans l'écran des objectifs, l'utilisateur reprend. Écarté :
-  remplir directement le formulaire (écraserait sa saisie).
+- **Conseil** : l'assistant remplit directement le formulaire, et la page garde les valeurs
+  précédentes pour y revenir. Écarté après usage : afficher ses valeurs à part, à reprendre par un
+  bouton (une étape de plus, peu visible).
 
 Choix retenus au Lot 5 :
 

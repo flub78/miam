@@ -14,8 +14,8 @@ use Prism\Prism\Schema\StringSchema;
 
 /**
  * Cas d'usage « conseiller les objectifs » (FR-69) : à partir du suivi de
- * l'utilisateur, du poids cible et du rythme qu'il a saisis, l'assistant
- * conseille le budget, les calories visées et les protéines, et les justifie.
+ * l'utilisateur, du poids cible et du rythme qu'il a saisis (l'assistant propose
+ * ce dernier s'il est vide), il conseille le budget, les calories visées et les protéines, et les justifie.
  * L'utilisateur décide : Miam ne porte aucune valeur d'objectif par défaut.
  */
 final class ConseilObjectifs
@@ -38,14 +38,20 @@ final class ConseilObjectifs
 
     public const PROTEINES_MAX = 400;
 
+    /**
+     * Perte la plus rapide admise sans suivi médical, en kg par semaine.
+     */
+    public const RYTHME_MAX = 1.5;
+
     public function __construct(private readonly Assistant $assistant) {}
 
     /**
-     * @param  ?DetailBudget  $calcul  budget calculé par Miam pour ce rythme, `null` si le profil est incomplet
+     * @param  ?float  $rythme  kg par semaine ; `null` pour que l'assistant en propose un
+     * @param  ?DetailBudget  $calcul  budget calculé par Miam pour ce rythme (maintien s'il est `null`), `null` si le profil est incomplet
      *
      * @throws EchecLlm assistant indisponible ou réponse inexploitable (message prêt à afficher)
      */
-    public function conseiller(User $utilisateur, float $poidsCible, float $rythme, ?DetailBudget $calcul): Conseil
+    public function conseiller(User $utilisateur, float $poidsCible, ?float $rythme, ?DetailBudget $calcul): Conseil
     {
         ModeleBranche::verifier($this->assistant);
 
@@ -58,12 +64,13 @@ final class ConseilObjectifs
                 'rythme' => $rythme,
                 'calcul' => $calcul,
                 'plancher' => $plancher,
+                'rythmeMax' => self::RYTHME_MAX,
             ])
             ->structure(self::schema())
             ->jetonsMax(self::JETONS_MAX)
             ->executer();
 
-        return self::depuisDonnees($reponse->donnees ?? [], $plancher, $reponse->mentionTransparence());
+        return self::depuisDonnees($reponse->donnees ?? [], $plancher, $reponse->mentionTransparence(), $rythme === null);
     }
 
     /**
@@ -79,9 +86,10 @@ final class ConseilObjectifs
                 new NumberSchema('calories_visees_kcal', 'Objectif souple, au plus égal au budget, en kcal ; null si un second niveau n\'apporte rien', nullable: true),
                 new NumberSchema('proteines_visees_g', 'Protéines visées par jour, en g ; null si aucune cible n\'est justifiée', nullable: true),
                 new NumberSchema('proteines_minimum_g', 'Minimum de protéines par jour, en moyenne sur une semaine, au plus égal aux protéines visées, en g ; null si inutile', nullable: true),
+                new NumberSchema('rythme_kg_par_semaine', 'Rythme de perte conseillé, en kg par semaine, seulement s\'il est demandé ; null sinon', nullable: true),
                 new StringSchema('explication', 'Raisons de ces valeurs, en trois à cinq phrases'),
             ],
-            requiredFields: ['budget_kcal', 'calories_visees_kcal', 'proteines_visees_g', 'proteines_minimum_g', 'explication'],
+            requiredFields: ['budget_kcal', 'calories_visees_kcal', 'proteines_visees_g', 'proteines_minimum_g', 'rythme_kg_par_semaine', 'explication'],
         );
     }
 
@@ -91,11 +99,14 @@ final class ConseilObjectifs
      * sont ramenées, ce que l'avertissement signale.
      *
      * @param  array<string, mixed>  $donnees
+     * @param  bool  $avecRythme  le rythme était demandé à l'assistant ; sinon, celui de l'utilisateur reste
      *
      * @throws EchecLlm valeurs absentes ou incohérentes
      */
-    public static function depuisDonnees(array $donnees, int $plancher, string $mention): Conseil
+    public static function depuisDonnees(array $donnees, int $plancher, string $mention, bool $avecRythme = false): Conseil
     {
+        $rythme = $donnees['rythme_kg_par_semaine'] ?? null;
+
         $budget = self::entier($donnees['budget_kcal'] ?? null, self::KCAL_MIN, self::KCAL_MAX);
         $visees = self::entier($donnees['calories_visees_kcal'] ?? null, self::KCAL_MIN, self::KCAL_MAX);
         $cible = self::entier($donnees['proteines_visees_g'] ?? null, self::PROTEINES_MIN, self::PROTEINES_MAX);
@@ -103,6 +114,10 @@ final class ConseilObjectifs
 
         if ($budget === null || ($visees !== null && $visees > $budget) || ($cible !== null && $minimum !== null && $minimum > $cible)) {
             throw new EchecLlm('L\'assistant a donné des valeurs incohérentes, qui ont été écartées : redemandez-lui conseil.');
+        }
+
+        if ($avecRythme && (! is_numeric($rythme) || $rythme < 0 || $rythme > self::RYTHME_MAX)) {
+            throw new EchecLlm('L\'assistant n\'a pas proposé de rythme utilisable : indiquez le vôtre, ou redemandez-lui conseil.');
         }
 
         $releve = min($budget, $visees ?? $budget) < $plancher;
@@ -113,6 +128,7 @@ final class ConseilObjectifs
                 'calorie_target_kcal' => $visees === null ? null : max($visees, $plancher),
                 'protein_target_g' => $cible,
                 'protein_minimum_g' => $minimum,
+                ...($avecRythme ? ['target_rate_kg_per_week' => round((float) $rythme, 2)] : []),
             ],
             explication: is_string($donnees['explication'] ?? null) ? trim($donnees['explication']) : '',
             avertissement: $releve ? 'Miam a relevé les calories conseillées à '.Nombre::entier($plancher).' kcal, minimum conseillé sans suivi médical.' : null,

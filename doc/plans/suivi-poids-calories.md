@@ -782,6 +782,15 @@ Suite : lots 8 à 10.
       pente des 42 derniers jours affichée à titre indicatif ; tests ; `doc/users/bilan.md`.
 - [ ] Rendu vérifié dans un navigateur et sur smartphone.
 
+### Hors lot — Parcours d'un objectif
+
+- [x] Page en deux étapes : le but (poids cible, rythme) avec le budget calculé qui le suit, puis
+      les valeurs quotidiennes ; tests.
+- [x] Conseil de l'assistant reporté dans les champs, raisons affichées, retour aux valeurs
+      précédentes, rythme proposé si le champ est vide (FR-69) ; tests.
+- [x] Suppression d'un objectif, effet annoncé avant de confirmer (FR-9) ; tests.
+- [x] `doc/users/objectifs.md` ; rendu vérifié dans un navigateur, sur PC et smartphone.
+
 ### Plus tard — Sauvegarde hors du serveur (idée, non planifiée)
 
 Hors périmètre du [PRD](../prds/suivi-poids-calories.md). L'export individuel suffit pour un
@@ -809,6 +818,6 @@ reprendre si d'autres personnes utilisent Miam, ou pour conserver l'historique c
 | 5 | Bilan, journal, régularité, import et export | Signalement connexion (léger) | **Fait** (2026-12-26) |
 | 6 | Mensurations : tour de taille, masse grasse, import et export | — | **Fait** (2026-12-27) |
 | 7 | Objectifs à deux niveaux, conseil de l'assistant | — | **Fait** (2026-12-27) |
-| 8 | Glucides, lipides et fibres : table de l'utilisateur | — | À faire |
-| 9 | Glucides, lipides et fibres : repas | — | À faire |
-| 10 | Glucides, lipides et fibres : historique, tableau de bord, assistant | — | À faire |
+| 8 | Glucides, lipides et fibres : table de l'utilisateur | — | **Fait** (2027-01-02) |
+| 9 | Glucides, lipides et fibres : repas | — | **Fait** (2027-01-02) |
+| 10 | Glucides, lipides et fibres : historique, tableau de bord, assistant | — | **Fait** (2027-01-02) |
