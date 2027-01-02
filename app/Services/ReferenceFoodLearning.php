@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Nutriment;
 use App\Models\Meal;
 use App\Models\MealItem;
 use App\Models\ReferenceFood;
@@ -21,9 +22,9 @@ use App\Models\ReferenceFood;
  *   {@see self::MAXIMUM_PAR_PORTION}, le plus souvent une faute de frappe sur la
  *   quantité) : rien n'est appris, et la ligne est renvoyée pour être signalée.
  *
- * Les protéines (FR-70) suivent les mêmes règles, à part des calories, quand la
- * ligne les donne. Celles que le formulaire a proposées d'après un aliment au nom
- * approchant ({@see ProteinEstimator::proposer()}) ne sont pas une mesure : elles
+ * Les protéines (FR-70), glucides, lipides et fibres (FR-83) suivent les mêmes règles,
+ * chacun à part, quand la ligne les donne. Ceux que le formulaire a proposés d'après un aliment au nom
+ * approchant ({@see NutrientEstimator::proposer()}) ne sont pas une mesure : elles
  * ne complètent pas la table.
  *
  * Une cuillère (cc, cs) mesure moins bien qu'une balance : elle ne change jamais la
@@ -67,17 +68,18 @@ final class ReferenceFoodLearning
     /**
      * @param  ?list<int>  $lignesAApprendre  identifiants des lignes dont on apprend
      *                                        (lignes ajoutées ou modifiées) ; `null` : toutes
-     * @param  ?list<int>  $proteinesAApprendre  de même, pour les protéines
+     * @param  ?array<value-of<Nutriment>, list<int>>  $nutrimentsAApprendre  de même, pour chaque nutriment
      * @return list<string> lignes écartées car invraisemblables, décrites pour l'utilisateur
      */
-    public static function apprendre(Meal $repas, ?array $lignesAApprendre = null, ?array $proteinesAApprendre = null): array
+    public static function apprendre(Meal $repas, ?array $lignesAApprendre = null, ?array $nutrimentsAApprendre = null): array
     {
         $ecartees = [];
         $table = ReferenceFood::withoutGlobalScopes()
             ->where('user_id', $repas->user_id)
             ->get()
             ->keyBy('normalized_label');
-        $estimateur = new ProteinEstimator($table); // la table telle qu'à la saisie, avant tout apprentissage
+        // la table telle qu'à la saisie, avant tout apprentissage
+        $estimateurs = array_map(fn (Nutriment $nutriment): NutrientEstimator => new NutrientEstimator($table, $nutriment), Nutriment::cases());
 
         foreach ($repas->items()->get() as $ligne) {
             $cle = ReferenceFood::normaliser($ligne->label);
@@ -94,8 +96,14 @@ final class ReferenceFoodLearning
                 }
             }
 
-            if ($entree !== null && $ligne->protein_g !== null && $ligne->aUneQuantitePrecise() && ($proteinesAApprendre === null || in_array($ligne->id, $proteinesAApprendre, true)) && ! self::proposeesParApproximation($ligne, $estimateur)) {
-                $invraisemblable = self::apprendreLesProteines($ligne, $entree);
+            foreach ($entree !== null && $ligne->aUneQuantitePrecise() ? Nutriment::cases() : [] as $rang => $nutriment) {
+                if ($ligne->getAttribute($nutriment->champ()) === null
+                    || ($nutrimentsAApprendre !== null && ! in_array($ligne->id, $nutrimentsAApprendre[$nutriment->value] ?? [], true))
+                    || self::proposeParApproximation($ligne, $nutriment, $estimateurs[$rang])) {
+                    continue;
+                }
+
+                $invraisemblable = self::apprendreLeNutriment($ligne, $entree, $nutriment);
 
                 if ($invraisemblable !== null) {
                     $ecartees[] = $invraisemblable;
@@ -111,37 +119,37 @@ final class ReferenceFoodLearning
     }
 
     /**
-     * Les protéines de la ligne sont celles proposées d'après un autre aliment.
+     * La valeur de la ligne est celle proposée d'après un autre aliment.
      */
-    private static function proposeesParApproximation(MealItem $ligne, ProteinEstimator $estimateur): bool
+    private static function proposeParApproximation(MealItem $ligne, Nutriment $nutriment, NutrientEstimator $estimateur): bool
     {
         $proposition = $estimateur->proposer($ligne->label, (string) $ligne->unit);
 
         return $proposition !== null && ! $proposition['exact']
-            && MealItem::proteines($proposition['valeur'], (float) $ligne->quantity, (string) $ligne->unit) === (float) $ligne->protein_g;
+            && MealItem::grammes($proposition['valeur'], (float) $ligne->quantity, (string) $ligne->unit) === (float) $ligne->getAttribute($nutriment->champ());
     }
 
     /**
-     * Complète ou ajuste les protéines de l'aliment. Sur une petite quantité,
+     * Complète ou ajuste un nutriment de l'aliment. Sur une petite quantité,
      * l'arrondi au dixième fausse la valeur déduite : l'écart qu'il explique
      * n'ajuste rien.
      *
      * @return ?string description de la valeur si elle est invraisemblable, et alors écartée
      */
-    private static function apprendreLesProteines(MealItem $ligne, ReferenceFood $entree): ?string
+    private static function apprendreLeNutriment(MealItem $ligne, ReferenceFood $entree, Nutriment $nutriment): ?string
     {
         $pour100 = in_array($ligne->unit, MealItem::UNITES_POUR_100, true);
-        $champ = $pour100 ? 'protein_per_100' : 'protein_per_unit';
+        $champ = $pour100 ? $nutriment->pour100() : $nutriment->parPortion();
         $maximum = self::maximum($ligne, self::PROTEINES_MAXIMUM_POUR_100, self::PROTEINES_MAXIMUM_PAR_PORTION);
         $facteur = ($pour100 ? 100 : 1) / (float) $ligne->quantity;
-        $valeur = round((float) $ligne->protein_g * $facteur, 1);
+        $valeur = round((float) $ligne->getAttribute($nutriment->champ()) * $facteur, 1);
 
         if ($valeur > $maximum) {
-            return sprintf('%s : %s g de protéines %s (maximum %s)', trim($ligne->label), Nombre::entier($valeur), $pour100 ? 'pour 100 '.$ligne->unit : 'par '.$ligne->unit, Nombre::entier($maximum));
+            return sprintf('%s : %s g de %s %s (maximum %s)', trim($ligne->label), Nombre::entier($valeur), mb_strtolower($nutriment->libelle()), $pour100 ? 'pour 100 '.$ligne->unit : 'par '.$ligne->unit, Nombre::entier($maximum));
         }
 
         if (isset(MealItem::CUILLERES[(string) $ligne->unit])) {
-            self::apprendreLaCuillere($ligne, $entree, 'protein', $valeur);
+            self::apprendreLaCuillere($ligne, $entree, $nutriment->value, $valeur);
 
             return null;
         }
@@ -200,7 +208,7 @@ final class ReferenceFoodLearning
      * si la table donne déjà cette valeur, à l'arrondi ou au seuil près, ni si la
      * portion de l'aliment est autre chose qu'une cuillère (« 1 pot »).
      *
-     * @param  'kcal'|'protein'  $nature
+     * @param  'kcal'|value-of<Nutriment>  $nature
      * @param  float  $observee  valeur observée par cuillère de la ligne
      */
     private static function apprendreLaCuillere(MealItem $ligne, ReferenceFood $entree, string $nature, float $observee): void
@@ -212,7 +220,7 @@ final class ReferenceFoodLearning
         if ($connue !== null) {
             $deduite = $nature === 'kcal'
                 ? MealItem::calories($connue, $quantite, $unite) === $ligne->kcal
-                : MealItem::proteines($connue, $quantite, $unite) === (float) $ligne->protein_g;
+                : MealItem::grammes($connue, $quantite, $unite) === (float) $ligne->getAttribute(Nutriment::from($nature)->champ());
 
             if ($deduite || abs($observee - $connue) <= self::SEUIL_AJUSTEMENT * $connue) {
                 return;
@@ -221,7 +229,7 @@ final class ReferenceFoodLearning
 
         $cuillere = $entree->cuillere();
 
-        if ($cuillere === null && ($entree->unit_label !== null || $entree->kcal_per_unit !== null || $entree->protein_per_unit !== null)) {
+        if ($cuillere === null && ($entree->unit_label !== null || $entree->kcal_per_unit !== null || array_any(Nutriment::cases(), fn (Nutriment $nutriment): bool => $entree->getAttribute($nutriment->parPortion()) !== null))) {
             return;
         }
 

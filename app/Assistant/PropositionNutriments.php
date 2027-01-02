@@ -5,7 +5,7 @@ namespace App\Assistant;
 use App\Enums\Nutriment;
 use App\Models\ReferenceFood;
 use App\Services\Ciqual;
-use App\Services\ReferenceFoodLearning;
+use App\Services\CoherenceNutriments;
 use Illuminate\Database\Eloquent\Builder;
 use Laraskel\Llm\Assistant;
 use Laraskel\Llm\EchecLlm;
@@ -33,15 +33,6 @@ final class PropositionNutriments
     public const LOT = 15;
 
     public const JETONS_MAX = 4000;
-
-    /**
-     * Énergie des nutriments admise au-delà des calories connues : en part, plus
-     * quelques kcal pour les aliments très légers. En dessous, rien n'est exigé :
-     * l'alcool, par exemple, n'est pas un nutriment suivi.
-     */
-    private const ENERGIE_ADMISE = 1.3;
-
-    private const ENERGIE_ADMISE_KCAL = 15;
 
     public function __construct(private readonly Assistant $assistant) {}
 
@@ -151,7 +142,7 @@ final class PropositionNutriments
                 'fiber' => $demande['connues']['fiber'] ?? $valeurs['fiber'],
             ];
 
-            if ($nouvelles !== [] && self::vraisemblable($valeurs, $demande)) {
+            if ($nouvelles !== [] && CoherenceNutriments::vraisemblables(['protein' => $demande['proteines'], ...$valeurs], $demande['kcal'], $demande['pour100'])) {
                 $propositions[$demande['cle']] = [
                     'cle' => $demande['cle'],
                     'nom' => $demande['nom'].' ('.$demande['base'].')',
@@ -167,28 +158,6 @@ final class PropositionNutriments
         }
 
         return array_values($propositions);
-    }
-
-    /**
-     * @param  array{carb: ?float, fat: ?float, fiber: ?float}  $valeurs
-     * @param  Demande  $demande
-     */
-    private static function vraisemblable(array $valeurs, array $demande): bool
-    {
-        $energie = 0.0;
-        $total = 0.0;
-
-        foreach ([Nutriment::Proteines->value => $demande['proteines'], ...$valeurs] as $nutriment => $grammes) {
-            if ($grammes < 0) {
-                return false;
-            }
-
-            $energie += (float) $grammes * Nutriment::from($nutriment)->kcalParGramme();
-            $total += (float) $grammes;
-        }
-
-        return $energie <= self::ENERGIE_ADMISE * $demande['kcal'] + self::ENERGIE_ADMISE_KCAL
-            && (! $demande['pour100'] || $total <= ReferenceFoodLearning::NUTRIMENTS_MAXIMUM_POUR_100);
     }
 
     /**

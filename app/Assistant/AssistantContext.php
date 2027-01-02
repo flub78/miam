@@ -17,7 +17,7 @@ use App\Models\WeighIn;
 use App\Services\ContextImpact;
 use App\Services\DailyBalance;
 use App\Services\Mensurations;
-use App\Services\ProteinEstimator;
+use App\Services\NutrientEstimator;
 use App\Services\ProteinIntake;
 use App\Services\WeightTrend;
 use Carbon\CarbonImmutable;
@@ -396,7 +396,7 @@ final readonly class AssistantContext
                 ->whereBetween('eaten_at', [$aujourdhui->subDays(ProteinIntake::JOURS_MOYENNE), $aujourdhui])
                 ->get(ProteinIntake::COLONNES),
             $utilisateur->suspensionPeriods()->withoutGlobalScope('utilisateur_courant')->get(),
-            ProteinEstimator::pourUtilisateur($utilisateur),
+            NutrientEstimator::pourUtilisateur($utilisateur),
         ))->moyenneRecente($aujourdhui);
 
         return $recent['moyenne'] === null ? [] : [

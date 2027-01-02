@@ -20,6 +20,9 @@ use Laraskel\Users\Models\Concerns\TracksAuthor;
  * @property ?string $unit
  * @property int $kcal
  * @property ?string $protein_g protéines en grammes, `null` si inconnues
+ * @property ?string $carb_g glucides en grammes, `null` si inconnus (FR-83), de même pour les suivants
+ * @property ?string $fat_g
+ * @property ?string $fiber_g
  * @property ?string $photo_path photo du repas où l'assistant a reconnu l'aliment, `null` sinon
  */
 class MealItem extends Model
@@ -52,7 +55,7 @@ class MealItem extends Model
      */
     public const UNITES = ['g' => 'g', 'ml' => 'ml', 'cc' => 'cc (c. à café)', 'cs' => 'cs (c. à soupe)', 'pièce' => 'pièce(s)', 'portion' => 'portion(s)'];
 
-    protected $fillable = ['reference_food_id', 'label', 'quantity', 'unit', 'kcal', 'protein_g', 'photo_path'];
+    protected $fillable = ['reference_food_id', 'label', 'quantity', 'unit', 'kcal', 'protein_g', 'carb_g', 'fat_g', 'fiber_g', 'photo_path'];
 
     /**
      * @return array<string, string>
@@ -63,6 +66,9 @@ class MealItem extends Model
             'quantity' => 'decimal:1',
             'kcal' => 'integer',
             'protein_g' => 'decimal:1',
+            'carb_g' => 'decimal:1',
+            'fat_g' => 'decimal:1',
+            'fiber_g' => 'decimal:1',
         ];
     }
 
@@ -110,7 +116,7 @@ class MealItem extends Model
 
     /**
      * Valeur pour 100 g / 100 ml, ou par cuillère, pièce ou portion, d'où vient
-     * la valeur (calories ou protéines) d'une quantité non nulle.
+     * la valeur (calories ou nutriment) d'une quantité non nulle.
      */
     public static function reference(float $valeur, float $quantite, string $unite): float
     {
@@ -130,9 +136,9 @@ class MealItem extends Model
     }
 
     /**
-     * Protéines d'une quantité, en grammes au dixième, sur le même principe.
+     * Nutriment d'une quantité, en grammes au dixième, sur le même principe.
      */
-    public static function proteines(float $valeur, float $quantite, string $unite): float
+    public static function grammes(float $valeur, float $quantite, string $unite): float
     {
         return round($valeur * $quantite / (in_array($unite, self::UNITES_POUR_100, true) ? 100 : 1), 1);
     }

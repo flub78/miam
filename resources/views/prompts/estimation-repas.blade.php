@@ -23,14 +23,16 @@ Pour chaque aliment, donne :
 - « kcal_reference » : ses kilocalories pour 100 g ou 100 ml si l'unité est « g » ou
   « ml », par cuillère, pièce ou portion sinon ;
 - « proteines_reference » : ses protéines en grammes, pour la même référence ;
+- « glucides_reference » (fibres non comprises), « lipides_reference » et « fibres_reference » :
+  de même, en accord avec ses calories ; null si tu ne sais pas les estimer ;
 - « photo » : le numéro de la photo où il est visible, ou null s'il
   ne vient que de la description.
-L'application calcule les calories et les protéines du repas.
+L'application calcule les calories et les nutriments du repas.
 @if ($alimentsConnus !== [])
 
 L'application connaît déjà les calories des aliments listés plus bas. Si un aliment du
 repas y figure, reprends son nom exact, dans une unité admise pour lui, et laisse
-« kcal_reference » à null, mais donne ses protéines. N'y rattache pas un aliment différent.
+« kcal_reference » à null, mais donne ses nutriments. N'y rattache pas un aliment différent.
 @endif
 
 Donne enfin, dans « remarque », en une phrase, ce qui rend

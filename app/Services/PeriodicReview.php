@@ -119,7 +119,7 @@ final class PeriodicReview
         int $intervalle,
         CarbonInterface $aujourdhui,
         private readonly ?Sex $sexe,
-        ?ProteinEstimator $estimateur = null,
+        ?NutrientEstimator $estimateur = null,
     ) {
         $this->fin = CarbonImmutable::parse($aujourdhui->toDateString());
         $depart = CarbonImmutable::parse(($dernierBilan ?? $this->fin->subDays($intervalle))->toDateString());
@@ -156,7 +156,7 @@ final class PeriodicReview
             $intervalle,
             $aujourdhui,
             Profile::query()->first()?->sex,
-            new ProteinEstimator(ReferenceFood::query()->get()),
+            new NutrientEstimator(ReferenceFood::query()->get()),
         );
     }
 

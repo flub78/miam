@@ -11,7 +11,8 @@ une seule fois.
    l'appareil photo, ou **Parcourir** pour choisir une photo de la galerie. Ajoutez au besoin une description
    (« sauce à part », « demi-portion de frites ») : elle aide l'assistant.
 3. Touchez **Estimer avec l'assistant**. Après quelques secondes, la liste des
-   **Aliments** se remplit : nom, quantité, unité, calories et protéines de chacun, et les totaux.
+   **Aliments** se remplit : nom, quantité, unité, calories, protéines, glucides, lipides et
+   fibres de chacun, et les totaux.
    Un message indique ce qui rend l'estimation incertaine.
 4. Lisez le **budget restant ce jour-là** sous le total. Si le repas vous fait
    dépasser, retirez un aliment (icône de corbeille) : le total et le budget se
@@ -47,7 +48,8 @@ Sous les aliments, dans **Corriger avec l'assistant**, écrivez ce qui ne va pas
 - « ce n'est pas du poulet mais de la dinde » ;
 - « j'ai laissé la moitié du riz » ;
 - « il manque une cuillère à soupe d'huile » ;
-- « la part de tarte faisait 300 kcal ».
+- « la part de tarte faisait 300 kcal » ;
+- « ce pain contient 8 g de fibres pour 100 g ».
 
 L'assistant répond et Miam affiche chaque aliment ajouté, modifié ou retiré ; les totaux et le
 budget suivent. Une valeur que vous donnez prime sur les tables. Vous pouvez poursuivre

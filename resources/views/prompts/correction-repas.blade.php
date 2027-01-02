@@ -28,13 +28,13 @@ Règles :
 - « ligne » est le numéro de l'aliment ci-dessus. Pour une modification, laisse à null ce
   qui ne change pas ;
 - les unités sont « g », « ml », « cc », « cs » (cuillères à café et à soupe), « pièce »
-  et « portion ». « kcal_reference » et « proteines_reference » valent pour 100 g ou
-  100 ml si l'unité est « g » ou « ml », pour une cuillère, pièce ou portion sinon ;
+  et « portion ». « kcal_reference », « proteines_reference », « glucides_reference »
+  (fibres non comprises), « lipides_reference » et « fibres_reference » valent pour 100 g ou 100 ml si l'unité est « g » ou « ml », pour une cuillère, pièce ou portion sinon ;
 - pour un ajout, un aliment renommé ou une unité changée, donne la quantité,
-  « kcal_reference » et « proteines_reference » ;
+  « kcal_reference » et les références des nutriments ;
 - si l'utilisateur donne ou conteste une valeur, calcule la référence correspondante
   (« 300 kcal en tout » pour 150 g : 200) et mets « valeur_de_l_utilisateur » à vrai ;
-- pour un aliment « sans quantité », si l'utilisateur donne ses calories ou ses protéines sans
+- pour un aliment « sans quantité », si l'utilisateur donne ses calories ou ses nutriments sans
   préciser de quantité, laisse « quantite » à null et donne en référence la valeur de l'aliment entier ;
 - l'application recalcule les calories et les totaux et les affiche : ne les annonce pas
   dans « reponse ». Si la demande est ambiguë, pose une question plutôt que de deviner ;

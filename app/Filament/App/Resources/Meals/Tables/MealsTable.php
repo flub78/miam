@@ -6,6 +6,7 @@ use App\Enums\FamilleMoment;
 use App\Models\Meal;
 use App\Services\DailyBalance;
 use App\Services\Nombre;
+use App\Services\NutrimentsDuRepas;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -34,6 +35,7 @@ class MealsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('items'))
             ->defaultSort('eaten_at', 'desc')
             ->defaultGroup(
                 Group::make('eaten_at')
@@ -79,6 +81,9 @@ class MealsTable
                             ->limitedRemainingText()
                             ->grow(false),
                     ]),
+                    TextColumn::make('nutriments')
+                        ->label('Glucides, lipides et fibres')
+                        ->state(fn (Meal $repas): ?string => NutrimentsDuRepas::resume($repas->items)),
                     TextColumn::make('context_tag')->label('Contexte')->badge(),
                     View::make('filament.app.tables.part-du-budget')
                         ->viewData(['part' => fn (Meal $repas): ?int => self::partDuBudget($repas)]),

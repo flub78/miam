@@ -272,7 +272,17 @@ class DonneesDemoSeeder extends Seeder
         ]));
 
         foreach ($plats as [$libelle, $quantite, $unite, $kcal]) {
-            $repas->items()->create(['label' => $libelle, 'quantity' => $quantite, 'unit' => $unite, 'kcal' => $kcal, 'protein_g' => round($kcal * 0.2 / 4, 1)]);
+            $repas->items()->create([
+                'label' => $libelle,
+                'quantity' => $quantite,
+                'unit' => $unite,
+                'kcal' => $kcal,
+                'protein_g' => round($kcal * 0.2 / 4, 1),
+                // part courante de l'énergie : 45 % de glucides, 32 % de lipides, 3 % de fibres
+                'carb_g' => round($kcal * 0.45 / 4, 1),
+                'fat_g' => round($kcal * 0.32 / 9, 1),
+                'fiber_g' => round($kcal * 0.03 / 2, 1),
+            ]);
         }
     }
 }

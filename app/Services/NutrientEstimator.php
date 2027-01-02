@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Nutriment;
 use App\Models\Meal;
 use App\Models\MealItem;
 use App\Models\ReferenceFood;
@@ -10,19 +11,21 @@ use Illuminate\Support\Collection;
 use RuntimeException;
 
 /**
- * Protéines estimées d'un repas enregistré sans elles (FR-72), d'après ses
+ * Un nutriment estimé pour un repas enregistré sans lui (FR-72), d'après ses
  * aliments ou, à défaut, sa description (« riz blanc (~150g), poire (1) »).
+ * Chaque nutriment est jugé à part : un aliment peut être connu pour l'un et pas
+ * pour l'autre.
  *
  * Chaque aliment est cherché dans la table de référence de l'utilisateur, puis
  * dans {@see Ciqual}. Les calories notées servent de garde-fou : si les aliments
  * reconnus les dépassent, l'estimation est réduite d'autant ; s'ils en couvrent
- * moins de {@see self::PART_RECONNUE}, le repas reste sans protéines. Une
+ * moins de {@see self::PART_RECONNUE}, le repas reste sans valeur. Une
  * estimation n'est jamais enregistrée : elle suit les corrections de la table.
  *
- * @phpstan-type Valeurs array{nom: string, officiel: bool, kcal_100: ?float, proteines_100: ?float, kcal_unite: ?float, proteines_unite: ?float}
- * @phpstan-type Apport array{kcal: float, proteines: float}
+ * @phpstan-type Valeurs array{nom: string, officiel: bool, kcal_100: ?float, grammes_100: ?float, kcal_unite: ?float, grammes_unite: ?float}
+ * @phpstan-type Apport array{kcal: float, grammes: float}
  */
-final class ProteinEstimator
+final class NutrientEstimator
 {
     /**
      * Part des calories du repas à reconnaître pour l'estimer.
@@ -31,7 +34,8 @@ final class ProteinEstimator
 
     /**
      * Protéines supposées des aliments non reconnus, en g par kcal : 16 % de
-     * l'énergie, un ordre de grandeur de l'alimentation courante.
+     * l'énergie, un ordre de grandeur de l'alimentation courante. Les autres
+     * nutriments n'en ont pas : un aliment non reconnu laisse le repas inconnu.
      */
     public const DENSITE_PAR_DEFAUT = 0.04;
 
@@ -65,13 +69,13 @@ final class ProteinEstimator
     /**
      * @param  Collection<int, ReferenceFood>  $table  table de référence de l'utilisateur
      */
-    public function __construct(Collection $table)
+    public function __construct(Collection $table, private readonly Nutriment $nutriment = Nutriment::Proteines)
     {
         $this->parLibelle = $table->keyBy('normalized_label')->all();
         $index = [];
 
         foreach ($table as $entree) {
-            $valeurs = self::valeursDe($entree);
+            $valeurs = $this->valeursDe($entree);
 
             if ($valeurs !== null) {
                 $index[] = [
@@ -91,7 +95,7 @@ final class ProteinEstimator
     }
 
     /**
-     * Protéines estimées en grammes, `null` si trop peu d'aliments sont reconnus.
+     * Grammes estimés, `null` si trop peu d'aliments sont reconnus.
      */
     public function estimer(Meal $repas): ?float
     {
@@ -103,8 +107,8 @@ final class ProteinEstimator
     }
 
     /**
-     * Protéines proposées pour un aliment saisi, en grammes pour 100 g / 100 ml,
-     * ou par cuillère, pièce ou portion, et l'aliment dont elles viennent ; `null` si aucun
+     * Valeur proposée pour un aliment saisi, en grammes pour 100 g / 100 ml,
+     * ou par cuillère, pièce ou portion, et l'aliment dont elle vient ; `null` si aucun
      * n'est assez proche dans cette unité.
      *
      * @return ?array{valeur: float, nom: string, officiel: bool, exact: bool} `exact` : même nom, et non un nom approchant
@@ -115,14 +119,14 @@ final class ProteinEstimator
         $volume = MealItem::CUILLERES[$unite] ?? null;
         $pour100 = $volume !== null || in_array($unite, MealItem::UNITES_POUR_100, true);
         $entree = $this->parLibelle[$cle] ?? null;
-        $connue = $entree?->valeur($unite, 'protein');
+        $connue = $entree?->valeur($unite, $this->nutriment->value);
 
         if ($entree !== null && $connue !== null) {
             return ['valeur' => $connue, 'nom' => $entree->label, 'officiel' => false, 'exact' => true];
         }
 
         $valeurs = $cle === '' ? null : $this->valeurs($libelle, $pour100);
-        $valeur = $valeurs[$pour100 ? 'proteines_100' : 'proteines_unite'] ?? null;
+        $valeur = $valeurs[$pour100 ? 'grammes_100' : 'grammes_unite'] ?? null;
 
         return $valeurs === null || $valeur === null ? null : [
             'valeur' => $volume === null ? $valeur : $valeur * $volume / 100,
@@ -139,23 +143,27 @@ final class ProteinEstimator
     {
         $reconnus = array_filter($apports);
         $kcal = array_sum(array_column($reconnus, 'kcal'));
-        $proteines = array_sum(array_column($reconnus, 'proteines'));
+        $grammes = array_sum(array_column($reconnus, 'grammes'));
 
         if ($reconnus === [] || $kcal < self::PART_RECONNUE * $kcalDuRepas) {
             return null;
         }
 
         if ($kcal > $kcalDuRepas) {
-            return round($proteines * $kcalDuRepas / $kcal, 1);
+            return round($grammes * $kcalDuRepas / $kcal, 1);
         }
 
         $reste = count($reconnus) < count($apports) ? $kcalDuRepas - $kcal : 0;
 
-        return round($proteines + $reste * self::DENSITE_PAR_DEFAUT, 1);
+        if ($reste > 0 && $this->nutriment !== Nutriment::Proteines) {
+            return null;
+        }
+
+        return round($grammes + $reste * self::DENSITE_PAR_DEFAUT, 1);
     }
 
     /**
-     * Apport d'une ligne de repas : ses protéines si elle les a, sinon celles de
+     * Apport d'une ligne de repas : sa valeur si elle l'a, sinon celle de
      * la table pour sa quantité, sinon déduites de ses calories.
      *
      * @return ?Apport
@@ -164,16 +172,18 @@ final class ProteinEstimator
     {
         $kcal = (float) $ligne->kcal;
 
-        if ($ligne->protein_g !== null) {
-            return ['kcal' => $kcal, 'proteines' => (float) $ligne->protein_g];
+        $notes = $ligne->getAttribute($this->nutriment->champ());
+
+        if ($notes !== null) {
+            return ['kcal' => $kcal, 'grammes' => (float) $notes];
         }
 
         $enGrammes = in_array($ligne->unit, MealItem::UNITES_POUR_100, true) || isset(MealItem::CUILLERES[(string) $ligne->unit]);
         $entree = $this->parLibelle[ReferenceFood::normaliser($ligne->label)] ?? null;
-        $reference = $entree?->valeur((string) $ligne->unit, 'protein');
+        $reference = $entree?->valeur((string) $ligne->unit, $this->nutriment->value);
 
         if ($reference !== null && $ligne->aUneQuantitePrecise()) {
-            return ['kcal' => $kcal, 'proteines' => MealItem::proteines($reference, (float) $ligne->quantity, (string) $ligne->unit)];
+            return ['kcal' => $kcal, 'grammes' => MealItem::grammes($reference, (float) $ligne->quantity, (string) $ligne->unit)];
         }
 
         $valeurs = $this->valeurs($ligne->label, $enGrammes);
@@ -232,17 +242,17 @@ final class ProteinEstimator
         }
 
         if ($grammes !== null) {
-            return $valeurs['kcal_100'] === null ? null : ['kcal' => $valeurs['kcal_100'] * $grammes / 100, 'proteines' => (float) $valeurs['proteines_100'] * $grammes / 100];
+            return $valeurs['kcal_100'] === null ? null : ['kcal' => $valeurs['kcal_100'] * $grammes / 100, 'grammes' => (float) $valeurs['grammes_100'] * $grammes / 100];
         }
 
         if ($valeurs['kcal_unite'] !== null) {
             $nombre = preg_match('/'.self::NOMBRE.'(?!\s*%)/u', $morceau, $trouve) === 1 ? self::nombre($trouve[1]) : 1.0;
 
-            return ['kcal' => $valeurs['kcal_unite'] * $nombre, 'proteines' => (float) $valeurs['proteines_unite'] * $nombre];
+            return ['kcal' => $valeurs['kcal_unite'] * $nombre, 'grammes' => (float) $valeurs['grammes_unite'] * $nombre];
         }
 
         // thé, café, eau : sans calories, leur quantité n'importe pas
-        return $valeurs['kcal_100'] !== null && $valeurs['kcal_100'] < 5 ? ['kcal' => 0.0, 'proteines' => 0.0] : null;
+        return $valeurs['kcal_100'] !== null && $valeurs['kcal_100'] < 5 ? ['kcal' => 0.0, 'grammes' => 0.0] : null;
     }
 
     /**
@@ -288,7 +298,7 @@ final class ProteinEstimator
     {
         foreach (['100', 'unite'] as $base) {
             if ($valeurs['kcal_'.$base] > 0) {
-                return ['kcal' => $kcal, 'proteines' => $kcal * (float) $valeurs['proteines_'.$base] / $valeurs['kcal_'.$base]];
+                return ['kcal' => $kcal, 'grammes' => $kcal * (float) $valeurs['grammes_'.$base] / $valeurs['kcal_'.$base]];
             }
         }
 
@@ -320,7 +330,7 @@ final class ProteinEstimator
         $secours = null;
 
         if ($exacte !== null) {
-            $secours = self::valeursDe($exacte);
+            $secours = $this->valeursDe($exacte);
 
             if ($secours !== null && $secours[$base] !== null) {
                 return $secours;
@@ -335,11 +345,11 @@ final class ProteinEstimator
                 return $valeurs;
             }
 
-            $secours ??= $valeurs ?? self::officiel($essai);
+            $secours ??= $valeurs ?? $this->officiel($essai);
         }
 
         // « fromage de brebis fermier » : à défaut, l'aliment moyen que nomme le premier mot
-        return $secours ?? self::officiel(explode(' ', $nom)[0], moyenSeulement: true);
+        return $secours ?? $this->officiel(explode(' ', $nom)[0], moyenSeulement: true);
     }
 
     /**
@@ -375,23 +385,25 @@ final class ProteinEstimator
     }
 
     /**
-     * Valeurs d'une entrée ; une base sans calories ou sans protéines est ignorée,
+     * Valeurs d'une entrée ; une base sans calories ou sans ce nutriment est ignorée,
      * et l'entrée avec elle si c'est le cas des deux.
      *
      * @return ?Valeurs
      */
-    private static function valeursDe(ReferenceFood $entree): ?array
+    private function valeursDe(ReferenceFood $entree): ?array
     {
-        $pour100 = $entree->kcal_per_100 !== null && $entree->protein_per_100 !== null;
-        $parUnite = $entree->kcal_per_unit !== null && $entree->protein_per_unit !== null;
+        $grammesPour100 = $entree->getAttribute($this->nutriment->pour100());
+        $grammesParUnite = $entree->getAttribute($this->nutriment->parPortion());
+        $pour100 = $entree->kcal_per_100 !== null && $grammesPour100 !== null;
+        $parUnite = $entree->kcal_per_unit !== null && $grammesParUnite !== null;
 
         return ! $pour100 && ! $parUnite ? null : [
             'nom' => $entree->label,
             'officiel' => false,
             'kcal_100' => $pour100 ? (float) $entree->kcal_per_100 : null,
-            'proteines_100' => $pour100 ? (float) $entree->protein_per_100 : null,
+            'grammes_100' => $pour100 ? (float) $grammesPour100 : null,
             'kcal_unite' => $parUnite ? (float) $entree->kcal_per_unit : null,
-            'proteines_unite' => $parUnite ? (float) $entree->protein_per_unit : null,
+            'grammes_unite' => $parUnite ? (float) $grammesParUnite : null,
         ];
     }
 
@@ -401,7 +413,7 @@ final class ProteinEstimator
      *
      * @return ?Valeurs
      */
-    private static function officiel(string $nom, bool $moyenSeulement = false): ?array
+    private function officiel(string $nom, bool $moyenSeulement = false): ?array
     {
         try {
             $aliment = Ciqual::plusProche($nom);
@@ -411,10 +423,12 @@ final class ProteinEstimator
             return null;
         }
 
-        if ($aliment === null || ($moyenSeulement && ! str_contains($aliment['nom'], 'aliment moyen'))) {
+        $grammes = $aliment[$this->nutriment->cleOfficielle()] ?? null;
+
+        if ($aliment === null || $grammes === null || ($moyenSeulement && ! str_contains($aliment['nom'], 'aliment moyen'))) {
             return null;
         }
 
-        return ['nom' => Ciqual::nomEnregistrable($aliment), 'officiel' => true, 'kcal_100' => $aliment['kcal'], 'proteines_100' => $aliment['proteines'], 'kcal_unite' => null, 'proteines_unite' => null];
+        return ['nom' => Ciqual::nomEnregistrable($aliment), 'officiel' => true, 'kcal_100' => $aliment['kcal'], 'grammes_100' => $grammes, 'kcal_unite' => null, 'grammes_unite' => null];
     }
 }

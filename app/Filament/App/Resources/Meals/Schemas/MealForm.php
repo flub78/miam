@@ -5,6 +5,7 @@ namespace App\Filament\App\Resources\Meals\Schemas;
 use App\Assistant\CorrectionRepas;
 use App\Assistant\Estimation;
 use App\Assistant\EstimationRepas;
+use App\Enums\Nutriment;
 use App\Filament\App\Forms\BoutonPhoto;
 use App\Filament\App\Forms\ChoixCiqual;
 use App\Filament\App\Resources\Meals\Pages\CreateMeal;
@@ -15,8 +16,9 @@ use App\Models\ReferenceFood;
 use App\Services\Ciqual;
 use App\Services\DailyBalance;
 use App\Services\Nombre;
+use App\Services\NutrientEstimator;
+use App\Services\NutrimentsDuRepas;
 use App\Services\PhotoPrivee;
-use App\Services\ProteinEstimator;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
@@ -30,6 +32,7 @@ use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Components\View;
@@ -59,6 +62,19 @@ use WeakMap;
  */
 class MealForm
 {
+    /**
+     * Valeurs d'une ligne qui suivent sa quantité et son unité : préfixe de leurs
+     * champs de travail => champ.
+     *
+     * @var array<'kcal'|value-of<Nutriment>, string>
+     */
+    private const VALEURS = ['kcal' => 'kcal', 'protein' => 'protein_g', 'carb' => 'carb_g', 'fat' => 'fat_g', 'fiber' => 'fiber_g'];
+
+    /**
+     * Celles que l'utilisateur saisit, et qu'un champ vidé remet à leur valeur par défaut.
+     */
+    private const SAISIES = ['kcal', 'protein'];
+
     public static function configure(Schema $schema): Schema
     {
         return $schema
@@ -128,7 +144,7 @@ class MealForm
                             ->maxLength(60),
                     ]),
                 Section::make('Aliments')
-                    ->description('Facultatif. Une quantité en g, ml, cuillère (cc, cs), pièce ou portion enrichit votre table de référence ; un aliment connu de la table est calculé à partir de la quantité. À défaut, ses protéines viennent de l\'aliment le plus proche, indiqué sous le champ. Calories et protéines suivent la quantité ; videz un champ corrigé pour retrouver sa valeur par défaut.')
+                    ->description('Facultatif. Une quantité en g, ml, cuillère (cc, cs), pièce ou portion enrichit votre table de référence ; un aliment connu de la table est calculé à partir de la quantité. À défaut, ses protéines viennent de l\'aliment le plus proche, indiqué sous le champ. Calories et protéines suivent la quantité, de même que les glucides, lipides et fibres, calculés sans rien saisir ; videz un champ corrigé pour retrouver sa valeur par défaut.')
                     ->schema([
                         Repeater::make('items')
                             ->hiddenLabel()
@@ -154,6 +170,7 @@ class MealForm
                                 // valeur gardée d'une ancienne unité, faute de pouvoir la convertir
                                 Hidden::make('kcal_unite_changee')->dehydrated(false),
                                 Hidden::make('protein_unite_changee')->dehydrated(false),
+                                ...self::champsDeduits(),
                                 Hidden::make('photo_path'),
                                 TextInput::make('label')
                                     ->label('Aliment')
@@ -203,6 +220,9 @@ class MealForm
                                     ->helperText(fn (Get $get): ?string => self::valeurAVerifier($get, 'protein', 'protein_g') ?? (filled($get('protein_source')) ? 'D\'après '.$get('protein_source') : null))
                                     ->live(onBlur: true)
                                     ->afterStateUpdated(fn (Get $get, Set $set) => self::reprendreLaSaisie($get, $set, 'protein', 'protein_g')),
+                                Text::make(fn (Get $get): ?string => self::nutrimentsDeLAliment($get))
+                                    ->visible(fn (Get $get): bool => self::nutrimentsDeLAliment($get) !== null)
+                                    ->columnSpanFull(),
                             ]),
                         Actions::make([
                             Action::make('ciqual')
@@ -279,6 +299,8 @@ class MealForm
                                 self::alimentsSansProteines($get('items')) === [] => 'Somme des aliments détaillés : corrigez leurs protéines pour la modifier.',
                                 default => 'Protéines inconnues pour : '.implode(', ', self::alimentsSansProteines($get('items'))).'. Complétez-les, ou saisissez le total.',
                             }),
+                        Text::make(fn (Get $get): string => self::nutrimentsDuRepas($get('items') ?? []))
+                            ->visible(fn (Get $get): bool => filled($get('items'))),
                         Callout::make(fn (Get $get, ?Meal $record, Component $livewire): string => self::titreBudget(self::budget($get, $record, $livewire)))
                             ->description(fn (Get $get, ?Meal $record, Component $livewire): ?string => self::detailBudget(self::budget($get, $record, $livewire)))
                             ->color(fn (Get $get, ?Meal $record, Component $livewire): string => self::couleurBudget(self::budget($get, $record, $livewire))),
@@ -575,7 +597,13 @@ class MealForm
         $libelle = Ciqual::nomEnregistrable($aliment);
         $quantite = round((float) $data['quantity'], 1);
         $kcal = ReferenceFood::valeurPour($libelle, 'g') ?? $aliment['kcal'];
-        $proteines = ReferenceFood::proteinesPour($libelle, 'g') ?? $aliment['proteines'];
+        $nutriments = [];
+
+        foreach (Nutriment::cases() as $nutriment) {
+            $reference = ReferenceFood::nutrimentPour($nutriment, $libelle, 'g') ?? $aliment[$nutriment->cleOfficielle()];
+            $nutriments[$nutriment->champ()] = $reference === null ? null : MealItem::grammes($reference, $quantite, 'g');
+            $nutriments[$nutriment->value.'_reference'] = $reference;
+        }
 
         $set('items', [...($get('items') ?? []), (string) Str::uuid() => self::avecDefauts([
             'label' => $libelle,
@@ -583,8 +611,7 @@ class MealForm
             'unit' => 'g',
             'kcal' => MealItem::calories($kcal, $quantite, 'g'),
             'kcal_reference' => $kcal,
-            'protein_g' => MealItem::proteines($proteines, $quantite, 'g'),
-            'protein_reference' => $proteines,
+            ...$nutriments,
         ])]);
         self::reporterLeTotal($get, $set);
     }
@@ -696,10 +723,10 @@ class MealForm
     }
 
     /**
-     * Calories et protéines de la quantité saisie. Une valeur de référence connue
+     * Calories et nutriments de la quantité saisie. Une valeur de référence connue
      * (table ou estimation) est recalculée ; à défaut, un champ vide est rempli
      * d'après les tables. Les calories exigent le nom exact, car elles comptent
-     * dans le budget ; les protéines admettent un nom approchant, affiché.
+     * dans le budget ; les nutriments admettent un nom approchant, affiché.
      */
     private static function proposerLesValeurs(Get $get, Set $set): void
     {
@@ -714,18 +741,22 @@ class MealForm
                 $set('kcal_source', $kcal === null ? null : $libelle);
             }
 
-            if ($libelle !== '' && blank($get('protein_g')) && ! is_numeric($get('protein_reference'))) {
-                $proposition = (new ProteinEstimator(ReferenceFood::query()->get()))->proposer($libelle, $unite);
-                $set('protein_reference', $proposition['valeur'] ?? null);
-                $set('protein_source', $proposition === null ? null : sprintf('« %s » (%s)', $proposition['nom'], $proposition['officiel'] ? 'table officielle' : 'votre table'));
+            foreach (Nutriment::cases() as $nutriment) {
+                if ($libelle !== '' && blank($get($nutriment->champ())) && ! is_numeric($get($nutriment->value.'_reference'))) {
+                    $proposition = self::estimateur($nutriment)->proposer($libelle, $unite);
+                    $set($nutriment->value.'_reference', $proposition['valeur'] ?? null);
+                    $set($nutriment->value.'_source', $proposition === null ? null : sprintf('« %s » (%s)', $proposition['nom'], $proposition['officiel'] ? 'table officielle' : 'votre table'));
+                }
             }
 
             if (is_numeric($get('kcal_reference'))) {
                 $set('kcal', MealItem::calories((float) $get('kcal_reference'), $quantite, $unite));
             }
 
-            if (is_numeric($get('protein_reference'))) {
-                $set('protein_g', MealItem::proteines((float) $get('protein_reference'), $quantite, $unite));
+            foreach (Nutriment::cases() as $nutriment) {
+                if (is_numeric($get($nutriment->value.'_reference'))) {
+                    $set($nutriment->champ(), MealItem::grammes((float) $get($nutriment->value.'_reference'), $quantite, $unite));
+                }
             }
         }
 
@@ -776,7 +807,7 @@ class MealForm
     }
 
     /**
-     * Quantité modifiée : les calories et les protéines suivent, même saisies à
+     * Quantité modifiée : les calories et les nutriments suivent, même saisies à
      * la main ou venues d'un repas enregistré. Leur valeur de référence, alors
      * inconnue, est déduite de l'ancienne quantité ; sans elle, ou si l'unité
      * vient de changer (200 g → 1 portion), la valeur affichée est celle de la
@@ -784,7 +815,7 @@ class MealForm
      */
     private static function suivreLaQuantite(Get $get, Set $set, float $ancienne): void
     {
-        foreach (['kcal' => 'kcal', 'protein' => 'protein_g'] as $prefixe => $champ) {
+        foreach (self::VALEURS as $prefixe => $champ) {
             $base = $ancienne > 0 && ! $get($prefixe.'_unite_changee') ? $ancienne : (float) $get('quantity');
 
             if ($base <= 0) {
@@ -802,7 +833,7 @@ class MealForm
     }
 
     /**
-     * Unité modifiée, quantité gardée : les calories et les protéines suivent.
+     * Unité modifiée, quantité gardée : les calories et les nutriments suivent.
      * Une valeur venue des tables y est relue pour la nouvelle unité ; une autre
      * est convertie entre masse, volume et cuillères. Vers ou depuis une pièce ou
      * une portion, rien ne se convertit : la valeur de la table de l'utilisateur
@@ -814,7 +845,7 @@ class MealForm
         $unite = (string) $get('unit');
         $quantite = (float) $get('quantity');
 
-        foreach (['kcal' => 'kcal', 'protein' => 'protein_g'] as $prefixe => $champ) {
+        foreach (self::VALEURS as $prefixe => $champ) {
             $remplie = is_numeric($get($champ));
             $origine = filled($get($prefixe.'_source'));
             $reference = null;
@@ -832,7 +863,7 @@ class MealForm
             $convertie = $reference === null ? null : MealItem::convertirReference($reference, $ancienne, $unite);
             $relue = $unite !== '' && match (true) {
                 $origine => self::valeurDesTables($libelle, $prefixe, $unite) !== null,
-                $convertie === null && $quantite > 0 => ($prefixe === 'kcal' ? ReferenceFood::valeurPour($libelle, $unite) : ReferenceFood::proteinesPour($libelle, $unite)) !== null,
+                $convertie === null && $quantite > 0 => ($prefixe === 'kcal' ? ReferenceFood::valeurPour($libelle, $unite) : ReferenceFood::nutrimentPour(Nutriment::from($prefixe), $libelle, $unite)) !== null,
                 default => false,
             };
             $defaut = $get($prefixe.'_defaut');
@@ -846,7 +877,11 @@ class MealForm
 
             $set($prefixe.'_reference', $convertie);
             $set($prefixe.'_source', null);
-            $set($prefixe.'_defaut', $relue || ! is_numeric($defaut) ? null : MealItem::convertirReference((float) $defaut, $ancienne, $unite));
+
+            if (in_array($prefixe, self::SAISIES, true)) {
+                $set($prefixe.'_defaut', $relue || ! is_numeric($defaut) ? null : MealItem::convertirReference((float) $defaut, $ancienne, $unite));
+            }
+
             $set($prefixe.'_unite_changee', $remplie && $convertie === null);
         }
 
@@ -867,16 +902,16 @@ class MealForm
 
     /**
      * Valeur que les tables proposent pour cet aliment et cette unité, `null`
-     * sinon : nom exact pour les calories, approchant admis pour les protéines.
+     * sinon : nom exact pour les calories, approchant admis pour les nutriments.
      *
-     * @param  'kcal'|'protein'  $nature
+     * @param  'kcal'|value-of<Nutriment>  $nature
      */
     private static function valeurDesTables(string $libelle, string $nature, string $unite): ?float
     {
         return match (true) {
             $libelle === '' => null,
             $nature === 'kcal' => ReferenceFood::valeurPour($libelle, $unite),
-            default => (new ProteinEstimator(ReferenceFood::query()->get()))->proposer($libelle, $unite)['valeur'] ?? null,
+            default => self::estimateur(Nutriment::from($nature))->proposer($libelle, $unite)['valeur'] ?? null,
         };
     }
 
@@ -884,7 +919,7 @@ class MealForm
      * Valeur de la table, si celle de la ligne en vient : plus juste que la
      * valeur déduite d'un nombre arrondi. `null` sinon.
      *
-     * @param  'kcal'|'protein'  $nature
+     * @param  'kcal'|value-of<Nutriment>  $nature
      */
     private static function referenceDeLaTable(Get $get, string $nature, float $quantite, string $unite): ?float
     {
@@ -896,7 +931,7 @@ class MealForm
 
         $identique = $nature === 'kcal'
             ? MealItem::calories($valeur, $quantite, $unite) === (int) $get('kcal')
-            : MealItem::proteines($valeur, $quantite, $unite) === round((float) $get('protein_g'), 1);
+            : MealItem::grammes($valeur, $quantite, $unite) === round((float) $get(self::VALEURS[$nature]), 1);
 
         return $identique ? $valeur : null;
     }
@@ -925,6 +960,79 @@ class MealForm
         self::reporterLeTotal($get, $set, '../../');
     }
 
+    private static function estimateur(Nutriment $nutriment): NutrientEstimator
+    {
+        return new NutrientEstimator(ReferenceFood::query()->get(), $nutriment);
+    }
+
+    /**
+     * Glucides, lipides et fibres d'une ligne (FR-83) et leurs valeurs de travail :
+     * calculés, jamais saisis.
+     *
+     * @return list<Hidden>
+     */
+    private static function champsDeduits(): array
+    {
+        $champs = [];
+
+        foreach (Nutriment::deduits() as $nutriment) {
+            array_push(
+                $champs,
+                Hidden::make($nutriment->champ())->dehydrateStateUsing(fn (mixed $state): ?float => is_numeric($state) ? max(0.0, min(9999.0, round((float) $state, 1))) : null),
+                Hidden::make($nutriment->value.'_reference')->dehydrated(false),
+                Hidden::make($nutriment->value.'_source')->dehydrated(false),
+                Hidden::make($nutriment->value.'_unite_changee')->dehydrated(false),
+            );
+        }
+
+        return $champs;
+    }
+
+    /**
+     * Ligne affichée sous un aliment ; `null` tant qu'il n'a ni nom ni valeur.
+     */
+    private static function nutrimentsDeLAliment(Get $get): ?string
+    {
+        $ligne = ['label' => $get('label')];
+        $sources = [];
+
+        foreach (Nutriment::deduits() as $nutriment) {
+            $ligne[$nutriment->champ()] = $get($nutriment->champ());
+            $sources[] = is_numeric($get($nutriment->champ())) ? $get($nutriment->value.'_source') : null;
+        }
+
+        $resume = NutrimentsDuRepas::resume([$ligne]);
+
+        if ($resume === null) {
+            return filled($ligne['label']) ? 'Glucides, lipides et fibres inconnus' : null;
+        }
+
+        $inconnus = array_filter(Nutriment::deduits(), fn (Nutriment $nutriment): bool => ! is_numeric($ligne[$nutriment->champ()]));
+        // un aliment de la table de l'utilisateur, sous son propre nom, n'a pas besoin d'être cité
+        $sources = array_filter(array_unique(array_filter($sources)), fn (string $source): bool => ReferenceFood::normaliser($source) !== ReferenceFood::normaliser(sprintf('« %s » (votre table)', trim((string) $ligne['label']))));
+
+        return implode(' · ', [$resume, ...array_map(fn (Nutriment $nutriment): string => $nutriment->libelle().' ?', $inconnus)])
+            .($sources === [] ? '' : ', d\'après '.implode(' et ', $sources));
+    }
+
+    /**
+     * Totaux du repas, et aliments dont une valeur manque.
+     *
+     * @param  array<array<string, mixed>>  $lignes
+     */
+    private static function nutrimentsDuRepas(array $lignes): string
+    {
+        $resume = NutrimentsDuRepas::resume($lignes);
+
+        if ($resume === null) {
+            return 'Glucides, lipides et fibres inconnus pour tous les aliments : complétez-les dans votre table de référence.';
+        }
+
+        $inconnus = NutrimentsDuRepas::inconnus($lignes);
+
+        return $resume.'.'.($inconnus === [] ? '' : ' Valeurs inconnues, non comptées : '.implode(', ', $inconnus).'.');
+    }
+
     /**
      * Retient les valeurs de référence d'une ligne comme valeurs par défaut.
      *
@@ -940,17 +1048,24 @@ class MealForm
      * Aliment renommé : la valeur de référence ne vaut plus. Un
      * champ rempli d'après les tables est vidé pour l'être à nouveau ; une valeur
      * saisie, ou estimée par l'assistant, est gardée, et suit ensuite la quantité.
+     * Glucides, lipides et fibres, que l'utilisateur ne peut pas corriger ici, sont
+     * toujours recalculés : ceux d'un autre aliment ne doivent pas rester.
      */
     private static function oublierLaReference(Get $get, Set $set): void
     {
-        foreach (['kcal' => 'kcal', 'protein' => 'protein_g'] as $prefixe => $champ) {
-            if (filled($get($prefixe.'_source'))) {
+        foreach (self::VALEURS as $prefixe => $champ) {
+            $saisie = in_array($prefixe, self::SAISIES, true);
+
+            if (! $saisie || filled($get($prefixe.'_source'))) {
                 $set($champ, null);
             }
 
             $set($prefixe.'_reference', null);
             $set($prefixe.'_source', null);
-            $set($prefixe.'_defaut', null);
+
+            if ($saisie) {
+                $set($prefixe.'_defaut', null);
+            }
         }
 
         self::proposerLesValeurs($get, $set);

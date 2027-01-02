@@ -67,6 +67,19 @@ quantité, l'unité (g, ml, cc, cs, pièce, portion), les calories et les proté
 Pour faire estimer le repas par l'assistant à partir de photos ou d'une description,
 voir [Repas par photo](repas-photo.md).
 
+## Suivre les glucides, lipides et fibres
+
+Rien à saisir : Miam les calcule d'après la quantité de chaque aliment et les affiche sous lui, puis
+en total dans **Total** et sur la carte du repas. Ils viennent de votre table, sinon de l'aliment au
+nom le plus proche (il est alors cité), sinon de l'estimation de l'assistant.
+
+- « ≥ » devant un total : un aliment au moins n'a pas cette valeur. Miam le nomme et ne le compte pas
+  pour zéro ;
+- **corriger une valeur** : modifiez l'aliment dans votre [table de référence](table-reference.md), ou
+  dites-le à l'assistant (« l'étiquette indique 8 g de fibres pour 100 g ») ;
+- **un ancien repas** n'a pas ces valeurs. Elles se calculent si vous corrigez la quantité, l'unité ou
+  le nom d'un aliment.
+
 ## Si les protéines d'un repas manquent
 
 Miam les estime d'après les aliments du repas ou, s'il n'est pas détaillé, d'après sa description,

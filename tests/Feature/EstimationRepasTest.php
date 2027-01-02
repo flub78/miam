@@ -74,14 +74,22 @@ class EstimationRepasTest extends TestCase
         return Prism::fake([StructuredResponseFake::make()->withStructured($this->reponseDuModele())->withUsage(new Usage(800, 120))]);
     }
 
+    /*
+     * Scénario: Les valeurs d'un repas estimé viennent d'abord de ce qui est connu
+     *   Étant donné un riz de ma table, un poulet et une sauce que je n'ai jamais notés
+     *   Quand l'assistant reconnaît ces aliments
+     *   Alors le riz prend les calories et protéines de ma table, et ses autres nutriments de la table officielle
+     *   Et le poulet et la sauce prennent l'estimation de l'assistant
+     *   Et les nutriments que personne ne donne restent inconnus
+     */
     public function test_miam_calcule_les_calories_depuis_la_table_ou_la_valeur_estimee(): void
     {
         $estimation = EstimationRepas::depuisDonnees($this->reponseDuModele(), 'mention');
 
         $this->assertSame([
-            ['label' => 'riz basmati cuit', 'quantity' => 200.0, 'unit' => 'g', 'kcal' => 260, 'kcal_reference' => 130.0, 'protein_g' => 5.4, 'protein_reference' => 2.7, 'photo' => null],
-            ['label' => 'Poulet maison', 'quantity' => 150.0, 'unit' => 'g', 'kcal' => 285, 'kcal_reference' => 190.0, 'protein_g' => 39.0, 'protein_reference' => 26.0, 'photo' => null],
-            ['label' => 'Sauce curry', 'quantity' => 2.0, 'unit' => 'portion', 'kcal' => 90, 'kcal_reference' => 45.2, 'protein_g' => 1.0, 'protein_reference' => 0.5, 'photo' => null],
+            ['label' => 'riz basmati cuit', 'quantity' => 200.0, 'unit' => 'g', 'kcal' => 260, 'kcal_reference' => 130.0, 'protein_g' => 5.4, 'protein_reference' => 2.7, 'carb_g' => 65.8, 'carb_reference' => 32.9, 'fat_g' => 0.8, 'fat_reference' => 0.4, 'fiber_g' => 0.0, 'fiber_reference' => 0.0, 'photo' => null],
+            ['label' => 'Poulet maison', 'quantity' => 150.0, 'unit' => 'g', 'kcal' => 285, 'kcal_reference' => 190.0, 'protein_g' => 39.0, 'protein_reference' => 26.0, 'carb_g' => null, 'carb_reference' => null, 'fat_g' => null, 'fat_reference' => null, 'fiber_g' => null, 'fiber_reference' => null, 'photo' => null],
+            ['label' => 'Sauce curry', 'quantity' => 2.0, 'unit' => 'portion', 'kcal' => 90, 'kcal_reference' => 45.2, 'protein_g' => 1.0, 'protein_reference' => 0.5, 'carb_g' => null, 'carb_reference' => null, 'fat_g' => null, 'fat_reference' => null, 'fiber_g' => null, 'fiber_reference' => null, 'photo' => null],
         ], $estimation->lignes);
         $this->assertSame(635, $estimation->kcalTotal);
         $this->assertSame([], $estimation->alimentsACompleter());
