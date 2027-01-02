@@ -46,6 +46,24 @@ une tablette ou un PC ; les deux autres onglets, seulement sur un très grand é
 - **Supprimer** : l'aliment disparaît de la table ; les repas où il figurait gardent
   leurs calories.
 
+## Scanner un produit
+
+Le bouton **Scanner un produit** est ici et dans la [saisie d'un repas](repas.md#détailler-les-aliments).
+
+1. Autorisez l'appareil photo si le navigateur le demande, et placez le code-barres dans le cadre. Un
+   QR code convient s'il contient le numéro du produit ; celui qui mène à un site de marque, non.
+   Sans appareil photo, tapez les chiffres imprimés sous les barres.
+2. **Produit déjà scanné** : sa fiche s'ouvre ou, dans un repas, il s'ajoute à la liste.
+3. **Produit nouveau** : Miam propose les valeurs d'Open Food Facts, base libre remplie par des
+   bénévoles. Comparez-les à l'étiquette, corrigez, puis **Enregistrer dans ma table**. Si le produit n'y est
+   pas, recopiez l'étiquette.
+   Si l'aliment est déjà dans votre table, choisissez-le dans **C'est un aliment déjà dans ma table** :
+   seul le code est ajouté.
+
+Miam retient le code pour la prochaine fois. Pour corriger une erreur, **Modifier** l'aliment et retirez le code
+dans **Codes-barres**. Miam n'envoie à Open Food Facts que le numéro du produit ; les images restent sur
+votre appareil.
+
 ## Renseigner les glucides, lipides et fibres
 
 Miam remplit ces valeurs quand un aliment officiel correspond sûrement au vôtre. Pour les autres :
@@ -67,7 +85,7 @@ fibres pour 100 g de 3 300 aliments. Vous ne pouvez pas la modifier, et vos prop
 - **dans un repas** : voir [Détailler les aliments](repas.md#détailler-les-aliments).
 
 Faites attention à la cuisson : 100 g de pâtes crues valent plus du double de 100 g de pâtes cuites.
-Les produits de marque n'y sont pas : recopiez l'étiquette.
+Les produits de marque n'y sont pas : [scannez-les](#scanner-un-produit).
 
 ## Comment la table s'enrichit
 

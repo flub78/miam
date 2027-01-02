@@ -44,6 +44,7 @@ code.
 | `laraskel-llm` | Estimation calorique texte + photo, assistant de coaching (FR-15, FR-16, FR-44→FR-46) | **Disponible** (Laraskel `design/brique-llm.md`) |
 | `laraskel-settings` | Réglages de l'assistant modifiables par l'administrateur | **Disponible** (Laraskel `design/brique-configuration.md`) |
 | `laraskel-markdown` | Analyse des habitudes, réponses de l'assistant (FR-44, FR-49). Texte seul : `laraskel-media` n'est pas installée | **Consommée** (Laraskel `design/brique-markdown.md`) |
+| `laraskel-scan` | Lecture du code d'un emballage (FR-87) | **Consommée** (Laraskel `design/brique-scan.md`) |
 | **stockage d'image** | Photo attachée à un repas (FR-19) — **pas** la médiathèque complète (PRD §5.2) | Sous-ensemble minimal, cf. §7 |
 
 ### 2.1 La brique utilisateurs/rôles
@@ -240,6 +241,15 @@ Choix retenus au Lot 7 (objectifs à deux niveaux) :
   n'est retenu. Nouvelle édition : télécharger les XML `alim` et `compo`, puis
   `php artisan miam:extraire-ciqual <dossier>`. Écartés : une table en base (données fixes, versionnées avec le code) ;
   copier Ciqual dans chaque compte (3 300 lignes par personne) ; envoyer la liste au modèle (coût).
+- **Scan d'un produit (FR-87 à FR-89)** : `laraskel-scan` lit le code et n'en connaît pas le sens.
+  `CodeProduit` en tire un numéro de produit (GTIN, chiffre de contrôle vérifié) sous une forme unique,
+  `food_barcodes` le relie à un aliment, unique par utilisateur. `ScanAliment` enchaîne les fenêtres
+  pour les deux pages. Code inconnu : `OpenFoodFacts` interroge l'API publique depuis le serveur, qui
+  n'envoie que le numéro et un nom d'application (`config/miam.php`, clé `produits`). Une valeur
+  absente ou impossible reste vide. Les données sont sous licence ODbL : l'origine est affichée.
+  Écartés : une colonne `code` sur `reference_foods` (un aliment a plusieurs emballages) ; une copie
+  locale d'Open Food Facts (plusieurs Go) ; l'appel depuis le navigateur (adresse de l'utilisateur
+  transmise) ; l'enregistrement sans vérification (valeurs saisies par des bénévoles).
 - **Liste des deux tables (FR-79)** : `ListeAliments` réunit en mémoire la table de l'utilisateur
   et Ciqual, puis cherche, trie et pagine ; le tableau Filament l'affiche par `records()`. Un aliment
   officiel y est un `ReferenceFood` non enregistré, d'identifiant négatif. Écarté : garder une requête
@@ -509,6 +519,8 @@ source de vérité, en PHP) ; une feuille par panel (deux thèmes à tenir ident
   données de suivi et ses photos. Les FK `created_by` / `updated_by` étant `nullOnDelete`,
   la suppression d'un compte par l'administrateur ne casse pas l'intégrité ; l'effacement
   des données de suivi est une opération distincte, déclenchée par l'utilisateur.
+- **Open Food Facts** : reçoit le numéro du produit scanné, rien sur l'utilisateur. Les images de
+  l'appareil photo ne quittent pas le téléphone.
 - **Isolation** : cf. §3 (global scope / policies). Aucune vue inter-utilisateurs, y
   compris pour l'administrateur (FR-5).
 

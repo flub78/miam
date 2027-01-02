@@ -55,6 +55,8 @@ quantité, l'unité (g, ml, cc, cs, pièce, portion), les calories et les proté
 - si le nom n'est pas dans votre table, les protéines viennent de l'aliment au nom le plus proche,
   dans votre table puis dans la table officielle. Il est indiqué sous le champ : corrigez s'il ne
   convient pas. Les calories, elles, restent à saisir ;
+- pour un produit emballé, **Scanner un produit** : visez le code-barres, puis indiquez la quantité
+  (voir [Scanner un produit](table-reference.md#scanner-un-produit)) ;
 - pour un autre aliment, **Ajouter depuis la table officielle** : cherchez-le, indiquez la
   quantité en grammes, et Miam remplit la ligne ;
 - le total du repas suit la somme des aliments et ne se modifie plus à la main :

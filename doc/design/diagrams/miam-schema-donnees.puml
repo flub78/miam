@@ -91,6 +91,10 @@ class MealItem {
   photo_path
 }
 
+class FoodBarcode {
+  code
+}
+
 class ReferenceFood {
   label
   kcal_per_100
@@ -183,6 +187,7 @@ User "1" -- "0..*" WeighIn
 User "1" -- "0..*" BodyMeasurement
 User "1" -- "0..*" Meal
 User "1" -- "0..*" ReferenceFood
+User "1" -- "0..*" FoodBarcode
 User "1" -- "0..*" Review
 User "1" -- "0..*" JournalEntry
 User "1" -- "1" HabitAnalysis
@@ -193,6 +198,7 @@ User "1" -- "0..*" ImportBatch
 
 Meal "1" -- "0..*" MealItem
 MealItem "0..*" -- "0..1" ReferenceFood
+ReferenceFood "1" -- "0..*" FoodBarcode
 WeeklyMenu "1" -- "1..*" MenuItem
 Conversation "1" -- "1..*" ConversationMessage
 Review "1" -- "0..1" JournalEntry : consigne
