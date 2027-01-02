@@ -14,7 +14,7 @@ use Illuminate\Support\Collection;
  * Protéines consommées (FR-68) : total d'un jour et moyenne d'une période.
  *
  * Seule la moyenne se compare à l'objectif. Les protéines d'un repas enregistré
- * sans elles sont estimées d'après ses aliments ({@see ProteinEstimator}, FR-72)
+ * sans elles sont estimées d'après ses aliments ({@see NutrientEstimator}, FR-72)
  * et comptées à part. Un jour dont un repas ne peut pas l'être est « incomplet » :
  * il est exclu de la moyenne, qu'il baisserait à tort. Les jours de suspension sont ignorés (FR-61).
  */
@@ -43,9 +43,9 @@ final class ProteinIntake
     /**
      * @param  Collection<int, Meal>  $repas
      * @param  Collection<int, SuspensionPeriod>  $suspensions
-     * @param  ?ProteinEstimator  $estimateur  sans lui, un repas sans protéines n'est pas estimé
+     * @param  ?NutrientEstimator  $estimateur  sans lui, un repas sans protéines n'est pas estimé
      */
-    public function __construct(Collection $repas, Collection $suspensions, ?ProteinEstimator $estimateur = null)
+    public function __construct(Collection $repas, Collection $suspensions, ?NutrientEstimator $estimateur = null)
     {
         if ($estimateur !== null) {
             (new EloquentCollection($repas->whereNull('protein_g')))->loadMissing('items');
@@ -79,7 +79,7 @@ final class ProteinIntake
                 ->whereBetween('eaten_at', [$jour->subDays(self::JOURS_MOYENNE), $jour->endOfDay()])
                 ->get(self::COLONNES),
             SuspensionPeriod::query()->get(),
-            new ProteinEstimator(ReferenceFood::query()->get()),
+            new NutrientEstimator(ReferenceFood::query()->get()),
         );
     }
 
@@ -104,7 +104,7 @@ final class ProteinIntake
         return (new self(
             Meal::query()->whereBetween('eaten_at', [$debut, $debut->endOfDay()])->get(self::COLONNES),
             new Collection,
-            new ProteinEstimator(ReferenceFood::query()->get()),
+            new NutrientEstimator(ReferenceFood::query()->get()),
         ))->duJour($debut);
     }
 

@@ -583,7 +583,7 @@ CU-6 (croisement bilan / contexte).
       sur les lignes d'un repas et dans l'estimation de l'assistant (FR-70).
 - [x] Table officielle Ciqual 2025 (FR-71) : recherche dans un repas et dans la table de
       référence, estimation de l'assistant, protéines initiales remplacées si la correspondance est sûre.
-- [x] Protéines estimées des repas enregistrés sans elles (FR-72, `ProteinEstimator`) : encart,
+- [x] Protéines estimées des repas enregistrés sans elles (FR-72, `NutrientEstimator`) : encart,
       bilan et contexte de l'assistant ; proposées à la saisie d'un aliment, recalculées avec la quantité.
 - [ ] _(ultérieur)_ Produits de marque par code-barres (Open Food Facts).
 
@@ -652,29 +652,30 @@ inchangés. Livrable seul.
 
 **Couvre.** FR-83. **Dépend de** : lot 8.
 
-- [ ] Généraliser `ProteinEstimator` aux quatre nutriments, **sans changer les résultats des protéines** :
+- [x] Généraliser `NutrientEstimator` aux quatre nutriments, **sans changer les résultats des protéines** :
       ses tests existants passent sans modification de leurs valeurs attendues.
-- [ ] Migration `meal_items` : `carb_g`, `fat_g`, `fiber_g`, `null` si inconnus. Aucune colonne sur
+- [x] Migration `meal_items` : `carb_g`, `fat_g`, `fiber_g`, `null` si inconnus. Aucune colonne sur
       `meals` : les totaux sont calculés.
-- [ ] Formulaire d'un repas : valeurs calculées, affichées sous chaque aliment en une ligne ; recalcul au
+- [x] Formulaire d'un repas : valeurs calculées, affichées sous chaque aliment en une ligne ; recalcul au
       changement de quantité, d'unité ou de nom ; totaux du repas et aliments aux valeurs inconnues.
-- [ ] Ajout depuis la table officielle : les trois valeurs suivent.
-- [ ] Assistant : estimation (texte, photo) et discussion sur un repas rendent aussi les trois valeurs ;
-      la table de l'utilisateur, puis la table officielle, priment. Contrôle de vraisemblance, et coût
-      par estimation comparé avant et après.
-- [ ] Apprentissage (`ReferenceFoodLearning`) : mêmes règles que les protéines ; une valeur proposée
+- [x] Ajout depuis la table officielle : les trois valeurs suivent.
+- [x] Assistant : estimation (texte, photo) et discussion sur un repas rendent aussi les trois valeurs ;
+      la table de l'utilisateur, puis la table officielle, priment. Contrôle de vraisemblance.
+- [ ] Coût par estimation comparé avant et après, sur des estimations réelles. Avant : 0,023 $ en moyenne
+      (15 estimations) ; surcoût attendu d'après la taille des réponses : environ 0,002 $.
+- [x] Apprentissage (`ReferenceFoodLearning`) : mêmes règles que les protéines ; une valeur proposée
       d'après un nom approchant n'est pas apprise.
-- [ ] Carte du repas dans la liste : les trois totaux, sur une ligne.
-- [ ] Données de démonstration.
+- [x] Carte du repas dans la liste : les trois totaux, sur une ligne.
+- [x] Données de démonstration.
 
 **Tests.**
-- [ ] Non-régression des protéines sur les repas existants.
-- [ ] Feature : calcul à la saisie, quantité et unité, valeur inconnue nommée, correction d'un repas
+- [x] Non-régression des protéines sur les repas existants.
+- [x] Feature : calcul à la saisie, quantité et unité, valeur inconnue nommée, correction d'un repas
       ancien sans perte, estimation et discussion simulées, apprentissage.
-- [ ] Rendu vérifié sur smartphone : le formulaire ne demande aucune saisie de plus.
+- [x] Rendu vérifié sur smartphone : le formulaire ne demande aucune saisie de plus.
 
 **Documentation utilisateur.**
-- [ ] `doc/users/repas.md`, `repas-photo.md`.
+- [x] `doc/users/repas.md`, `repas-photo.md`.
 
 **Fin du lot.** Tout nouveau repas détaillé enregistre ses glucides, lipides et fibres. Livrable seul.
 
@@ -692,6 +693,8 @@ inchangés. Livrable seul.
       jours incomplets, suspensions exclues ; lecture des repas une seule fois pour les quatre nutriments.
 - [ ] Widget « Glucides, lipides et fibres » : fibres en premier, total du jour et moyenne, part estimée,
       trop peu de jours complets ; aucune couleur de jugement.
+- [ ] **Totaux du jour des quatre nutriments** (protéines, glucides, lipides, fibres) visibles ensemble sur le
+      tableau de bord.
 - [ ] Contexte de l'assistant : moyennes et part estimée ; consigne de ne pas conclure sur des données
       incomplètes ni d'annoncer un objectif que l'utilisateur n'a pas fixé.
 

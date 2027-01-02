@@ -2,10 +2,12 @@
 
 namespace App\Assistant;
 
+use App\Enums\Nutriment;
 use App\Models\MealItem;
 use App\Models\ReferenceFood;
 use App\Models\User;
 use App\Services\Ciqual;
+use App\Services\CoherenceNutriments;
 use Laraskel\Llm\Assistant;
 use Laraskel\Llm\EchecLlm;
 use Prism\Prism\Schema\ArraySchema;
@@ -103,9 +105,12 @@ final class EstimationRepas
                         new EnumSchema('unite', 'Unité de la quantité', array_keys(MealItem::UNITES)),
                         new NumberSchema('kcal_reference', 'Aliment absent de la liste des aliments connus : kilocalories pour 100 g ou 100 ml, ou par cuillère, pièce ou portion, selon l\'unité ; null pour un aliment connu', nullable: true),
                         new NumberSchema('proteines_reference', 'Protéines en grammes, pour 100 g ou 100 ml, ou par cuillère, pièce ou portion, selon l\'unité ; toujours renseignées'),
+                        new NumberSchema('glucides_reference', 'Glucides en grammes, fibres non comprises, pour la même référence ; null si tu ne sais pas', nullable: true),
+                        new NumberSchema('lipides_reference', 'Lipides en grammes, pour la même référence ; null si tu ne sais pas', nullable: true),
+                        new NumberSchema('fibres_reference', 'Fibres en grammes, pour la même référence ; null si tu ne sais pas', nullable: true),
                         new NumberSchema('photo', 'Numéro de la photo où l\'aliment est visible, tel que donné dans la demande ; null s\'il ne vient que de la description', nullable: true),
                     ],
-                    requiredFields: ['libelle', 'quantite', 'unite', 'kcal_reference', 'proteines_reference', 'photo'],
+                    requiredFields: ['libelle', 'quantite', 'unite', 'kcal_reference', 'proteines_reference', 'glucides_reference', 'lipides_reference', 'fibres_reference', 'photo'],
                 )),
                 new StringSchema('remarque', 'Ce qui rend l\'estimation incertaine, en une phrase ; vide sinon'),
             ],
@@ -171,11 +176,12 @@ final class EstimationRepas
      * calculées à partir de la table de référence (utilisateur connecté), à
      * défaut de la table officielle Ciqual, à défaut de la valeur estimée par le
      * modèle ; sans aucune des trois, ou sans quantité, elles restent à saisir
-     * plutôt que d'être comptées pour zéro. Des protéines inconnues le restent.
+     * plutôt que d'être comptées pour zéro. Des protéines, glucides, lipides ou fibres
+     * inconnus le restent.
      *
-     * @param  array<mixed>  $aliment  `libelle`, `quantite`, `unite`, `kcal_reference`, `proteines_reference`
+     * @param  array<mixed>  $aliment  `libelle`, `quantite`, `unite`, `kcal_reference`, et la référence de chaque nutriment ({@see Nutriment::champAssistant()})
      * @param  bool  $valeurImposee  les valeurs données, fournies par l'utilisateur, priment sur les tables
-     * @return ?array{ligne: array{label: string, quantity: ?float, unit: string, kcal: ?int, kcal_reference: ?float, protein_g: ?float, protein_reference: ?float}, officiel: ?array{libelle: string, nom: string, proteines_seules: bool}}
+     * @return ?array{ligne: array{label: string, quantity: ?float, unit: string, kcal: ?int, kcal_reference: ?float, protein_g: ?float, protein_reference: ?float, carb_g: ?float, carb_reference: ?float, fat_g: ?float, fat_reference: ?float, fiber_g: ?float, fiber_reference: ?float}, officiel: ?array{libelle: string, nom: string, proteines_seules: bool}}
      */
     public static function ligne(array $aliment, bool $valeurImposee = false): ?array
     {
@@ -190,11 +196,14 @@ final class EstimationRepas
         $estimee = self::valeurDonnee($aliment['kcal_reference'] ?? null);
         $proteinesEstimees = self::valeurDonnee($aliment['proteines_reference'] ?? null);
         $connue = $valeurImposee && $estimee !== null ? $estimee : ReferenceFood::valeurPour($libelle, $unite);
-        $proteinesConnues = $valeurImposee && $proteinesEstimees !== null ? $proteinesEstimees : ReferenceFood::proteinesPour($libelle, $unite);
+        $proteinesConnues = $valeurImposee && $proteinesEstimees !== null ? $proteinesEstimees : ReferenceFood::nutrimentPour(Nutriment::Proteines, $libelle, $unite);
         $kcal = $connue ?? $estimee;
         $officiel = $kcal !== null && in_array($unite, MealItem::UNITES_POUR_100, true) ? self::officiel($libelle, $kcal, $proteinesConnues ?? $proteinesEstimees) : null;
         $reference = $connue ?? $officiel['kcal'] ?? $estimee;
         $proteines = $proteinesConnues ?? $officiel['proteines'] ?? $proteinesEstimees;
+
+        $deduits = self::deduits($aliment, $libelle, $unite, $reference, $proteines, $officiel, $valeurImposee);
+        $grammes = fn (?float $valeur): ?float => $quantite === null || $valeur === null ? null : MealItem::grammes($valeur, $quantite, $unite);
 
         return [
             'ligne' => [
@@ -203,12 +212,48 @@ final class EstimationRepas
                 'unit' => $unite,
                 'kcal' => $quantite === null || $reference === null ? null : MealItem::calories($reference, $quantite, $unite),
                 'kcal_reference' => $reference,
-                'protein_g' => $quantite === null || $proteines === null ? null : MealItem::proteines($proteines, $quantite, $unite),
+                'protein_g' => $grammes($proteines),
                 'protein_reference' => $proteines,
+                'carb_g' => $grammes($deduits['carb']),
+                'carb_reference' => $deduits['carb'],
+                'fat_g' => $grammes($deduits['fat']),
+                'fat_reference' => $deduits['fat'],
+                'fiber_g' => $grammes($deduits['fiber']),
+                'fiber_reference' => $deduits['fiber'],
             ],
             'officiel' => $officiel !== null && ($connue === null || $proteinesConnues === null)
                 ? ['libelle' => $libelle, 'nom' => $officiel['nom'], 'proteines_seules' => $connue !== null]
                 : null,
+        ];
+    }
+
+    /**
+     * Glucides, lipides et fibres de référence (FR-83) : table de l'utilisateur,
+     * puis table officielle, puis modèle. Les valeurs du modèle sont écartées
+     * ensemble si elles ne s'accordent pas avec les calories.
+     *
+     * @param  array<mixed>  $aliment
+     * @param  ?array{code: string, nom: string, kcal: float, proteines: float, glucides: ?float, lipides: ?float, fibres: ?float}  $officiel
+     * @return array{carb: ?float, fat: ?float, fiber: ?float}
+     */
+    private static function deduits(array $aliment, string $libelle, string $unite, ?float $kcal, ?float $proteines, ?array $officiel, bool $valeurImposee): array
+    {
+        $donnee = fn (Nutriment $nutriment): ?float => self::valeurDonnee($aliment[$nutriment->champAssistant()] ?? null);
+        $donnees = ['carb' => $donnee(Nutriment::Glucides), 'fat' => $donnee(Nutriment::Lipides), 'fiber' => $donnee(Nutriment::Fibres)];
+
+        if (! $valeurImposee && ! CoherenceNutriments::vraisemblables(['protein' => $proteines, ...$donnees], $kcal, in_array($unite, MealItem::UNITES_POUR_100, true))) {
+            $donnees = ['carb' => null, 'fat' => null, 'fiber' => null];
+        }
+
+        $valeur = fn (Nutriment $nutriment, ?float $donnee): ?float => ($valeurImposee ? $donnee : null)
+            ?? ReferenceFood::nutrimentPour($nutriment, $libelle, $unite)
+            ?? $officiel[$nutriment->cleOfficielle()]
+            ?? $donnee;
+
+        return [
+            'carb' => $valeur(Nutriment::Glucides, $donnees['carb']),
+            'fat' => $valeur(Nutriment::Lipides, $donnees['fat']),
+            'fiber' => $valeur(Nutriment::Fibres, $donnees['fiber']),
         ];
     }
 
@@ -224,7 +269,7 @@ final class EstimationRepas
      * Une table officielle illisible est signalée dans le journal, sans faire
      * perdre l'estimation déjà obtenue du modèle.
      *
-     * @return ?array{code: string, nom: string, kcal: float, proteines: float}
+     * @return ?array{code: string, nom: string, kcal: float, proteines: float, glucides: ?float, lipides: ?float, fibres: ?float}
      */
     private static function officiel(string $libelle, float $kcal, ?float $proteines): ?array
     {

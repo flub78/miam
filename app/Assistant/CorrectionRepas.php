@@ -2,11 +2,13 @@
 
 namespace App\Assistant;
 
+use App\Enums\Nutriment;
 use App\Models\MealItem;
 use App\Models\ReferenceFood;
 use App\Models\User;
 use App\Services\Ciqual;
 use App\Services\Nombre;
+use App\Services\NutrimentsDuRepas;
 use Illuminate\Support\Str;
 use Laraskel\Llm\Assistant;
 use Laraskel\Llm\EchecLlm;
@@ -99,10 +101,13 @@ final class CorrectionRepas
                         new StringSchema('unite', 'Unité de la quantité, parmi : '.implode(', ', array_keys(MealItem::UNITES)).' ; null si elle ne change pas', nullable: true),
                         new NumberSchema('kcal_reference', 'Kilocalories pour 100 g ou 100 ml, ou par cuillère, pièce ou portion, selon l\'unité ; null si elles ne changent pas', nullable: true),
                         new NumberSchema('proteines_reference', 'Protéines en grammes, pour la même référence ; null si elles ne changent pas', nullable: true),
-                        new BooleanSchema('valeur_de_l_utilisateur', 'Vrai si l\'utilisateur a lui-même donné ou contesté les calories ou les protéines'),
+                        new NumberSchema('glucides_reference', 'Glucides en grammes, fibres non comprises, pour la même référence ; null s\'ils ne changent pas', nullable: true),
+                        new NumberSchema('lipides_reference', 'Lipides en grammes, pour la même référence ; null s\'ils ne changent pas', nullable: true),
+                        new NumberSchema('fibres_reference', 'Fibres en grammes, pour la même référence ; null si elles ne changent pas', nullable: true),
+                        new BooleanSchema('valeur_de_l_utilisateur', 'Vrai si l\'utilisateur a lui-même donné ou contesté les calories, les protéines, les glucides, les lipides ou les fibres'),
                         new NumberSchema('photo', 'Pour un ajout, numéro de la photo où l\'aliment est visible ; null sinon', nullable: true),
                     ],
-                    requiredFields: ['action', 'ligne', 'libelle', 'quantite', 'unite', 'kcal_reference', 'proteines_reference', 'valeur_de_l_utilisateur', 'photo'],
+                    requiredFields: ['action', 'ligne', 'libelle', 'quantite', 'unite', 'kcal_reference', 'proteines_reference', 'glucides_reference', 'lipides_reference', 'fibres_reference', 'valeur_de_l_utilisateur', 'photo'],
                 )),
             ],
             requiredFields: ['reponse', 'modifications'],
@@ -158,7 +163,8 @@ final class CorrectionRepas
                 continue;
             }
 
-            $avant = self::decrire($lignes[$cle]);
+            $ancienne = $lignes[$cle];
+            $avant = self::decrire($ancienne);
 
             if (($modification['action'] ?? null) === 'retirer') {
                 unset($lignes[$cle]);
@@ -169,6 +175,12 @@ final class CorrectionRepas
 
             ['ligne' => $lignes[$cle], 'officiel' => $officiel] = self::modifier($lignes[$cle], $modification);
             $apres = self::decrire($lignes[$cle]);
+
+            // seuls les glucides, lipides ou fibres changent : les montrer, sinon la ligne semblerait inchangée
+            if ($apres === $avant) {
+                $avant .= self::decrireLesDeduits($ancienne);
+                $apres .= self::decrireLesDeduits($lignes[$cle]);
+            }
 
             if ($apres !== $avant) {
                 $touchees[] = $cle;
@@ -223,8 +235,19 @@ final class CorrectionRepas
 
         $kcalDonnees = $imposee ? EstimationRepas::valeurDonnee($modification['kcal_reference'] ?? null) : null;
         $kcal = $kcalDonnees ?? self::reference($ligne, 'kcal', 'kcal_reference');
-        $proteinesDonnees = $imposee ? EstimationRepas::valeurDonnee($modification['proteines_reference'] ?? null) : null;
-        $proteines = $proteinesDonnees ?? self::reference($ligne, 'protein_g', 'protein_reference');
+        $nutriments = [];
+
+        foreach (Nutriment::cases() as $nutriment) {
+            $prefixe = $nutriment->value;
+            $donnee = $imposee ? EstimationRepas::valeurDonnee($modification[$nutriment->champAssistant()] ?? null) : null;
+            $valeur = $donnee ?? self::reference($ligne, $nutriment->champ(), $prefixe.'_reference');
+            $nutriments += [
+                $nutriment->champ() => $quantite === null || $valeur === null ? $ligne[$nutriment->champ()] ?? null : MealItem::grammes($valeur, $quantite, $unite),
+                $prefixe.'_reference' => $valeur,
+                $prefixe.'_source' => $donnee === null ? $ligne[$prefixe.'_source'] ?? null : null,
+                $prefixe.'_unite_changee' => false,
+            ];
+        }
 
         return ['officiel' => null, 'ligne' => self::sansQuantite([
             ...$ligne,
@@ -234,11 +257,8 @@ final class CorrectionRepas
             'kcal' => $quantite === null || $kcal === null ? $ligne['kcal'] ?? null : MealItem::calories($kcal, $quantite, $unite),
             'kcal_reference' => $kcal,
             'kcal_source' => $kcalDonnees === null ? $ligne['kcal_source'] ?? null : null,
-            'protein_g' => $quantite === null || $proteines === null ? $ligne['protein_g'] ?? null : MealItem::proteines($proteines, $quantite, $unite),
-            'protein_reference' => $proteines,
-            'protein_source' => $proteinesDonnees === null ? $ligne['protein_source'] ?? null : null,
             'kcal_unite_changee' => false,
-            'protein_unite_changee' => false,
+            ...$nutriments,
         ], $modification, $imposee)];
     }
 
@@ -260,6 +280,11 @@ final class CorrectionRepas
             $ligne[$prefixe.'_unite_changee'] = false;
         }
 
+        foreach (Nutriment::deduits() as $nutriment) {
+            $ligne[$nutriment->value.'_source'] = null;
+            $ligne[$nutriment->value.'_unite_changee'] = false;
+        }
+
         return self::sansQuantite($ligne, $modification, $imposee);
     }
 
@@ -278,13 +303,20 @@ final class CorrectionRepas
         }
 
         $kcal = EstimationRepas::valeurDonnee($modification['kcal_reference'] ?? null);
-        $proteines = EstimationRepas::valeurDonnee($modification['proteines_reference'] ?? null);
 
-        return [
-            ...$ligne,
-            ...($kcal === null ? [] : ['kcal' => (int) round($kcal), 'kcal_reference' => null]),
-            ...($proteines === null ? [] : ['protein_g' => round($proteines, 1), 'protein_reference' => null]),
-        ];
+        if ($kcal !== null) {
+            $ligne = [...$ligne, 'kcal' => (int) round($kcal), 'kcal_reference' => null];
+        }
+
+        foreach (Nutriment::cases() as $nutriment) {
+            $grammes = EstimationRepas::valeurDonnee($modification[$nutriment->champAssistant()] ?? null);
+
+            if ($grammes !== null) {
+                $ligne = [...$ligne, $nutriment->champ() => round($grammes, 1), $nutriment->value.'_reference' => null];
+            }
+        }
+
+        return $ligne;
     }
 
     /**
@@ -330,6 +362,16 @@ final class CorrectionRepas
     }
 
     /**
+     * @param  array<string, mixed>  $ligne
+     */
+    private static function decrireLesDeduits(array $ligne): string
+    {
+        $resume = NutrimentsDuRepas::resume([$ligne]);
+
+        return $resume === null ? '' : ', '.mb_strtolower($resume);
+    }
+
+    /**
      * Ligne transmise au modèle, avec les valeurs de référence qu'il peut
      * laisser inchangées.
      *
@@ -338,12 +380,17 @@ final class CorrectionRepas
     private static function decrirePourLeModele(array $ligne): string
     {
         $kcal = self::reference($ligne, 'kcal', 'kcal_reference');
-        $proteines = self::reference($ligne, 'protein_g', 'protein_reference');
+        $nutriments = '';
+
+        foreach (Nutriment::cases() as $nutriment) {
+            $valeur = self::reference($ligne, $nutriment->champ(), $nutriment->value.'_reference');
+            $nutriments .= $valeur === null ? '' : ', '.$nutriment->champAssistant().' '.round($valeur, 1);
+        }
 
         return self::decrire($ligne).(is_numeric($ligne['quantity'] ?? null) ? '' : ' (sans quantité)').($kcal === null ? '' : sprintf(
             ' (kcal_reference %s%s)',
             round($kcal, 1),
-            $proteines === null ? '' : ', proteines_reference '.round($proteines, 1),
+            $nutriments,
         ));
     }
 

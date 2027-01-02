@@ -153,7 +153,7 @@ matérialisée.
 | Masse grasse et ses zones (FR-66) | `Mensurations`, `CourbeMasseGrasse`, `ZoneMasseGrasse` | mensurations, pesées, sexe, âge |
 | Budget calorique initial : Mifflin-St Jeor × facteur d'activité − déficit (FR-6, FR-7) | `CalorieBudget` | profil, rythme visé |
 | Budget restant du jour (FR-17), budget hebdomadaire (FR-31) | `DailyBalance` | objectif courant, repas de la période |
-| Protéines du jour et moyenne des jours complets (FR-68) | `ProteinIntake`, `ProteinEstimator` | repas, suspensions, tables d'aliments |
+| Protéines du jour et moyenne des jours complets (FR-68) | `ProteinIntake`, `NutrientEstimator` | repas, suspensions, tables d'aliments |
 | Position d'une moyenne entre valeur visée et limite (FR-67, FR-68) | `NiveauObjectif` | objectif de l'utilisateur |
 | Régularité de saisie, détection de baisse (FR-51) | `LoggingRegularity` | pesées, repas, suspensions |
 | Pente réelle et visée, ajustement, maintenance observée (FR-38 à FR-40) | `PeriodicReview` | objectif, pesées, repas, suspensions |
@@ -254,7 +254,14 @@ Choix retenus au Lot 7 (objectifs à deux niveaux) :
   mangés d'abord, et écarte les valeurs incompatibles avec les calories. Rien n'est enregistré sans
   accord. Écartés : remplir d'après un nom approchant (une valeur fausse passerait pour sûre) ;
   enregistrer directement les réponses de l'assistant.
-- **Protéines estimées (FR-72)** : `ProteinEstimator` lit les lignes du repas, sinon sa description
+- **Nutriments d'un repas (FR-83)** : `meal_items` porte `carb_g`, `fat_g` et `fiber_g` ; les totaux du
+  repas sont calculés par `NutrimentsDuRepas`, qui nomme les aliments sans valeur. Le formulaire les
+  traite comme les protéines, à une différence près : n'étant pas saisis, ils sont toujours recalculés
+  quand l'aliment est renommé. `NutrientEstimator` et l'apprentissage traitent chaque nutriment à
+  part. Les valeurs de l'assistant sont écartées si elles contredisent les calories
+  (`CoherenceNutriments`). Écartés : des colonnes de total sur `meals` (à tenir à jour, et fausses dès
+  qu'un aliment est inconnu) ; trois champs de saisie de plus par aliment (formulaire trop long).
+- **Protéines estimées (FR-72)** : `NutrientEstimator` lit les lignes du repas, sinon sa description
   (« riz blanc (~150g), poire (1) »), et cherche chaque aliment dans la table de l'utilisateur
   puis dans Ciqual. Les calories notées servent de garde-fou : estimation réduite si les aliments
   reconnus les dépassent, refusée s'ils en couvrent moins de la moitié ; le reste compte pour

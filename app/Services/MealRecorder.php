@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Nutriment;
 use App\Models\Meal;
 use App\Models\MealItem;
 use App\Models\ReferenceFood;
@@ -16,12 +17,14 @@ final class MealRecorder
      * Empreintes des lignes d'un repas avant sa correction, pour n'apprendre
      * ensuite que des lignes ajoutées ou modifiées.
      *
-     * @return array<int, array{kcal: string, protein_g: string}> identifiant de ligne => empreintes des calories et des protéines
+     * @return array<int, array<string, string>> identifiant de ligne => empreinte des calories et de chaque nutriment, par colonne
      */
     public static function empreintes(Meal $repas): array
     {
         return $repas->items()->get()
-            ->mapWithKeys(fn (MealItem $ligne): array => [$ligne->id => ['kcal' => self::empreinte($ligne, 'kcal'), 'protein_g' => self::empreinte($ligne, 'protein_g')]])
+            ->mapWithKeys(fn (MealItem $ligne): array => [$ligne->id => collect(['kcal', ...array_map(fn (Nutriment $nutriment): string => $nutriment->champ(), Nutriment::cases())])
+                ->mapWithKeys(fn (string $champ): array => [$champ => self::empreinte($ligne, $champ)])
+                ->all()])
             ->all();
     }
 
@@ -32,7 +35,7 @@ final class MealRecorder
      * ou modifiées depuis `$empreintesAvant`, pour qu'une même mesure ne compte
      * qu'une fois.
      *
-     * @param  array<int, array{kcal: string, protein_g: string}>  $empreintesAvant  {@see self::empreintes()} ; vide à la création
+     * @param  array<int, array<string, string>>  $empreintesAvant  {@see self::empreintes()} ; vide à la création
      * @return list<string> lignes non apprises car invraisemblables, à signaler
      */
     public static function finaliser(Meal $repas, array $empreintesAvant = []): array
@@ -50,7 +53,13 @@ final class MealRecorder
             ->reject(fn (MealItem $ligne): bool => ($empreintesAvant[$ligne->id][$champ] ?? null) === self::empreinte($ligne, $champ))
             ->modelKeys();
 
-        return ReferenceFoodLearning::apprendre($repas, $nouvelles('kcal'), $nouvelles('protein_g'));
+        $nutriments = [];
+
+        foreach (Nutriment::cases() as $nutriment) {
+            $nutriments[$nutriment->value] = $nouvelles($nutriment->champ());
+        }
+
+        return ReferenceFoodLearning::apprendre($repas, $nouvelles('kcal'), $nutriments);
     }
 
     private static function empreinte(MealItem $ligne, string $champ): string

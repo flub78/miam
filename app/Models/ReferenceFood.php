@@ -122,16 +122,16 @@ class ReferenceFood extends Model
     }
 
     /**
-     * Protéines connues de l'utilisateur connecté pour cette unité (FR-70), en
+     * Nutriment connu de l'utilisateur connecté pour cette unité (FR-70, FR-81), en
      * grammes pour 100 g / 100 ml, ou par cuillère, pièce ou portion ; `null` sinon.
      */
-    public static function proteinesPour(string $libelle, string $unite): ?float
+    public static function nutrimentPour(Nutriment $nutriment, string $libelle, string $unite): ?float
     {
-        return self::valeurConnue($libelle, $unite, 'protein');
+        return self::valeurConnue($libelle, $unite, $nutriment->value);
     }
 
     /**
-     * @param  'kcal'|'protein'  $nature
+     * @param  'kcal'|value-of<Nutriment>  $nature
      */
     private static function valeurConnue(string $libelle, string $unite, string $nature): ?float
     {

@@ -2,20 +2,21 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Nutriment;
 use App\Models\Meal;
 use App\Models\MealItem;
 use App\Models\ReferenceFood;
 use App\Models\User;
-use App\Services\ProteinEstimator;
+use App\Services\NutrientEstimator;
 use App\Services\ProteinIntake;
 use Carbon\CarbonImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * Protéines estimées des repas enregistrés sans elles (FR-72).
+ * Protéines estimées des repas enregistrés sans elles (FR-72), et autres nutriments.
  */
-class ProteinEstimatorTest extends TestCase
+class NutrientEstimatorTest extends TestCase
 {
     private User $utilisateur;
 
@@ -45,7 +46,7 @@ class ProteinEstimatorTest extends TestCase
 
     private function estimer(Meal $repas): ?float
     {
-        return new ProteinEstimator(ReferenceFood::query()->get())->estimer($repas->load('items'));
+        return new NutrientEstimator(ReferenceFood::query()->get())->estimer($repas->load('items'));
     }
 
     #[DataProvider('descriptions')]
@@ -96,7 +97,7 @@ class ProteinEstimatorTest extends TestCase
     public function test_un_aliment_de_la_table_sans_proteines_prend_celles_de_la_table_officielle(): void
     {
         ReferenceFood::query()->create(['label' => 'Lentilles vertes cuites', 'kcal_per_100' => 120]);
-        $estimateur = new ProteinEstimator(ReferenceFood::query()->get());
+        $estimateur = new NutrientEstimator(ReferenceFood::query()->get());
 
         $proposition = $estimateur->proposer('lentilles vertes cuites', 'g');
 
@@ -125,7 +126,26 @@ class ProteinEstimatorTest extends TestCase
         $autre = User::factory()->create();
         $autre->referenceFoods()->withoutGlobalScopes()->where('user_id', $autre->id)->delete();
 
-        $this->assertSame(10.0, ProteinEstimator::pourUtilisateur($this->utilisateur)->estimer(Meal::query()->sole()->load('items')));
-        $this->assertNotSame(10.0, ProteinEstimator::pourUtilisateur($autre)->estimer(Meal::query()->sole()->load('items')));
+        $this->assertSame(10.0, NutrientEstimator::pourUtilisateur($this->utilisateur)->estimer(Meal::query()->sole()->load('items')));
+        $this->assertNotSame(10.0, NutrientEstimator::pourUtilisateur($autre)->estimer(Meal::query()->sole()->load('items')));
+    }
+
+    /*
+     * Scénario: Chaque nutriment est estimé à part
+     *   Étant donné un pain dont je connais les fibres, et un beurre dont je ne les connais pas
+     *   Quand les fibres d'un repas de pain sont estimées
+     *   Alors elles suivent la quantité de pain
+     *   Mais celles d'un repas dont un aliment n'est pas reconnu restent inconnues, alors que ses protéines sont estimées
+     */
+    public function test_chaque_nutriment_est_estime_a_part(): void
+    {
+        ReferenceFood::query()->where('label', 'Pain sportif')->update(['fiber_per_100' => 8]);
+        $fibres = new NutrientEstimator(ReferenceFood::query()->get(), Nutriment::Fibres);
+
+        $this->assertSame(4.0, $fibres->estimer($this->repas('pain sportif 50g', 150)));
+
+        $incomplet = $this->repas('pain sportif 50g, zorglub 30g', 200);
+        $this->assertNull($fibres->estimer($incomplet));
+        $this->assertNotNull($this->estimer($incomplet));
     }
 }

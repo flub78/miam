@@ -85,6 +85,9 @@ class MealItem {
   unit
   kcal
   protein_g
+  carb_g
+  fat_g
+  fiber_g
   photo_path
 }
 

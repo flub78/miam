@@ -35,6 +35,22 @@ enum Nutriment: string
         };
     }
 
+    /**
+     * Colonne d'une ligne de repas, en grammes pour sa quantité.
+     */
+    public function champ(): string
+    {
+        return $this->value.'_g';
+    }
+
+    /**
+     * Champ de la valeur de référence demandée à l'assistant.
+     */
+    public function champAssistant(): string
+    {
+        return $this->cleOfficielle().'_reference';
+    }
+
     public function pour100(): string
     {
         return $this->value.'_per_100';

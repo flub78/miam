@@ -35,7 +35,7 @@ officiels, du plus proche au moins proche.
 
 L'onglet **Table officielle** montre aussi les **glucides**, **lipides** et **fibres** pour 100 g, sur
 une tablette ou un PC ; les deux autres onglets, seulement sur un très grand écran. « — » veut dire
-« inconnu », pas zéro. Miam ne les suit pas encore dans vos repas.
+« inconnu », pas zéro. Miam s'en sert pour [vos repas](repas.md#suivre-les-glucides-lipides-et-fibres).
 
 ## Corriger, ajouter ou supprimer un aliment
 
